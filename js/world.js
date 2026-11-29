@@ -58,18 +58,20 @@ const LANDMARK_LOD2 = {
   Spitaltor: { wall: '#b3a68c', roof: '#4b5262' },
   Judentor: { wall: '#a99c86', roof: '#4f5866' },
   Ketschentor: { wall: '#b3a68c', upper: { y: 13, c: '#e2b84c' }, roof: '#4b5262' },
-  Rathaus: { parts: [{ x: -9.3, z: 62.4, r: 4.5, minY: 19, c: '#5f9a86' }] },
-  Stadthaus: {},                          // nur vormerken: Erker in props.js
+  Stadthaus: {},                         // nur vormerken: Erker in props.js
   // Wahrzeichen von Hand (seit v3.31.0, js/landmarks.js): Stein statt Putz mit Wohnhausfenstern, eigene Dachfarbe,
   // deco = Bauteile aus LANDMARK_DECO (Fenster, Gesimse, Zinnen, Strebepfeiler). roofAbove: Dachteile, die ganz über
   // y (m über dem Hausfuß) liegen, bekommen die Farbe c (Turmhelme aus Schiefer)
-  'Schloss Ehrenburg': { wall: '#d9cdb0', roof: '#5a6170', deco: 'ehrenburg' },
-  'Sankt Moriz': { wall: '#8a7f6e', roof: '#a3533a', roofAbove: { y: 24, c: '#4b5262' }, deco: 'moriz' },
-  'Landestheater Coburg': { wall: '#e0d4b5', roof: '#5a6170', deco: 'theater' },
+  // Die Farben sind dunkler als die Hex-Werte in recherche/referenz-coburg.md: Sonne und Himmel hellen glatte Flächen
+  // stark auf, im Bild wirken sie dann wie der Sandstein auf den Fotos. stone = Steintextur (LandmarkKit.material)
+  'Schloss Ehrenburg': { wall: '#b8a98c', roof: '#4e5157', deco: 'ehrenburg', stone: 'ashlar' },
+  'Sankt Moriz': { wall: '#76695a', roof: '#6b4a40', roofAbove: { y: 24, c: '#3f444c' }, deco: 'moriz', stone: 'ashlar' },
+  'Landestheater Coburg': { wall: '#cbbfa5', roof: '#4e5157', deco: 'theater', stone: 'smooth' },
+  Rathaus: { wall: '#d6d0c0', parts: [{ x: -9.3, z: 62.4, r: 4.5, minY: 19, c: '#5f9a86' }], roof: '#6e463e', deco: 'rathaus', stone: 'smooth' },
 };
 // Wahrzeichen aus vielen LoD2-Teilen (oft ohne Namen): alle Teile im Kreis (x, z, r) bekommen dieselbe Behandlung
 const LANDMARK_AREAS = [
-  { x: 1141, z: -567, r: 135, name: 'Veste Coburg', lm: { wall: '#bdb197', roof: '#8e4f3c', deco: 'veste' } },
+  { x: 1141, z: -567, r: 180, name: 'Veste Coburg', lm: { wall: '#b3a68c', roof: '#6e5046', deco: 'veste', stone: 'rubble' } },
 ];
 // Fassaden der Innenstadt (seit v3.8.0, Grafik-Phase 4) nach Lage und OSM-Merkmalen (data/facades.js aus
 // tools/convert-facades.js): Fensterart 0 wie bisher, 1 Sandstein-Gewände, 2 Putzfaschen mit Klappläden, 3 Gründerzeit
@@ -2349,7 +2351,9 @@ class World {
     const L = window.COBURG_LOD2;
     this.lod2 = L && L.buildings && L.buildings.length && this.data.terrain && Math.abs(L.meta.base - this.data.terrain.base) < 0.01 ? L : null;
     if (L && !this.lod2) console.warn('LoD2-Daten passen nicht zu data/coburg.js (anderer Geländebezug) – nutze OSM-Gebäude. Bitte node tools/convert-lod2.js neu ausführen.');
-    if (this.lod2) this.buildLod2({ walls, plain, roofTarget, photoCol, rnd, BAY_W, BAY_H });
+    const stones = new Map();                 // Wahrzeichen-Wände mit Steintextur (js/landmarks.js), je Steinart
+    const stone = typeof LandmarkKit !== 'undefined' ? kind => { if (!stones.has(kind)) stones.set(kind, new Chunks()); return stones.get(kind); } : null;
+    if (this.lod2) this.buildLod2({ walls, plain, roofTarget, photoCol, rnd, BAY_W, BAY_H, stone });
     let osmBuilt = 0;
 
     for (const b of this.data.buildings) {
@@ -2439,6 +2443,7 @@ class World {
     this._buildingMats = { wall: wallMat, plain: plainMat };
     walls.meshes(wallMat, { cast: true, receive: true }).forEach(m => this.group.add(m));
     plain.meshes(plainMat, { cast: true, receive: true }).forEach(m => this.group.add(m));
+    for (const [kind, ch] of stones) ch.meshes(LandmarkKit.material(this, kind), { cast: true, receive: true }).forEach(m => this.group.add(m));
     for (const [ti, bucket] of photoRoofs) {
       const g = bucket.geometry();
       if (!g) continue;
@@ -2502,7 +2507,9 @@ class World {
       const kitCode = kit ? 2048 * kit.win + 256 * kit.mat + 128 * kit.fw : 0;
       const roofCol = U.color(TILE_ROOFS[Math.floor(rnd() * TILE_ROOFS.length)], 0.12, rnd);
       const lm = LANDMARK_LOD2[b.n] || this.landmarkArea(ox, oz);
-      const wb = plainType || (lm && lm.wall) ? plain.get(ox, oz) : walls.get(ox, oz);
+      // Wahrzeichen mit Steintextur: eigener Topf je Steinart, UV in Metern entlang der Wand
+      const sb = lm && lm.stone && K.stone ? K.stone(lm.stone).get(ox, oz) : null;
+      const wb = sb || (plainType || (lm && lm.wall) ? plain.get(ox, oz) : walls.get(ox, oz));
       const lmWall = lm && lm.wall ? U.color(lm.wall, 0.04, rnd) : null, lmUpper = lm && lm.upper ? U.color(lm.upper.c, 0.04, rnd) : null;
       if (lm) this.landmarkLod2.push({ name: b.n, b, X, Z, RY, y0, lm });
 
@@ -2516,7 +2523,7 @@ class World {
         if (tl < 1e-3) { tx = 1; tz = 0; } else { tx /= tl; tz /= tl; }
         let d0 = Infinity;
         for (const i of rings[0]) d0 = Math.min(d0, X[i] * tx + Z[i] * tz);
-        const uv = i => [(X[i] * tx + Z[i] * tz - d0) / BAY_W, (WY[i] - y0) / BAY_H];
+        const uv = sb ? i => [X[i] * tx + Z[i] * tz - d0, WY[i] - y0] : i => [(X[i] * tx + Z[i] * tz - d0) / BAY_W, (WY[i] - y0) / BAY_H];
         const p = i => [X[i], WY[i], Z[i]];
         // Wandprofil: Umriss in (u, y), Boden an fünf Stellen entlang der Wand
         const ring0 = rings[0], i0 = ring0[0], u0w = X[i0] * tx + Z[i0] * tz - d0;
@@ -2531,7 +2538,7 @@ class World {
         const pr = polyProfile(P2, Math.min(gnd, y0 + 3), kitCode);
         let col = lmWall || wallCol;
         if (lmUpper) { let ym = 0; for (const i of rings[0]) ym += Y[i]; if (ym / rings[0].length > lm.upper.y) col = lmUpper; }
-        this.triPoly(rings, X, WY, Z, n, (i, j, k) => wb.tri(p(i), p(j), p(k), col, uv(i), uv(j), uv(k), n[0], n[1], n[2], pr));
+        this.triPoly(rings, X, WY, Z, n, (i, j, k) => wb.tri(p(i), p(j), p(k), col, uv(i), uv(j), uv(k), n[0], n[1], n[2], sb ? null : pr));
       }
       // Dächer: Luftbild von oben (oder Ziegel- bzw. Flachdachfarbe ohne Luftbild)
       const rt = roofTarget(ox, oz);
