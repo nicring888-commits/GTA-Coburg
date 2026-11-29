@@ -773,7 +773,7 @@ class MainMenu {
       ['Entwicklung', ['Programmierung, Spielwelt, Grafik und Mehrspieler: entwickelt mit Claude (Anthropic) im Auftrag des Projekts']],
       ['Kartendaten', ['© OpenStreetMap-Mitwirkende (ODbL)']],
       ['Luftbilder und 3D-Gebäude (LoD2)', ['Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0)', 'Luftbilder Thüringen: © GDI-Th (CC BY 4.0)']],
-      ['Höhendaten', ['EU-DEM über opentopodata.org', 'Terrarium-Höhenkacheln (Mapzen, AWS Open Data)']],
+      ['Höhendaten', ['Digitales Geländemodell DGM1/DGM5: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0, auf das Spielraster gemittelt)', 'Thüringen: Terrarium-Höhenkacheln (Mapzen, AWS Open Data)']],
       ['Automodelle', ['Comrade1280 auf Sketchfab (CC BY 4.0)']],
       ['Software', ['three.js (MIT-Lizenz)', 'PeerJS (MIT-Lizenz) für Peer-to-Peer-Mehrspieler', 'Schriften Anton, Cinzel und Inter (SIL Open Font License) über Google Fonts']],
       ['Hinweis', ['GTA Coburg ist ein nicht kommerzielles Fan-Projekt. Es steht in keiner Verbindung zu Rockstar Games oder Take-Two Interactive. Alle Fahrzeugmarken im Spiel sind erfunden.']],
