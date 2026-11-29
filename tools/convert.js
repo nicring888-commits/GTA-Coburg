@@ -330,10 +330,11 @@ function reversePairs(pts) {
 }
 
 // ---------- Gelände ----------
-let terrain = null;
+let terrain = null, elevSource = 'EU-DEM über opentopodata.org';
 const elevFile = path.join(RAW, 'elevation.json');
 if (fs.existsSync(elevFile)) {
   const el = JSON.parse(fs.readFileSync(elevFile, 'utf8'));
+  if (el.source) elevSource = el.source;
   const { cols, rows } = el;
   const h = el.heights.slice();
   // Lücken mit Nachbarwerten füllen
@@ -365,7 +366,7 @@ const world = {
   meta: {
     name: 'Coburg', origin: ORIGIN, bbox: BBOX,
     bounds: { minX: r1(projX(BBOX.west)), maxX: r1(projX(BBOX.east)), minZ: r1(projZ(BBOX.north)), maxZ: r1(projZ(BBOX.south)) },
-    source: '© OpenStreetMap-Mitwirkende (ODbL)' + (terrain ? ', Höhen: EU-DEM über opentopodata.org' : ''),
+    source: '© OpenStreetMap-Mitwirkende (ODbL)' + (terrain ? ', Höhen: ' + elevSource : ''),
     osmTimestamp: osm.osm3s && osm.osm3s.timestamp_osm_base,
   },
   terrain, buildings, roads, areas, waterways, rails, trees, pois,

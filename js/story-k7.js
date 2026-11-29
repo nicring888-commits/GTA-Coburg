@@ -119,7 +119,7 @@
       <h2>Ende ${ending}</h2><p class="st-cr-end">${ENDINGS[ending]}</p>
       <h2>Mitwirkende</h2>${who.map(([n, r]) => `<p><b>${n}</b> · ${r}</p>`).join('')}
       <h2>Schauplatz</h2><p>Coburg und der Landkreis Coburg</p><p>Veste, Marktplatz, Rathaus, Itzaue, Glockenberg, Callenberg</p>
-      <h2>Kartendaten</h2><p>© OpenStreetMap-Mitwirkende · Höhen: EU-DEM, Terrarium</p><p>Luftbilder und 3D-Gebäude: Bayerische Vermessungsverwaltung – geodaten.bayern.de · Thüringen: © GDI-Th (CC BY 4.0)</p>
+      <h2>Kartendaten</h2><p>© OpenStreetMap-Mitwirkende · Höhen in Thüringen: Terrarium</p><p>Luftbilder, 3D-Gebäude und Geländemodell (DGM1/DGM5, gemittelt): Bayerische Vermessungsverwaltung – geodaten.bayern.de · Thüringen: © GDI-Th (CC BY 4.0)</p>
       <h2>Automodelle</h2><p>Comrade1280 (CC BY 4.0)</p>
       <h2>Deine Geschichte</h2><p>${S.state.done.length} Missionen · ${S.state.stats.fails} Fehlschläge · Spielzeit ${Math.round((S.state.stats.time + M.t) / 60)} Minuten</p>
       <p>${S.rel.allies()} Verbündete an deiner Seite</p>

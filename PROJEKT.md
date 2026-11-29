@@ -3,7 +3,7 @@
 > Lebendes Projektdokument. Wird bei jeder Arbeitssitzung aktualisiert:
 > Stand, Änderungen und **nächste Schritte** stehen immer hier.
 
-**Version:** 3.31.0 „Wahrzeichen von Hand“ (29.11.2026, Branch `claude/police-pursuit-more-cars-9c677g`; zuletzt auf `main`: 3.31.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 29.11.2026
+**Version:** 3.32.0 „Echtes Geländemodell“ (29.11.2026, Branch `gelaende/dgm1-altstadtfassaden`; zuletzt auf `main`: 3.31.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 29.11.2026
 
 ---
 
@@ -129,20 +129,21 @@ Build-Schritt veröffentlichen (Vercel: Repository importieren, kein Build-Befeh
 | Flächen (Parks, Wald, Wiesen, Wasser, Sportplätze …) | 337 | OSM `landuse`, `leisure`, `natural` |
 | Bäume (echte Einzelbäume plus Wald und Parks aufgefüllt) | ≈ 17.000 | OSM `natural=tree` und Flächen |
 | Straßennetz für den KI-Verkehr | 898 Knoten / 1.031 Kanten | befahrbare Straßen |
-| Gelände | 73 × 52 Punkte im 50-m-Raster, 290–457 m ü. NN | EU-DEM 25 m über opentopodata.org |
+| Gelände (seit v3.32.0) | 73 × 52 Punkte im 50-m-Raster (Mittel ±25 m) plus Feinraster 289 × 205 (≈ 12,4 m, `data/terrain-fine.js`), 287–456 m ü. NN | DGM1 der Bayerischen Vermessungsverwaltung (1-m-Raster, CC BY 4.0), 20 Kacheln à 1 × 1 km; vorher EU-DEM 25 m |
 | Luftbilder (Boden und Dächer) | 24 Kacheln à ≈ 600 × 640 m, ≈ 0,6 m pro Pixel, 5 MB | DOP 40 der Bayerischen Vermessungsverwaltung (CC BY 4.0), WMS `geoservices.bayern.de/od/wms/dop/v1/dop40` |
 | Umland: Kacheln | 869 befahrbar + 188 Randkacheln (nur Gelände und Luftbild), je 20 × 20 Geländezellen ≈ 988 × 997 m | `tools/region-tiles.js` |
 | Umland: Gebäude | 78.786 | OSM `building`, Höhe aus `height`/`building:levels` oder geschätzt, Sattel-/Walm-/Flachdach |
 | Umland: Straßennetz | 11.660 Knoten / 13.613 Kanten, 1.899 km (Autobahn bis Wohnstraße, Tempo aus `maxspeed`) | OSM `highway`; ersetzt im Spiel das Netz der Innenstadt |
-| Umland: Gelände | 801 × 761 Punkte im Raster der Innenstadt (≈ 49,5 m), 246–815 m ü. NN; im Spiel ×4 verfeinert | Terrarium-Höhenkacheln (Mapzen/AWS Open Data, in Europa EU-DEM), Zoom 12; im Kern genau die Innenstadt-Werte, 900 m Übergang |
+| Umland: Gelände | 801 × 761 Punkte im Raster der Innenstadt (≈ 49,5 m); im Spiel ×4 verfeinert | Seit v3.32.0 für Stadt und Landkreis Coburg (48 % der Punkte) DGM5 bzw. DGM1 der Bayerischen Vermessungsverwaltung (CC BY 4.0, 751 Kacheln), sonst Terrarium-Höhenkacheln (Mapzen/AWS Open Data, EU-DEM, Zoom 12), um den Versatz zum DGM verschoben und über 1,5 km ausgeblendet; im Kern genau die Innenstadt-Werte, 900 m Übergang |
 | Umland: scharfe Luftbilder (seit v2.1.0) | 1024 × 1024 px (≈ 1 m pro Pixel) für die 396 Ortskacheln; das Spiel nimmt sie für Kacheln unter 450 m Abstand. Bisher 29 (Thüringer Grenzgebiet), die 367 bayerischen fehlen noch (siehe 7) | `tools/fetch-region-ortho-hd.js` → `data/region/ortho/hd…jpg`, `data/region/ortho-hd.js` |
 | Umland: Läden und Lokale | 800 im befahrbaren Landkreis (2.077 im Ausschnitt) | OSM `shop`/`amenity` mit Namen, `tools/fetch-region-shops.js` |
 | Umland: Luftbilder | 1.055 Kacheln à 512 × 512 px (≈ 1,9 m pro Pixel), 60 MB | Bayern: DOP 40 (CC BY 4.0); Thüringer Gebiet: GDI-Th `th_dop` (CC BY 4.0, „© GDI-Th“); Mischkacheln setzt der Browser zusammen |
 | Schnellreiseziele | 12 in der Stadt + 18 Orte und Sehenswürdigkeiten im Landkreis | Marktplatz, Rathaus, St. Moriz, Schloss Ehrenburg, Landestheater, Hofgarten, Veste, Albertsplatz, Kongresshaus Rosengarten, Bahnhof, Bismarckturm, Hexenturm |
 
 Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Luftbilder und 3D-Gebäudemodelle LoD2: Bayerische
-Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0). Luftbilder Thüringen: © GDI-Th (CC BY 4.0). Höhen im
-Umland: Terrarium (Mapzen, AWS Open Data). Die Quellenangaben werden im Spiel unten rechts angezeigt
+Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0). Luftbilder Thüringen: © GDI-Th (CC BY 4.0). Gelände
+(seit v3.32.0): DGM1/DGM5 der Bayerischen Vermessungsverwaltung (CC BY 4.0, auf das Spielraster gemittelt); Höhen in
+Thüringen: Terrarium (Mapzen, AWS Open Data). Die Quellenangaben werden im Spiel unten rechts angezeigt
 und müssen dort bleiben.
 
 ## 5. Architektur
@@ -231,7 +232,10 @@ und müssen dort bleiben.
 | `tools/data-hash.js` | Schutz der Karte (seit v3.18.0): SHA-256 aller Dateien in `data/` (ohne `raw/`) gegen `bench/data-hash.json`; `--save` legt den Vergleich an. Neue Dateien erlaubt, geänderte oder fehlende melden Fehler |
 | `tools/utm.js` | Umrechnung UTM 32N (EPSG:25832) ↔ Länge/Breite (Krüger-Reihen, millimetergenau) |
 | `tools/fetch-osm.js` | Lädt die OSM-Daten über die Overpass-API (mit Ausweichservern) |
-| `tools/fetch-elevation.js` | Lädt das Höhenraster (≈ 38 Anfragen, 1 pro Sekunde) |
+| `tools/fetch-elevation.js` | Lädt das Höhenraster aus dem EU-DEM (≈ 38 Anfragen, 1 pro Sekunde); seit v3.32.0 nur noch für das Raster selbst nötig, die Werte kommen aus `convert-dgm.js` |
+| `tools/fetch-dgm.js` | Lädt das Geländemodell der Bayerischen Vermessungsverwaltung (seit v3.32.0): DGM1 (GeoTIFF, 1 m) für den Kartenausschnitt nach `data/raw/dgm1/`, DGM5 (XYZ im ZIP, 5 m) für Stadt und Landkreis Coburg nach `data/raw/dgm5/`; Metalinks je Kreis (09463, 09473), SHA-256-Prüfung |
+| `tools/dgm.js` | Leser ohne Fremdpakete: GeoTIFF (Float32, Streifen, LZW/Deflate), ZIP mit XYZ; `open().mean(E, N, r)` mittelt die feinste vorhandene Quelle |
+| `tools/convert-dgm.js` | `elevation` (50-m-Raster der Innenstadt, sichert das EU-DEM als `elevation-eudem.json`), `fine` (Feinraster `data/terrain-fine.js`, nach `convert.js`), `region` (Umland, sichert Terrarium als `elevation-terrarium.json`) |
 | `tools/fetch-ortho.js` | Lädt die Luftbildkacheln nach `data/ortho/` (Kachelgrenzen liegen auf Linien des Geländegitters) und schreibt `data/ortho/tiles.js` |
 | `data/ortho/` | Luftbildkacheln `r{zeile}_c{spalte}.jpg` und `tiles.js` (Lage der Kacheln) |
 | `tools/fetch-lod2.js` | Lädt die LoD2-Kacheln für den Ausschnitt von `download1/2.bayernwolke.de` und prüft sie mit den SHA-256-Summen aus der Metalink-Datei `geodaten.bayern.de/odd/a/lod2/citygml/meta/metalink/09.meta4` |
@@ -256,7 +260,11 @@ und müssen dort bleiben.
 ```
 node tools/fetch-osm.js
 node tools/fetch-elevation.js
+node tools/fetch-dgm.js            # Geländemodell (seit v3.32.0), lädt nur Fehlendes
+node tools/convert-dgm.js elevation
 node tools/convert.js
+node tools/convert-dgm.js fine     # nach jedem convert.js
+node tools/convert-dgm.js region   # nach fetch-region-elevation.js, vor convert-region.js
 node tools/fetch-ortho.js     # bei geändertem Ausschnitt vorher den Ordner data/ortho leeren
 node tools/fetch-lod2.js      # lädt nur fehlende oder geänderte Kacheln
 node tools/convert-lod2.js    # nach jedem convert.js neu ausführen (Geländebezug und OSM-Namen)
@@ -323,6 +331,35 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
 `Pedestrians.setExtra` (Gehwege der belebten Ortskacheln zusätzlich zum Netz der Innenstadt).
 
 ## 6. Stand
+
+- ✅ v3.32.0 (29.11.2026, Branch `gelaende/dgm1-altstadtfassaden`): **Echtes Geländemodell.** Das Gelände kommt jetzt
+  aus dem amtlichen Digitalen Geländemodell der Bayerischen Vermessungsverwaltung (CC BY 4.0) statt aus dem EU-DEM.
+  - **Daten:** DGM1 (1-m-Raster) für den Kartenausschnitt (20 Kacheln, 66 MB) und DGM5 (5-m-Raster) für Stadt und
+    Landkreis Coburg (751 Kacheln, 130 MB). Geladen von `tools/fetch-dgm.js`, Prüfung per SHA-256, alles in
+    `data/raw/`.
+  - **Gitter unverändert:** Das 50-m-Raster der Innenstadt und das Umlandraster bleiben gleich. Es werden nur die
+    Werte ersetzt (Mittel über ±25 m), deshalb gelten Luftbilder und Umland-Kacheln weiter.
+  - **Feinraster:** `data/terrain-fine.js` liefert das DGM1 direkt im Feinraster des Spiels (289 × 205, ≈ 12,4 m,
+    155 KB). Es ersetzt dort das Hochrechnen (Catmull-Rom ×4). Zum Rand der Innenstadt (60–320 m) blendet es weich
+    auf die hochgerechneten Werte zurück, sodass die Naht zum Umland stimmt (größter Sprung quer zur Naht über 2 m:
+    0,42 m).
+  - **Fehler des EU-DEM:** im Mittel 5,0 m, höchstens 32,6 m. Der Marktplatz liegt 8,7 m tiefer als bisher
+    angenommen (Bezug `base` 297,4 statt 306,1 m ü. NN).
+  - **Umland:** 48 % der Punkte kommen jetzt aus dem DGM. In Thüringen und den Nachbarkreisen bleibt Terrarium,
+    um den Versatz zum DGM verschoben, der über 1,5 km ausläuft (keine Kante an der Landkreisgrenze).
+  - **Häuser auf echter Bodenhöhe:** Geländemodell und LoD2 haben jetzt denselben Höhenbezug (DHHN2016).
+    11.434 der 11.467 LoD2-Häuser (99,7 %) stehen auf ihrer amtlichen Bodenhöhe `b.g` statt auf der Schätzformel.
+    Abstand zum gemittelten Gelände: im Mittel −0,36 m, 90 % zwischen −1,9 und +0,4 m. Die übrigen behalten die
+    alte Regel.
+  - **Unverändert geblieben:** Die Umwandler `convert.js`, `convert-region.js` und `convert-lod2.js` erzeugen mit den
+    alten Höhen bitgenau die alten Dateien. Es haben sich also nur die Höhen geändert.
+    - Die Lücken im Wasser an Itz und Lauterbach sind auf main genauso vorhanden, im Vergleich mit einem zweiten
+      Server geprüft.
+    - Niedrige Brücken: 24 statt 23.
+  - **Quellenangabe:** angepasst unten rechts im Spiel, im Menü unter „Mitwirkende“ und im Abspann.
+    `bench/data-hash.json` ist neu gespeichert.
+  - **Hinweis:** Der Prüfwert der Bench-Höhenprobe (`js/bench.js`) ändert sich gewollt. Bei der nächsten Grafikphase
+    neu als Ausgangswert nehmen.
 
 - ✅ v3.31.0 (29.11.2026, Branch `claude/police-pursuit-more-cars-9c677g`): **Wahrzeichen von Hand.** Ehrenburg,
   Morizkirche, Landestheater, Rathaus und Veste sehen nicht mehr wie Wohnhäuser aus. Form und Höhe kommen weiter aus
@@ -1741,7 +1778,7 @@ Rohdaten. Zuletzt G10 WebGPU-Nachzug (PBR, Lichterteppich, Wasser-Strömung, Gel
 - [ ] Wohnungen: Neustart nach „ERLEDIGT“/„VERHAFTET“ im eigenen Zuhause, Kleiderschrank (andere Kleidung), Wohnung wieder verkaufen, Einnahmen (Miete)
 - [ ] Garagen-Stellplatz vor jeder eigenen Wohnung (Auto dort einparken statt per Menü)
 
-- [ ] **Echtes Geländemodell DGM1** der Bayerischen Vermessungsverwaltung (Open Data, 1-m-Raster) statt EU-DEM:
+- [x] ~~**Echtes Geländemodell DGM1**~~ Erledigt in v3.32.0 (Innenstadt DGM1, Landkreis DGM5). Ursprüngliche Notiz:
   Dann passen Straßen, Plätze und LoD2-Häuser ohne Einzelkorrektur zusammen (die LoD2-Bodenhöhen zeigen bis über
   10 m Abweichung des EU-DEM)
 - [ ] Schärfere Luftbilder in der Nähe des Spielers (volle 40-cm-Auflösung kachelweise nachladen)

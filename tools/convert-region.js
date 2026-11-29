@@ -434,7 +434,7 @@ for (const [k, v] of tiles) {
 const region = {
   meta: {
     origin: ORIGIN, bbox: BBOX, base: T.base, tileCells: TC, osmTimestamp: osmTime,
-    source: '© OpenStreetMap-Mitwirkende (ODbL), Höhen: Terrarium/EU-DEM',
+    source: '© OpenStreetMap-Mitwirkende (ODbL), Höhen: ' + (EL.source || 'Terrarium/EU-DEM'),
   },
   grid: { c0: EL.c0, r0: EL.r0, cols: EL.cols, rows: EL.rows, minX: T.minX, minZ: T.minZ, stepX: T.stepX, stepZ: T.stepZ, h: hBuf.toString('base64') },
   tiles: { i0, j0, ni, nj, state: stateStr },
@@ -443,7 +443,7 @@ const region = {
   places, data: tileObj,
 };
 const js = '// Automatisch erzeugt von tools/convert-region.js – nicht von Hand bearbeiten.\n' +
-  '// Kartendaten © OpenStreetMap-Mitwirkende (ODbL); Höhen: Terrarium (Mapzen, AWS Open Data), Europa: EU-DEM\n' +
+  '// Kartendaten © OpenStreetMap-Mitwirkende (ODbL); Höhen: ' + (EL.source || 'Terrarium (Mapzen, AWS Open Data), Europa: EU-DEM') + '\n' +
   'window.COBURG_REGION = ' + JSON.stringify(region) + ';\n';
 fs.writeFileSync(OUT, js);
 console.log(`Gebäude ${nb}, Flächenstücke ${na}, Bäume ${ntree}, Läden ${nshop}, Orte ${places.length}, Netz ${gNodes.length / 2} Knoten / ${edges.length} Kanten ` +

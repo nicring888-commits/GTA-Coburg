@@ -439,6 +439,23 @@ class World {
         g[r * this.tcols + c] = cr(row(-1), row(0), row(1), row(2), tr);
       }
     }
+    // Feinraster aus dem amtlichen DGM1 (data/terrain-fine.js, seit v3.32.0): ersetzt das Hochrechnen, zum Rand der
+    // Innenstadt hin weich zurück auf die hochgerechneten Werte, damit die Naht zum Umland (gleiche Rechnung) stimmt
+    const FG = window.COBURG_TERRAIN_FINE;
+    if (FG && FG.cols === this.tcols && FG.rows === this.trows && Math.abs(FG.base - T.base) < 0.01 && Math.abs(FG.minX - T.minX) < 0.01) {
+      const raw = atob(FG.h), sc = FG.scale || 0.1;
+      const ss = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+      for (let r = 0; r < this.trows; r++) for (let c = 0; c < this.tcols; c++) {
+        const i = r * this.tcols + c;
+        let q = raw.charCodeAt(i * 2) | raw.charCodeAt(i * 2 + 1) << 8;
+        if (q & 0x8000) q -= 0x10000;
+        if (q === -32768) continue;
+        const edge = Math.min(c * this.tstepX, r * this.tstepZ, (this.tcols - 1 - c) * this.tstepX, (this.trows - 1 - r) * this.tstepZ);
+        const w = ss((edge - 60) / 260);
+        if (w > 0) g[i] += w * (q * sc - g[i]);
+      }
+      this.fineTerrain = true;
+    } else if (FG) console.warn('data/terrain-fine.js passt nicht zu data/coburg.js – nutze das hochgerechnete Gelände. Bitte node tools/convert-dgm.js fine ausführen.');
     this.hgrid = g;
     this.carveCoreWater();
   }
@@ -2458,8 +2475,9 @@ class World {
 
   // ---------------- Gebäude aus LoD2 ----------------
   // Wand- und Dachflächen der amtlichen 3D-Gebäudemodelle (data/lod2.js aus tools/convert-lod2.js).
-  // Das grobe EU-DEM liegt oft einige Meter neben der echten Bodenhöhe. Deshalb wird jedes Haus mit seiner echten
-  // Höhe auf das Spielgelände gestellt; die Wände reichen 2 m unter das tiefste Gelände am Grundriss.
+  // Seit v3.32.0 kommt das Gelände aus dem amtlichen DGM1 (wie LoD2, DHHN2016): Häuser stehen auf ihrer echten
+  // Bodenhöhe (b.g), wenn sie zum gemittelten Spielgelände passt; sonst gilt die alte Regel. Die Wände reichen 2 m
+  // unter das tiefste Gelände am Grundriss.
   buildLod2(K) {
     const { walls, plain, roofTarget, photoCol, rnd, BAY_W, BAY_H } = K;
     this.lod2Grid = new U.Grid(32);           // LoD2-Grundrisse, um doppelte OSM-Häuser zu erkennen
@@ -2497,8 +2515,11 @@ class World {
         area += Math.abs(U.polyArea(o));
         for (let i = 0; i < o.length; i += 2) { const h = this.heightAt0(o[i], o[i + 1]); if (h < minH) minH = h; if (h > maxH) maxH = h; }
       }
-      // Auf steilem Gelände nicht ganz eingraben: mindestens 30 % der Höhe ragen über den höchsten Geländepunkt
-      const y0 = Math.max(minH, maxH - maxY * 0.7), top = y0 + maxY, bottom = minH - 2;
+      // Seit v3.32.0 ist das Gelände das amtliche DGM1 wie bei LoD2: Das Haus steht auf seiner echten Bodenhöhe b.g,
+      // solange sie zum Spielgelände passt (das Feinraster mittelt über 12 m). Sonst wie früher: auf steilem Gelände
+      // nicht ganz eingraben, mindestens 30 % der Höhe ragen über den höchsten Geländepunkt
+      const real = typeof b.g === 'number' && this.fineTerrain && b.g > minH - 2.5 && b.g < maxH + 1.5;
+      const y0 = real ? b.g : Math.max(minH, maxH - maxY * 0.7), top = y0 + maxY, bottom = Math.min(minH, y0) - 2;
       const WY = new Float64Array(nv), RY = new Float64Array(nv);
       for (let i = 0; i < nv; i++) { RY[i] = y0 + Y[i]; WY[i] = Y[i] <= 0.05 ? bottom : RY[i]; }
 
