@@ -2464,6 +2464,10 @@ class World {
     const { walls, plain, roofTarget, photoCol, rnd, BAY_W, BAY_H } = K;
     this.lod2Grid = new U.Grid(32);           // LoD2-Grundrisse, um doppelte OSM-Häuser zu erkennen
     this.landmarkLod2 = [];                   // Wahrzeichen für Details (Torbögen, Uhren, Erker in props.js)
+    // offene Tore der Veste (js/landmarks.js): vorab über alle Teile geplant, weil ein Torweg durch mehrere führen kann
+    const vesteArea = b => { const a = this.landmarkArea(b.o[0], b.o[1]); return !!(a && a.deco === 'veste'); };
+    this.landmarkGates = K.stone ? LandmarkKit.planAreaGates(this, this.lod2.buildings, vesteArea) : [];
+    const areaGates = this.landmarkGates.length ? this.landmarkGates : null;
     const flatRoofCol = U.color('#7c7973', 0, rnd);
     let count = 0, idx = -1;
     // Fassaden-Merkmale aus OSM (data/facades.js), nur wenn sie zu data/lod2.js passen
@@ -2511,7 +2515,9 @@ class World {
       const sb = lm && lm.stone && K.stone ? K.stone(lm.stone).get(ox, oz) : null;
       const wb = sb || (plainType || (lm && lm.wall) ? plain.get(ox, oz) : walls.get(ox, oz));
       const lmWall = lm && lm.wall ? U.color(lm.wall, 0.04, rnd) : null, lmUpper = lm && lm.upper ? U.color(lm.upper.c, 0.04, rnd) : null;
-      if (lm) this.landmarkLod2.push({ name: b.n, b, X, Z, RY, y0, lm });
+      // Veste: offene Tore, wo ein Weg durch eine Ringmauer führt (LandmarkKit.planGates, seit v3.31.0)
+      const gates = lm && lm.deco === 'veste' && !bridge ? areaGates : null;
+      if (lm) this.landmarkLod2.push({ name: b.n, b, X, Z, RY, y0, lm, gates });
 
       // Wände: Fenstertextur entlang der Wand, Fensterreihen ab Bodenhöhe
       for (const poly of b.w) {
@@ -2538,7 +2544,14 @@ class World {
         const pr = polyProfile(P2, Math.min(gnd, y0 + 3), kitCode);
         let col = lmWall || wallCol;
         if (lmUpper) { let ym = 0; for (const i of rings[0]) ym += Y[i]; if (ym / rings[0].length > lm.upper.y) col = lmUpper; }
-        this.triPoly(rings, X, WY, Z, n, (i, j, k) => wb.tri(p(i), p(j), p(k), col, uv(i), uv(j), uv(k), n[0], n[1], n[2], sb ? null : pr));
+        // Wandfacette mit Torausschnitt (Veste) oder wie gewohnt
+        const nh = Math.hypot(n[0], n[2]) || 1;
+        const cuts = gates && sb && rings.length === 1 && Math.abs(n[1]) / (Math.hypot(n[0], n[1], n[2]) || 1) < 0.3
+          ? LandmarkKit.facetCuts(gates, X[i0], Z[i0], tx, tz, n[0] / nh, n[2] / nh, d0, uMn, uMx) : null;
+        if (cuts) {
+          const at = (u, y) => [X[i0] + tx * (u - u0w), y, Z[i0] + tz * (u - u0w)];
+          LandmarkKit.sliceWall(P2, cuts, at, (a, b2, c, pa, pb, pc) => wb.tri(a, b2, c, col, [pa[0], pa[1] - y0], [pb[0], pb[1] - y0], [pc[0], pc[1] - y0], n[0], n[1], n[2], null));
+        } else this.triPoly(rings, X, WY, Z, n, (i, j, k) => wb.tri(p(i), p(j), p(k), col, uv(i), uv(j), uv(k), n[0], n[1], n[2], sb ? null : pr));
       }
       // Dächer: Luftbild von oben (oder Ziegel- bzw. Flachdachfarbe ohne Luftbild)
       const rt = roofTarget(ox, oz);
@@ -2570,14 +2583,63 @@ class World {
           }
         }
         const bb = U.polyBBox(rings[0]);
-        const rec = { p: rings[0], ho: rings.length > 1 ? rings.slice(1) : undefined, bb, top, n: b.n, t: b.t, lod2: true };
+        const rec = { p: rings[0], ho: rings.length > 1 ? rings.slice(1) : undefined, bb, top, n: b.n, t: b.t, lod2: true, gates: gates || undefined };
         this.buildingList.push(rec);
         this.polyGrid.insert(rec, bb.minX, bb.minZ, bb.maxX, bb.maxZ);
         this.lod2Grid.insert(rec, bb.minX, bb.minZ, bb.maxX, bb.maxZ);
       }
       count++;
     }
+    for (const g of this.landmarkGates) this.openGate(g);
     this.lod2Count = count;
+  }
+
+  // Offenes Tor (Veste): Kollisionskanten im Torweg aufschneiden und die beiden Seiten der
+  // Durchfahrt als neue Kanten einsetzen. Torweg: Streifen |entlang t| < hw, von der Außenfläche bis thick nach innen.
+  openGate(g) {
+    const E = this.edges, hw = g.hw + 0.05;
+    const near = [...new Set(this.edgeGrid.query(g.x - g.nx * g.thick / 2, g.z - g.nz * g.thick / 2, g.thick / 2 + hw + 3, []))];
+    const add = (ax, az, bx, bz) => {
+      E.push(ax, az, bx, bz);
+      this.edgeGrid.insert(E.length / 4 - 1, Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz));
+    };
+    for (const e of near) {
+      const ax = E[e * 4], az = E[e * 4 + 1], bx = E[e * 4 + 2], bz = E[e * 4 + 3];
+      const ua = (ax - g.x) * g.tx + (az - g.z) * g.tz, ub = (bx - g.x) * g.tx + (bz - g.z) * g.tz;
+      const va = (ax - g.x) * g.nx + (az - g.z) * g.nz, vb = (bx - g.x) * g.nx + (bz - g.z) * g.nz;
+      if (Math.max(va, vb) > 1.2 || Math.min(va, vb) < -g.thick - 1.2 || Math.abs(ub - ua) < 1e-3) continue;
+      const lo = Math.min(ua, ub), hi = Math.max(ua, ub);
+      if (hi <= -hw || lo >= hw) continue;
+      // Parameter t entlang der Kante, an denen sie den Torweg betritt und verlässt
+      const tA = Math.max(0, Math.min(1, (-hw - ua) / (ub - ua))), tB = Math.max(0, Math.min(1, (hw - ua) / (ub - ua)));
+      const t0 = Math.min(tA, tB), t1 = Math.max(tA, tB);
+      const px = t => ax + (bx - ax) * t, pz = t => az + (bz - az) * t;
+      // Stücke außerhalb des Torwegs: das erste ersetzt die alte Kante, ein zweites kommt dazu
+      const keep = [];
+      if (t0 > 1e-4) keep.push([0, t0]);
+      if (t1 < 1 - 1e-4) keep.push([t1, 1]);
+      if (!keep.length) {   // ganz im Torweg: als Punkt auf die Seitenwand legen (dort steht ohnehin eine Kante)
+        const s = ua + ub < 0 ? -hw : hw, d = Math.max(0, Math.min(g.thick, -(va + vb) / 2));
+        E[e * 4] = E[e * 4 + 2] = g.x + g.tx * s - g.nx * d; E[e * 4 + 1] = E[e * 4 + 3] = g.z + g.tz * s - g.nz * d;
+        continue;
+      }
+      E[e * 4] = px(keep[0][0]); E[e * 4 + 1] = pz(keep[0][0]); E[e * 4 + 2] = px(keep[0][1]); E[e * 4 + 3] = pz(keep[0][1]);
+      if (keep[1]) add(px(keep[1][0]), pz(keep[1][0]), px(keep[1][1]), pz(keep[1][1]));
+    }
+    // Seitenwände der Durchfahrt
+    for (const s of [-1, 1]) {
+      const x = g.x + g.tx * s * hw, z = g.z + g.tz * s * hw;
+      add(x + g.nx * 0.05, z + g.nz * 0.05, x - g.nx * (g.thick + 0.05), z - g.nz * (g.thick + 0.05));
+    }
+  }
+
+  // Liegt (x, z) im Torweg eines Hauses mit offenen Toren? Dann gilt der Punkt nicht als „im Haus“
+  inGate(rec, x, z) {
+    for (const g of rec.gates) {
+      const u = (x - g.x) * g.tx + (z - g.z) * g.tz, v = (x - g.x) * g.nx + (z - g.z) * g.nz;
+      if (Math.abs(u) < g.hw && v < 0.6 && v > -g.thick - 0.6) return true;
+    }
+    return false;
   }
 
   // Wahrzeichen aus mehreren LoD2-Teilen (LANDMARK_AREAS): Behandlung für ein Teil mit Ursprung (x, z) oder null
@@ -3018,7 +3080,7 @@ class World {
     const list = this.polyGrid.query(x, z, 0, this._tmp);
     for (const b of list) {
       if (x < b.bb.minX - margin || x > b.bb.maxX + margin || z < b.bb.minZ - margin || z > b.bb.maxZ + margin) continue;
-      if (U.pointInPoly(x, z, b.p) && !(b.ho && b.ho.some(h => U.pointInPoly(x, z, h)))) return b;
+      if (U.pointInPoly(x, z, b.p) && !(b.ho && b.ho.some(h => U.pointInPoly(x, z, h))) && !(b.gates && this.inGate(b, x, z))) return b;
     }
     return this.region ? this.region.insideBuilding(x, z, margin) : null;
   }

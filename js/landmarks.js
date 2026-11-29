@@ -138,6 +138,11 @@ const LandmarkKit = {
       try { n += this.decorate(W, L, LANDMARK_DECO[L.lm.deco], geos.get(kind)); }
       catch (e) { console.warn('Wahrzeichen', L.name || L.lm.area, e); }
     }
+    // Torwege der Veste: Seitenwände und Gewölbe
+    for (const g of W.landmarkGates || []) {
+      if (!geos.has('rubble')) { const q = new LandmarkGeo(); q.glass = plain; geos.set('rubble', q); }
+      n += this.tunnel(W, g, geos.get('rubble'), new THREE.Color('#8f826a'));
+    }
     const group = new THREE.Group();
     for (const [kind, g] of geos) { const m = g.mesh(this.material(W, kind, true)); if (m) group.add(m); }
     const pm = plain.mesh(this.material(W, null, true));
@@ -229,10 +234,23 @@ const LandmarkKit = {
       const outward = area ? w.nx * (w.mx - area.x) + w.nz * (w.mz - area.z) > 0 : true;
       // aufgesetzte Wand (Turmaufbau über dem Dach): Fenster ab ihrer eigenen Unterkante
       const base = D.upper && w.bot > y0 + 3 ? w.bot : y0;
+      // offene Tore (geplant in world.buildLod2): Gewände um das Loch in der Wandfläche
+      const gates = [];
+      for (const g of L.gates || []) {
+        const f = this.gateOnFace(W, g, w.ax, w.az, w.nx, w.nz);
+        if (!f) continue;
+        const u = (f.x - w.ax) * w.tx + (f.z - w.az) * w.tz;
+        if (u - f.hw < uMin + 0.3 || u + f.hw > uMax - 0.3) continue;
+        G.gate(F, u, f.base, f.hw, g.h, stone); gates.push({ u, hw: f.hw + 0.7, top: f.base + g.h + 0.8 }); count++;
+      }
+      const cutsW = this.facetCuts(L.gates, w.ax, w.az, w.tx, w.tz, w.nx, w.nz, w.ax * w.tx + w.az * w.tz, uMin, uMax) || [];
+      const inGate = (u0, u1, y) => gates.some(g => u1 > g.u - g.hw && u0 < g.u + g.hw && y < g.top) ||
+        cutsW.some(c => u1 > c.u0 - 0.6 && u0 < c.u1 + 0.6 && y < c.g.g + c.g.h + 0.8);
       // Sockel (gequadert): etwas vorstehend, dunkler, mit Fugen
       if (D.plinth && base === y0 && !curtain) {
         for (let u = uMin + 0.05; u < uMax - 0.05; u += 2.4) {
           const u1 = Math.min(uMax - 0.05, u + 2.4), s0 = span(u), s1 = span(u1);
+          if (inGate(u, u1, y0)) continue;
           const yb = Math.min(gnd(u), gnd(u1)) - 0.6, yt = y0 + D.plinth;
           if (s0[1] < yt + 0.5 || s1[1] < yt + 0.5) continue;
           G.box(F, u, u1, yb, yt, 0.12, stone);
@@ -268,15 +286,13 @@ const LandmarkKit = {
         if (D.merlons === true || (D.merlons === 'flat' && flatTop)) { count += G.merlons(F, ue0, ue1, ye, wallC); }
         if (fachwerk && ye - base > 7) { count += G.fachwerk(F, ue0 + 0.25, ue1 - 0.25, ye - 3.1, ye - 0.5, new THREE.Color('#4e3426'), glass); }
       }
-      // Ringmauer: Schießscharten außen, Tor, wo ein Weg durch die Mauer führt
+      // Ringmauer: Schießscharten außen (nicht am Tor)
       if (curtain) {
-        const gates = this.gates(W, w);
-        for (const u of gates) { G.gate(F, u, gnd(u), stone); count++; }
         if (outward) {
           for (let u = uMin + 1.6; u < uMax - 1.2; u += 3.4) {
-            if (gates.some(g => Math.abs(g - u) < 3)) continue;
+            if (gates.some(g => Math.abs(g.u - u) < g.hw + 1.2)) continue;
             const s = span(u), yb = Math.max(s[0], gnd(u)) + 2.2;
-            if (s[1] - yb < 2) continue;
+            if (s[1] - yb < 2 || inGate(u - 0.3, u + 0.3, yb)) continue;
             G.slit(F, u, yb, glass); count++;
           }
         }
@@ -370,6 +386,7 @@ const LandmarkKit = {
           if (h < 1.2 || yb + h > topMin - 0.6 || Math.max(sL[0], sM[0], sR[0]) > yb - 0.2) continue;
           if (fachwerk && yb + h > Math.min(...eaves.map(e => e[2])) - 3.3) continue;
           if (gnd(u) > yb - 0.15) continue;                   // nicht unter das Gelände
+          if (inGate(u - wd / 2, u + wd / 2, yb)) continue;     // nicht über das Tor
           // im gequaderten Sockel (Theater-Erdgeschoss): vor die Sockelplatten setzen
           const Fw = D.plinth && base === y0 && yb < y0 + D.plinth ? LandmarkGeo.shift(F, 0.13) : F;
           G.window(Fw, u, yb, wd, h, r.arch, frame, glass, r.tracery, D.hood);
@@ -512,7 +529,7 @@ const LandmarkKit = {
     const out = [];
     if (!W.nearestRoad) return out;
     for (let u = w.uMin + 2; u < w.uMax - 2; u += 1) {
-      const x = w.ax + w.tx * u, z = w.az + w.tz * u, r = W.nearestRoad(x, z, 1.6);
+      const x = w.ax + w.tx * u, z = w.az + w.tz * u, r = W.nearestRoad(x, z, 1.6, s => s.k !== 'steps' && s.k !== 'track');
       if (!r) continue;
       let dx = r.seg.bx - r.seg.ax, dz = r.seg.bz - r.seg.az;
       const dl = Math.hypot(dx, dz) || 1;
@@ -521,6 +538,172 @@ const LandmarkKit = {
       out.push(u);
     }
     return out;
+  },
+
+  // Offene Tore (seit v3.31.0) beim Bau der LoD2-Häuser planen (world.buildLod2): Wo ein Weg (Straße, Fußweg, Pfad)
+  // quer über den Grundriss der Veste führt und der Durchgang höchstens 12 m lang ist, entsteht ein Torweg
+  // { x, z (Mitte auf der Außenfläche), nx, nz (nach außen), tx, tz, hw (halbe Breite), h (Scheitel über dem Boden),
+  // thick (Länge des Durchgangs), g (Boden) }. Die Wandfacetten werden dort ausgeschnitten (facetCuts, sliceWall), die
+  // Kollisionskanten aufgeschnitten (world.openGate), und insideBuilding lässt den Torweg frei.
+  // Vorab für alle Teile eines Wahrzeichens zusammen (ein Torweg kann durch zwei aneinandergebaute Teile führen).
+  // buildings: LoD2-Häuser; area(b) sagt, ob ein Haus dazugehört. Gibt die Liste der Torwege zurück.
+  planAreaGates(W, buildings, area) {
+    const parts = [];
+    for (const b of buildings) {
+      if (/^53001/.test(b.k || '') || !area(b)) continue;
+      const ox = b.o[0], oz = b.o[1], v = b.v, nv = v.length / 3, X = new Float64Array(nv), Z = new Float64Array(nv);
+      let maxY = 0;
+      for (let i = 0; i < nv; i++) { X[i] = ox + v[i * 3] / 10; Z[i] = oz + v[i * 3 + 2] / 10; maxY = Math.max(maxY, v[i * 3 + 1] / 10); }
+      const foot = b.f.map(poly => W.lodRings(poly).map(r => { const a = []; for (const i of r) a.push(X[i], Z[i]); return a; })).filter(r => r[0].length >= 6);
+      if (foot.length) parts.push({ foot, maxY });
+    }
+    const inPart = (p, x, z) => p.foot.some(r => U.pointInPoly(x, z, r[0]) && !r.slice(1).some(h => U.pointInPoly(x, z, h)));
+    const inAny = (x, z) => parts.some(p => inPart(p, x, z));
+    const out = [];
+    for (const p of parts) if (p.maxY >= 6.5) this.planGates(W, p.foot, inAny, out);
+    return out;
+  },
+
+  planGates(W, foot, inFoot, out) {
+    let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+    for (const r of foot) for (let i = 0; i < r[0].length; i += 2) { minX = Math.min(minX, r[0][i]); maxX = Math.max(maxX, r[0][i]); minZ = Math.min(minZ, r[0][i + 1]); maxZ = Math.max(maxZ, r[0][i + 1]); }
+    const segs = [...new Set(W.roadGrid.query((minX + maxX) / 2, (minZ + maxZ) / 2, Math.hypot(maxX - minX, maxZ - minZ) / 2 + 2, []))]
+      .filter(s => s.k !== 'steps' && s.k !== 'track');
+    for (const rings of foot) {
+      const ring = rings[0], m = ring.length / 2;
+      for (let i = 0; i < m; i++) {
+        const j = (i + 1) % m, ax = ring[i * 2], az = ring[i * 2 + 1], bx = ring[j * 2], bz = ring[j * 2 + 1];
+        const el = Math.hypot(bx - ax, bz - az);
+        if (el < 0.05) continue;
+        const tx = (bx - ax) / el, tz = (bz - az) / el;
+        for (const s of segs) {
+          const hit = U.segIntersect ? U.segIntersect(ax, az, bx, bz, s.ax, s.az, s.bx, s.bz) : this.segHit(ax, az, bx, bz, s.ax, s.az, s.bx, s.bz);
+          if (!hit) continue;
+          const x = hit[0], z = hit[1], dl = Math.hypot(s.bx - s.ax, s.bz - s.az) || 1;
+          if (Math.abs(((s.bx - s.ax) * tx + (s.bz - s.az) * tz) / dl) > 0.7) continue;   // läuft an der Wand entlang
+          // Außennormale der Grundrisskante
+          let nx = tz, nz = -tx;
+          if (inFoot(x + nx * 0.3, z + nz * 0.3)) { nx = -nx; nz = -nz; }
+          if (inFoot(x + nx * 0.3, z + nz * 0.3) || !inFoot(x - nx * 0.3, z - nz * 0.3)) continue;
+          let thick = 0;
+          for (let d = 0.3; d < 12.5; d += 0.15) if (!inFoot(x - nx * d, z - nz * d)) { thick = d; break; }
+          const g = W.heightAt(x, z);
+          if (thick < 0.6 || thick > 12) continue;
+          const tgx = -nz, tgz = nx;
+          // dasselbe Tor von der anderen Seite gefunden?
+          if (out.some(q => Math.abs((x - q.x) * q.tx + (z - q.z) * q.tz) < 5 && (x - q.x) * q.nx + (z - q.z) * q.nz > -q.thick - 2 && (x - q.x) * q.nx + (z - q.z) * q.nz < 2)) continue;
+          out.push({ x, z, nx, nz, tx: tgx, tz: tgz, hw: 1.8, h: 4.6, thick, g });
+        }
+      }
+    }
+  },
+
+  // Schnittpunkt zweier Strecken oder null
+  segHit(ax, az, bx, bz, cx, cz, dx, dz) {
+    const rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz, den = rx * sz - rz * sx;
+    if (Math.abs(den) < 1e-9) return null;
+    const t = ((cx - ax) * sz - (cz - az) * sx) / den, u = ((cx - ax) * rz - (cz - az) * rx) / den;
+    return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [ax + rx * t, az + rz * t] : null;
+  },
+
+  // Wo trifft der Torweg g eine (lange) Wandfläche (Punkt (ax, az), Außennormale n)? { x, z, hw, base } für das Gewände
+  gateOnFace(W, g, ax, az, nx, nz) {
+    const c = g.nx * nx + g.nz * nz;
+    if (Math.abs(c) < 0.75) return null;
+    const d = (g.x - ax) * nx + (g.z - az) * nz;           // Abstand der Tormitte zur Fläche
+    if (Math.abs(d) > g.thick + 1.2) return null;
+    const s = -d / c, x = g.x + g.nx * s, z = g.z + g.nz * s;
+    return { x, z, hw: g.hw / Math.abs(c), base: g.g - 0.15 };
+  },
+
+  // Scheitellinie des Torbogens über dem Boden, a = Abstand von der Tormitte quer zum Torweg
+  archTop(g, a) {
+    const r = g.hw, ys = g.h - r;
+    return Math.abs(a) > r + 1e-6 ? -Infinity : g.g - 0.15 + ys + Math.sqrt(Math.max(0, r * r - a * a));
+  },
+
+  // Ausschnitte einer Wandfacette: Facette durch (ax, az) mit Achse t (u = X·t − d0), Außennormale n.
+  // Gibt [{ u0, u1, top(u) }] (Bereich, in dem die Wand unterhalb von top(u) fehlt) oder null
+  facetCuts(gates, ax, az, tx, tz, nx, nz, d0, uMin, uMax) {
+    if (!gates) return null;
+    const out = [];
+    for (const g of gates) {
+      // nur Facetten im Torweg (zwischen Außen- und Innenseite) und ungefähr quer zum Torweg
+      const dot = nx * g.nx + nz * g.nz;
+      if (Math.abs(dot) < 0.35) continue;
+      const P = u => { const k = u - (ax * tx + az * tz - d0); return [ax + tx * k, az + tz * k]; };
+      const pa = P(uMin), pb = P(uMax);
+      const va = (pa[0] - g.x) * g.nx + (pa[1] - g.z) * g.nz, vb = (pb[0] - g.x) * g.nx + (pb[1] - g.z) * g.nz;
+      if (Math.max(va, vb) < -g.thick - 0.8 || Math.min(va, vb) > 0.8) continue;
+      // Querkoordinate a(u) = a0 + k u
+      const aa = (pa[0] - g.x) * g.tx + (pa[1] - g.z) * g.tz, ab = (pb[0] - g.x) * g.tx + (pb[1] - g.z) * g.tz;
+      if (Math.abs(ab - aa) < 1e-6) continue;
+      const k = (ab - aa) / (uMax - uMin), a = u => aa + k * (u - uMin);
+      let u0 = uMin + (-g.hw - aa) / k, u1 = uMin + (g.hw - aa) / k;
+      if (u0 > u1) { const t = u0; u0 = u1; u1 = t; }
+      u0 = Math.max(u0, uMin); u1 = Math.min(u1, uMax);
+      if (u1 - u0 < 0.02) continue;
+      out.push({ u0, u1, top: u => this.archTop(g, a(u)), g });
+    }
+    return out.length ? out : null;
+  },
+
+  // Wandfacette in senkrechten Scheiben zeichnen und die Torausschnitte auslassen. P = Umriss (u, y),
+  // point(u, y) → Weltpunkt, emit(a, b, c, pa, pb, pc). Facetten sind senkrecht konvex (eine Spanne je u).
+  sliceWall(P, cuts, point, emit) {
+    let uMin = Infinity, uMax = -Infinity;
+    for (const q of P) { uMin = Math.min(uMin, q[0]); uMax = Math.max(uMax, q[0]); }
+    const span = u => {
+      let lo = Infinity, hi = -Infinity;
+      for (let k = 0; k < P.length; k++) {
+        const a = P[k], c = P[(k + 1) % P.length];
+        if ((a[0] - u) * (c[0] - u) > 0 || a[0] === c[0]) continue;
+        const y = a[1] + (c[1] - a[1]) * (u - a[0]) / (c[0] - a[0]);
+        lo = Math.min(lo, y); hi = Math.max(hi, y);
+      }
+      return [lo, hi];
+    };
+    const us = new Set([uMin, uMax]);
+    for (const q of P) us.add(q[0]);
+    for (const c of cuts) for (let k = 0; k <= 12; k++) us.add(c.u0 + (c.u1 - c.u0) * k / 12);
+    const list = [...us].filter(u => u >= uMin && u <= uMax).sort((a, b) => a - b);
+    const eps = 1e-4;
+    const bottom = (u, lo, mid) => {   // Unterkante an u (im Ausschnitt: Bogen), mid: Scheibenmitte zur Wahl des Ausschnitts
+      let y = lo;
+      for (const c of cuts) if (mid > c.u0 && mid < c.u1) y = Math.max(y, c.top(Math.min(c.u1, Math.max(c.u0, u))));
+      return y;
+    };
+    for (let i = 0; i + 1 < list.length; i++) {
+      const u0 = list[i], u1 = list[i + 1];
+      if (u1 - u0 < eps) continue;
+      const mid = (u0 + u1) / 2, s0 = span(u0 + eps), s1 = span(u1 - eps);
+      if (!isFinite(s0[0]) || !isFinite(s1[0])) continue;
+      const b0 = Math.min(bottom(u0, s0[0], mid), s0[1]), b1 = Math.min(bottom(u1, s1[0], mid), s1[1]);
+      const A = [u0, b0], B = [u1, b1], C = [u1, s1[1]], D = [u0, s0[1]];
+      if (C[1] - B[1] > 1e-3 || D[1] - A[1] > 1e-3) {
+        emit(point(A[0], A[1]), point(B[0], B[1]), point(C[0], C[1]), A, B, C);
+        emit(point(A[0], A[1]), point(C[0], C[1]), point(D[0], D[1]), A, C, D);
+      }
+    }
+  },
+
+  // Torweg innen: Seitenwände und Tonnengewölbe aus Stein, Normalen nach innen
+  tunnel(W, g, G, col) {
+    const P = (u, y, s) => [g.x + g.tx * u - g.nx * s, y, g.z + g.tz * u - g.nz * s];
+    const s0 = -0.25, s1 = g.thick + 0.25, base = Math.min(W.heightAt(g.x, g.z), W.heightAt(g.x - g.nx * g.thick, g.z - g.nz * g.thick)) - 0.4;
+    const spring = g.g - 0.15 + g.h - g.hw, hw = g.hw - 0.02;
+    for (const sd of [-1, 1]) {
+      const n = [-g.tx * sd, 0, -g.tz * sd];
+      G.quad(P(sd * hw, base, s0), P(sd * hw, base, s1), P(sd * hw, spring, s1), P(sd * hw, spring, s0), n, col);
+    }
+    const seg = 10;
+    for (let k = 0; k < seg; k++) {
+      const a0 = Math.PI * k / seg, a1 = Math.PI * (k + 1) / seg, am = (a0 + a1) / 2;
+      const u0 = Math.cos(a0) * hw, y0 = spring + Math.sin(a0) * hw, u1 = Math.cos(a1) * hw, y1 = spring + Math.sin(a1) * hw;
+      const n = [-(g.tx * Math.cos(am)), -Math.sin(am), -(g.tz * Math.cos(am))];
+      G.quad(P(u0, y0, s0), P(u1, y1, s0), P(u1, y1, s1), P(u0, y0, s1), n, col);
+    }
+    return 1;
   },
 
   // Spitzhelm: steile Pyramide über den Traufecken des höchsten Turms (umschließt das flache LoD2-Turmdach)
@@ -738,11 +921,22 @@ class LandmarkGeo {
     this.flat(F, LandmarkGeo.outline(0.24, 1.2, 'rect', 0.12), u, yb, 0.03, [F.nx, 0, F.nz], new THREE.Color('#8f846d'));
     this.glass.flat(F, LandmarkGeo.outline(0.24, 1.2, 'rect', 0), u, yb, 0.05, [F.nx, 0, F.nz], glass);
   }
-  // Tor: dunkle Rundbogen-Durchfahrt mit Gewände
-  gate(F, u, g, stone) {
-    const N = [F.nx, 0, F.nz];
-    this.slab(F, LandmarkGeo.outline(3.6, 4.6, 'round', 0.55), u, g - 0.1, 0, 0.18, stone);
-    this.glass.flat(F, LandmarkGeo.outline(3.6, 4.6, 'round', 0), u, g - 0.1, 0.2, N, new THREE.Color('#15120f'));
+  // Tor: Gewände als Bogenring um die offene Durchfahrt (das Loch ist in der Wandfläche ausgespart)
+  gate(F, u, base, hw, h, stone) {
+    const N = [F.nx, 0, F.nz], outer = LandmarkGeo.outline(hw * 2, h, 'round', 0.55), inner = LandmarkGeo.outline(hw * 2, h, 'round', 0);
+    const v = outer.map(p => new THREE.Vector2(p[0], p[1])), hv = [inner.map(p => new THREE.Vector2(p[0], p[1]))], all = outer.concat(inner);
+    for (const f of THREE.ShapeUtils.triangulateShape(v, hv)) {
+      const q = f.map(i => F.at(u + all[i][0], base + all[i][1], 0.18));
+      this.tri(q[0], q[1], q[2], N, stone);
+    }
+    // Laibung des Rings (innen), damit er nicht wie eine Folie wirkt
+    for (let k = 1; k < inner.length; k++) {
+      const a = inner[k], c = inner[(k + 1) % inner.length];
+      if (a[1] < 0.01 && c[1] < 0.01) continue;
+      const eu = c[0] - a[0], ey = c[1] - a[1], el = Math.hypot(eu, ey) || 1;
+      const n = [-F.tx * ey / el, eu / el, -F.tz * ey / el];
+      this.quad(F.at(u + a[0], base + a[1], 0), F.at(u + c[0], base + c[1], 0), F.at(u + c[0], base + c[1], 0.18), F.at(u + a[0], base + a[1], 0.18), n, stone);
+    }
   }
   // Umriss eines Fensters in (u, y) relativ zur Mitte unten: Rechteck mit Spitz- oder Rundbogen
   static outline(w, h, arch, grow = 0) {

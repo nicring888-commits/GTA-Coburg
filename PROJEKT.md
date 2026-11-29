@@ -3,7 +3,7 @@
 > Lebendes Projektdokument. Wird bei jeder Arbeitssitzung aktualisiert:
 > Stand, Änderungen und **nächste Schritte** stehen immer hier.
 
-**Version:** 3.31.0 „Wahrzeichen von Hand“ (29.11.2026, Branch `claude/police-pursuit-more-cars-9c677g`; zuletzt auf `main`: 3.29.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 29.11.2026
+**Version:** 3.31.0 „Wahrzeichen von Hand“ (29.11.2026, Branch `claude/police-pursuit-more-cars-9c677g`; zuletzt auf `main`: 3.31.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 29.11.2026
 
 ---
 
@@ -348,17 +348,30 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
     Auf dem Helm steht eine achteckige Laterne mit Haube, Spitze und Kugel.
   - **Veste:** Kreis auf 180 m erweitert, sodass die Ostbauten nicht mehr als Wohnhäuser gezeichnet werden; der
     nächste fremde Bau liegt bei 204 m. Ringmauern (schmal und niedrig) haben keine Fenster. Außen bekommen sie
-    Schießscharten, innen einen hölzernen Wehrgang mit Pultdach. Wo ein Weg durch die Mauer führt, gibt es ein Tor
-    (gefunden: eins, bei x 1046, z −644). Hohes Haus, Fürstenbau, Gästehaus, Burgschänke und Herzogin-Bau haben ein
-    Fachwerk-Obergeschoss. Insgesamt gibt es weniger Fenster.
+    Schießscharten, innen einen hölzernen Wehrgang mit Pultdach. Hohes Haus, Fürstenbau, Gästehaus, Burgschänke und
+    Herzogin-Bau haben ein Fachwerk-Obergeschoss. Insgesamt gibt es weniger Fenster.
+  - **Offene Tore in der Veste:** Wo ein Weg (Straße, Fußweg, Pfad) quer über den Grundriss führt und der Durchgang
+    höchstens 12 m lang ist, entsteht ein begehbarer Torweg. Die Tore werden vorab über alle Veste-Teile zusammen
+    geplant (`LandmarkKit.planAreaGates`), denn ein Torweg kann durch zwei aneinandergebaute Teile führen.
+    - Die Wandfacetten werden scheibenweise mit Rundbogen ausgeschnitten (`facetCuts`, `sliceWall`). Die
+      LoD2-Mauern sind in viele kurze Facetten zerlegt.
+    - Die Kollisionskanten im Torweg werden aufgeschnitten und bekommen Seitenwände (`world.openGate`).
+    - `insideBuilding` zählt den Torweg nicht als „im Haus“ (`world.inGate`). Kamera, Waffen und das Platzieren der
+      Figur verhalten sich dort also wie draußen.
+    - Innen gibt es Seitenwände und ein Tonnengewölbe aus Stein (`tunnel`). Auf langen Facetten kommt ein Gewände
+      dazu, auf kurzen nicht. Sockel, Fenster und Schießscharten bleiben aus der Öffnung heraus.
+    - Gefunden wurden 4 Tore in den Ringmauern um den Carl-Eduard-Bau, alle an Fußwegen. Getestet mit einem
+      Kollisionskreis quer durch jedes Tor: zu Fuß (Radius 0,4 m) frei, mit Radius 1,0 m bei 3 von 4 frei.
+    - Die Straße zur Haupteinfahrt (x 1212, z −563) endet in OSM kurz hinter dem Torhaus vor einem 35 m hohen Bau.
+      Dort entsteht absichtlich kein Tor, weil der Weg sonst in einem Gebäude enden würde.
   - **Rathaus:** cremeweiß mit hellblauen Wandfeldern zwischen den Fenstern und blassgelben Rahmen. Im Erdgeschoss
     gibt es Bogenportale, im Mittelgiebel eine Uhr, an der Westecke einen runden ockerfarbenen Eckerker mit
     Schieferhelm. Die grüne Turmhaube bleibt.
   - Geprüft mit Prüfbildern (`?bench&story=0`, `bench/shots/wahrzeichen-neu/`). Die Konsole meldet „Wahrzeichen: 40
     LoD2-Teile mit 2648 Bauteilen“, ohne Fehler.
-  - **Offen:** Der Rathaus-Erker steht nah an der Nachbarfassade. Das Tor der Veste ist nur eine dunkle Fläche, die
-    Mauer bleibt Hindernis wie vorher. Das Dach der Ehrenburg wirkt im Gegenlicht leicht bläulich. Zinnen auf den
-    Ringmauerkronen fehlen, dort liegt das LoD2-Pultdach.
+  - **Offen:** Der Rathaus-Erker steht nah an der Nachbarfassade. Das Dach der Ehrenburg wirkt im Gegenlicht leicht
+    bläulich. Zinnen auf den Ringmauerkronen fehlen, dort liegt das LoD2-Pultdach. An kurzen Mauerfacetten hat ein Tor
+    kein Gewände. Die Haupteinfahrt der Veste ist nicht befahrbar (siehe oben).
 - ✅ v3.30.0 (28.11.2026, Branch `claude/police-pursuit-more-cars-9c677g`): **Schwimmen, Autos fahren durchs Wasser,
   keine hohlen Waldhügel mehr in der Innenstadt.** Straßen, Karten und Höhenmodell sind unverändert.
   - **Wasser ist kein Hindernis mehr:** Uferkanten und das Zurückschieben an Flussläufen sind entfernt (Innenstadt und
