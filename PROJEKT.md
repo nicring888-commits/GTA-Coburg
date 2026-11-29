@@ -3,7 +3,7 @@
 > Lebendes Projektdokument. Wird bei jeder Arbeitssitzung aktualisiert:
 > Stand, Änderungen und **nächste Schritte** stehen immer hier.
 
-**Version:** 3.32.0 „Echtes Geländemodell“ (29.11.2026, Branch `gelaende/dgm1-altstadtfassaden`; zuletzt auf `main`: 3.31.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 29.11.2026
+**Version:** 3.33.0 „Unregelmäßige Altstadtfassaden“ (29.11.2026, Branch `gelaende/dgm1-altstadtfassaden`; zuletzt auf `main`: 3.31.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 29.11.2026
 
 ---
 
@@ -179,7 +179,7 @@ und müssen dort bleiben.
 | `js/archetypes.js` | Gewerbe, Industrie, Höfe, Ortsränder (seit v3.7.0, `SiteKit`): `hallKind` (Halle je Art: Stahlhalle, Gewerbe, Markt, Agrar aus Bautyp, OSM-Typ, Fläche und Laden im Haus), `hallPlan` (flaches Satteldach bzw. Attika), `lowGable`, `gates`, `marketCanopy` (Vordach über der Glasfront, Einkaufswagen-Box), `gateCanopies`; `round`/`dome`/`cone` (Biogas-Kuppel, Silo, Tank, Güllebehälter); `bunkerSilo` (Fahrsilos mit Folie und Reifen, Wände als Hindernis); `fuelStation` (Tankstelle unter dem OSM-Tankdach: Blende in Markenfarbe `FUEL_BRANDS`, Zapfinseln als Hindernis, Leuchtfelder); `parkingLines` (Stellplatz-Linien); `townEntries`/`placeName`/`lifeSigns` (Ortstafeln am Ortseingang, Preismasten; eigener kleiner Schriftatlas je Kachel, nur in Spielernähe) |
 | `js/venues.js` | Läden und Lokale zum Hineingehen (seit v1.4.0): `VENUES` (Ort, Typ), `VENUE_MENUS` (Speisekarten, Sortimente), sieben Innenraum-Bauer auf Basis der Raum-Klasse aus `interiors.js`, erweitert `Property` um `placeVenue`, `venueRoom`, `openVenueMenu` |
 | `js/townlife.js` | Stadtleben (seit v1.4.1): Pfandsammler am Markt (`updateCollector`), Schulhöfe mit Kindern, Ball, Tischtennis und Aufsicht (`SCHOOLS`, `yardCells`, `updateYard`), nachts leer |
-| `js/landmarks.js` | Wahrzeichen von Hand (seit v3.31.0): `LANDMARK_DECO` (je Bauart Fensterreihen, Achsen, Gesimse, Zinnen, Sockel, Lisenen, Strebepfeiler, Schauseite `front`), `LandmarkKit.material`/`stoneTexture` (Steintextur Quader, Bruchstein, Putz; auch für die LoD2-Wände der Wahrzeichen in `world.js`), `walls` (senkrechte Wände der LoD2-Hülle mit Umriss), `decorate` (Fenster, Gesimse, Zinnen, Risalit, Lisenen, Fachwerk, Wehrgang, Schießscharten), `frontParts` (Dreiecksgiebel, Freitreppe, Fahnen, Uhr, Eckerker), `belfry`, `gates`, `spire`, `lantern`; `LandmarkGeo` sammelt alles in je ein Mesh pro Steinart plus eins ohne Textur |
+| `js/landmarks.js` | Wahrzeichen von Hand (seit v3.31.0): `LANDMARK_DECO` (je Bauart Fensterreihen, Achsen, Gesimse, Zinnen, Sockel, Lisenen, Strebepfeiler, Schauseite `front`), `LandmarkKit.material`/`stoneTexture` (Steintextur Quader, Bruchstein, Putz; auch für die LoD2-Wände der Wahrzeichen in `world.js`), `walls` (senkrechte Wände der LoD2-Hülle mit Umriss), `decorate` (Fenster, Gesimse, Zinnen, Risalit, Lisenen, Fachwerk, Wehrgang, Schießscharten), `frontParts` (Dreiecksgiebel, Freitreppe, Fahnen, Uhr, Eckerker), `belfry`, `gates`, `spire`, `lantern`; offene Tore der Veste `planAreaGates`, `facetCuts`, `sliceWall`, `tunnel` (seit v3.31.0); `OldTownKit` (seit v3.33.0): Dachrinnen, Fallrohre, Kamine, Satellitenschüsseln an den Altstadthäusern aus `world.oldTownLod2`; `LandmarkGeo` sammelt alles in je ein Mesh pro Steinart plus eins ohne Textur |
 | `js/props.js` | Stadtdetails: Laternen, Möbel, Markisen, echte Ladenschilder (`shopSigns`, Texturatlas), Schilder, Café-Terrassen, Marktplatz (Denkmal, Stände, Bratwurststand), Brunnen, Tauben; `mergeGeos` fasst Formen zusammen |
 | `js/places.js` | Lackierereien und Autohändler (Lage, Säulen, Schilder) |
 | `js/property.js` | Besitz (seit v1.2.0): Wohnungsliste, Haustür an der nächsten Fassade (`placeHome`/`facade`), Autohäuser, Garage mit eigenen Autos (`deliver`/`stow`/`carSold`), gemeinsames Menü (`#menu`), Betreten/Verlassen, Interaktionen und Licht drinnen, Speicherstand |
@@ -332,6 +332,29 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
 
 ## 6. Stand
 
+- ✅ v3.33.0 (29.11.2026, Branch `gelaende/dgm1-altstadtfassaden`): **Unregelmäßige Altstadtfassaden.** Die
+  Häuser der Altstadt (`ALTSTADT_BOX`) sehen nicht mehr wie aus einem Raster aus.
+  - **Fassadenshader** (`facadeShader`, Zweig „Stadt“, nur in der Altstadt und nur mit Wandprofil):
+    - Das Erdgeschoss ist je Haus 10–32 % höher als die Obergeschosse (3,0–4,6 m).
+    - Die Obergeschosse werden nach oben bis zu 8 % je Geschoss niedriger und bleiben bis zur Traufe eingepasst.
+    - Die Fenster sind je Haus 14 % schmaler bis 16 % breiter und je Achse bis ±7,5 % der Achsbreite versetzt; im
+      obersten Geschoss sind sie kleiner.
+    - Über dem Erdgeschoss sind etwa 9 % der Achsen blind, dazu vereinzelt zugemauerte Fenster (4 %).
+    - Gewände, Bögen, Fachwerk und Geschossgesimse folgen den neuen Geschosshöhen. Die Prüfung „Fenster passt ganz
+      in die Wand“ rechnet mit Versatz und Größe.
+  - **Neue Bauteile** an 1.493 Häusern der Altstadt und 150 m Rand (`OldTownKit` in `js/landmarks.js`, ≈ 153.000
+    Dreiecke in einem Mesh):
+    - Dachrinnen an jeder freien Traufe, ein Fallrohr mit Bogen und Schelle an einer Hausecke.
+    - Kamine knapp unter dem First, an 72 % der Häuser, an langen Dächern teils zwei; aus Ziegel oder verputzt, mit
+      Abdeckplatte.
+    - Satellitenschüsseln an 13 % der Südseiten.
+    - An Brandwänden zu Nachbarhäusern kommt nichts dazu.
+  - **Offen:**
+    - Der WebGPU-Zwilling (`js/tsl-facade.js`, nur mit `?gfx=webgpu`) hat die Unregelmäßigkeit noch nicht, dort
+      bleibt das alte Raster.
+    - Blumenkästen fehlen. Die Fensterlagen entstehen im Shader, dazu passende Bauteile müssten dieselbe Rechnung in
+      JavaScript nachbilden.
+    - Erker, Regenrinnen an Giebelseiten und Antennen sind ebenfalls noch nicht da.
 - ✅ v3.32.0 (29.11.2026, Branch `gelaende/dgm1-altstadtfassaden`): **Echtes Geländemodell.** Das Gelände kommt jetzt
   aus dem amtlichen Digitalen Geländemodell der Bayerischen Vermessungsverwaltung (CC BY 4.0) statt aus dem EU-DEM.
   - **Daten:** DGM1 (1-m-Raster) für den Kartenausschnitt (20 Kacheln, 66 MB) und DGM5 (5-m-Raster) für Stadt und

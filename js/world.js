@@ -2145,20 +2145,55 @@ class World {
               diffuseColor.rgb = mix(diffuseColor.rgb, frameC * sampledDiffuseColor.rgb, frame);
             } else {
               // ===== Stadt: Fensterachsen aus der Textur, nur vollständig passende Fenster =====
+              // Altstadt (seit v3.33.0): unregelmäßig wie gewachsene Häuser – Erdgeschoss höher, Obergeschosse nach oben
+              // etwas niedriger, Fenster je Haus schmaler oder breiter, je Achse leicht versetzt, im obersten Geschoss
+              // kleiner, einzelne blinde Achsen. fHl/flB: Höhe und Unterkante des Geschosses an dieser Stelle
+              float fHl = fH, flB = cell.y * fH, sxW = 1.0, syW = 1.0, jxW = 0.0;
+              bool altU = hasProf && vWPos.x > shopBox.x && vWPos.x < shopBox.z && vWPos.z > shopBox.y && vWPos.z < shopBox.w;
+              if (altU) {
+                float nF = max(1.0, floor(Hs / fHB + 0.5));
+                if (Hs > 5.5 && nF > 1.5) {
+                  float eg = clamp(fH * mix(1.1, 1.32, fract(bh * 17.3)), 3.0, 4.6);
+                  float dk = mix(0.0, 0.08, fract(bh * 29.1)), nU = nF - 1.0;
+                  float fu = (Hs - eg) / max(0.5, nU - dk * nU * (nU - 1.0) * 0.5);
+                  float ci = 0.0, bot = 0.0, fk = eg;
+                  if (h >= eg) {
+                    bot = eg; ci = 1.0; fk = fu;
+                    for (int k = 0; k < 10; k++) {
+                      if (h < bot + fk || ci >= nF - 1.0) break;
+                      bot += fk; ci += 1.0; fk = fu * (1.0 - dk * (ci - 1.0));
+                    }
+                  }
+                  fHl = fk; flB = bot;
+                  gp.y = h < 0.0 ? h / eg : ci + clamp((h - bot) / fk, 0.0, 0.9999);
+                  syW = ci > 1.5 && ci >= nF - 1.0 ? 0.84 : 1.0;   // oberstes Geschoss: kleinere Fenster
+                }
+                cell = floor(gp);
+                sxW = mix(0.86, 1.16, fract(bh * 23.7));
+                jxW = (fh(vec2(cell.x * 3.1 + 0.7, bh * 17.0)) - 0.5) * 0.15;
+                vec2 lf = fract(gp);
+                lf.x = 0.5 + (lf.x - 0.5 - jxW) / sxW;
+                lf.y = 0.566 + (lf.y - 0.566) / syW;
+                gp = cell + clamp(lf, 0.001, 0.999);
+                loc = fract(gp) * vec2(bw, fHl);
+                fUv = gp * 0.25; fUvG = fUv;
+              }
               vec4 fm = texture2D(facadeMask, fUv);
               glass = fm.r; frame = fm.g; relief = fm.b;
               bool winOK = style < 2.5;
               if (hasProf) {
-                float wl = (cell.x + 0.23) * bw, wrr = (cell.x + 0.77) * bw;
-                float wt = base + (cell.y + 0.914) * fH, wbt = base + (cell.y + 0.254) * fH;
+                float wl = (cell.x + 0.5 + jxW - 0.27 * sxW) * bw, wrr = (cell.x + 0.5 + jxW + 0.27 * sxW) * bw;
+                float wt = base + flB + (0.566 + 0.348 * syW) * fHl, wbt = base + flB + (0.566 - 0.312 * syW) * fHl;
                 float tp = min(topAt(vProfA.x + wl), topAt(vProfA.x + wrr));
                 if (W < 1.7 || wl < 0.15 || wrr > W - 0.15 || wt > tp - 0.25 || wbt < vProfC.x + 0.15) winOK = false;
+                // Altstadt: blinde Achsen (über dem Erdgeschoss) und vereinzelt zugemauerte Fenster
+                if (altU && cell.y > 0.5 && (fh(vec2(cell.x * 1.7 + 11.0, bh * 5.0)) < 0.09 || fh(cell * 2.3 + bh * 9.0) < 0.04)) winOK = false;
               }
               if (!winOK) { glass = 0.0; frame = 0.0; relief = 1.0; fFlat = 1.0; }
               // Fenstertiefe (Parallaxe): durch die Öffnung sieht man das Glas 22 cm tiefer, am Rand die Laibung
               else if (texture2D(facadeDepth, fUv).r > 0.5) {
                 vec2 offM = -vt.xy / vt.z * 0.22;
-                fUvG = fUv + offM / vec2(bw * 4.0, fH * 4.0);
+                fUvG = fUv + offM / vec2(bw * 4.0 * sxW, fHl * 4.0 * syW);
                 if (texture2D(facadeDepth, fUvG).r < 0.5) { reveal = 1.0; glass = 0.0; frame = 0.0; relief = 1.0; }
                 else { vec4 fm2 = texture2D(facadeMask, fUvG); glass = fm2.r; frame = fm2.g; relief = fm2.b; }
               }
@@ -2168,7 +2203,7 @@ class World {
               float gew = 0.0;
               vec3 gewC = winK > 4.5 ? vec3(0.62, 0.2, 0.15) : winK > 1.5 && winK < 2.5 ? wallBase * 1.1 : vec3(0.8, 0.73, 0.6) * sampledDiffuseColor.rgb;
               bool grz = winK > 2.5 && winK < 3.5;
-              float ox0 = 0.3125 * bw, ox1 = 0.6875 * bw, oy0 = 0.297 * fH, oy1 = 0.836 * fH;
+              float ox0 = 0.3125 * bw, ox1 = 0.6875 * bw, oy0 = 0.297 * fHl, oy1 = 0.836 * fHl;
               bool inOp = loc.x > ox0 && loc.x < ox1 && loc.y > oy0 && loc.y < oy1;
               if (winK > 0.5 && winOK) {
                 if (frame > 0.3 && !inOp) gew = 1.0;
@@ -2232,9 +2267,9 @@ class World {
                 }
                 // Fachwerk (nur belegte Häuser, Fachwerk-Bit): rotbraunes Gebälk auf Putz über dem Erdgeschoss –
                 // Schwelle und Rähm je Geschoss, Brüstungs- und Sturzriegel, Ständer an den Achsen und neben den Fenstern
-                if (fwBit > 0.5 && h > fH && vWPos.y < eave - 0.1) {
+                if (fwBit > 0.5 && h > flB + (cell.y > 0.5 ? 0.0 : fHl) && vWPos.y < eave - 0.1) {
                   float b2 = 0.1, ly = loc.y, lx = loc.x;
-                  float beam = step(ly, 0.2) + step(fH - 0.12, ly) + step(abs(ly - (oy0 - 0.1)), b2) + step(abs(ly - (oy1 + 0.1)), b2);
+                  float beam = step(ly, 0.2) + step(fHl - 0.12, ly) + step(abs(ly - (oy0 - 0.1)), b2) + step(abs(ly - (oy1 + 0.1)), b2);
                   beam += step(lx, b2) + step(bw - b2, lx) + step(abs(lx - (ox0 - 0.12)), b2 * 0.9) + step(abs(lx - (ox1 + 0.12)), b2 * 0.9);
                   beam += step(abs((lx / ox0) * (oy0 - 0.15) - ly), 0.11) * step(lx, ox0 - 0.2) * step(ly, oy0 - 0.15);
                   diffuseColor.rgb = mix(vec3(0.93, 0.9, 0.83) * sampledDiffuseColor.rgb, vec3(0.5, 0.2, 0.14) * sampledDiffuseColor.rgb, min(beam, 1.0));
@@ -2244,7 +2279,7 @@ class World {
               // Gewände (Steinrahmen außen um die Öffnung) in eigener Farbe, Flügelrahmen weiter in der Rahmenfarbe
               if (gew > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, gewC, frame);
               else diffuseColor.rgb = mix(diffuseColor.rgb, frameC * sampledDiffuseColor.rgb, frame);
-              float fl = fract(h / fH) * fH;
+              float fl = altU ? h - flB : fract(h / fH) * fH;
               // Gründerzeit: kräftige Gesimse aus Sandstein über jedem Geschoss und ein Traufgesims mit Schattenkante
               if (grz && !shop && h > 1.0) {
                 vec3 sand = vec3(0.8, 0.73, 0.6) * sampledDiffuseColor.rgb;
@@ -2482,6 +2517,7 @@ class World {
     const { walls, plain, roofTarget, photoCol, rnd, BAY_W, BAY_H } = K;
     this.lod2Grid = new U.Grid(32);           // LoD2-Grundrisse, um doppelte OSM-Häuser zu erkennen
     this.landmarkLod2 = [];                   // Wahrzeichen für Details (Torbögen, Uhren, Erker in props.js)
+    this.oldTownLod2 = [];                    // Altstadthäuser für Dachrinnen, Fallrohre, Kamine (js/landmarks.js)
     // offene Tore der Veste (js/landmarks.js): vorab über alle Teile geplant, weil ein Torweg durch mehrere führen kann
     const vesteArea = b => { const a = this.landmarkArea(b.o[0], b.o[1]); return !!(a && a.deco === 'veste'); };
     this.landmarkGates = K.stone ? LandmarkKit.planAreaGates(this, this.lod2.buildings, vesteArea) : [];
@@ -2539,6 +2575,9 @@ class World {
       // Veste: offene Tore, wo ein Weg durch eine Ringmauer führt (LandmarkKit.planGates, seit v3.31.0)
       const gates = lm && lm.deco === 'veste' && !bridge ? areaGates : null;
       if (lm) this.landmarkLod2.push({ name: b.n, b, X, Z, RY, y0, lm, gates });
+      // Altstadt und Ränder: Häuser für Dachrinnen, Fallrohre, Kamine (OldTownKit in js/landmarks.js, seit v3.33.0)
+      else if (kit && !bridge && ox > ALTSTADT_BOX.minX - 150 && ox < ALTSTADT_BOX.maxX + 150 && oz > ALTSTADT_BOX.minZ - 150 && oz < ALTSTADT_BOX.maxZ + 150)
+        this.oldTownLod2.push({ name: b.n, b, X, Z, RY, y0, kit, idx });
 
       // Wände: Fenstertextur entlang der Wand, Fensterreihen ab Bodenhöhe
       for (const poly of b.w) {

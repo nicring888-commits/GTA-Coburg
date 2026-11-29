@@ -1012,3 +1012,128 @@ class LandmarkGeo {
     return m;
   }
 }
+
+// Altstadthäuser (seit v3.33.0): kleine Bauteile, die gewachsene Häuser erkennbar machen – Dachrinne an jeder freien
+// Traufe, Fallrohr an einer Ecke, Kamine auf dem First (Ziegel oder Putz), vereinzelt Satellitenschüsseln an der
+// Südseite. Die Häuser sammelt world.buildLod2 in world.oldTownLod2 (Altstadt und 150 m Rand, mit Fassaden-Bausatz).
+const OldTownKit = {
+  build(W, scene) {
+    const list = W.oldTownLod2 || [];
+    if (!list.length) return null;
+    const G = new LandmarkGeo();
+    const zinc = new THREE.Color('#8b9196'), zincD = new THREE.Color('#6f7478'), cap = new THREE.Color('#4a4a4a');
+    const bricks = ['#8c5544', '#7d4a3c', '#9a6a55'].map(c => new THREE.Color(c));
+    let n = { gutter: 0, pipe: 0, chimney: 0, dish: 0 };
+    for (const L of list) {
+      const rnd = U.rng(U.hashStr('alt' + L.b.o[0] + ',' + L.b.o[1]));
+      let walls;
+      try { walls = LandmarkKit.walls(W, L); } catch (e) { continue; }
+      let pipeDone = false, dishDone = rnd() > 0.13;
+      for (const w of walls) {
+        if (w.len < 2.5 || w.top - L.y0 < 3) continue;
+        if (W.insideBuilding(w.mx + w.nx * 1.2, w.mz + w.nz * 1.2, 0)) continue;   // Brandwand
+        const F = { at: w.at, tx: w.tx, tz: w.tz, nx: w.nx, nz: w.nz };
+        const gnd = u => W.heightAt(w.ax + w.tx * u, w.az + w.tz * u);
+        for (let k = 0; k < w.P.length; k++) {
+          const a = w.P[k], c = w.P[(k + 1) % w.P.length];
+          if (Math.abs(a[1] - c[1]) > 0.15 || Math.abs(a[0] - c[0]) < 2) continue;
+          const ue0 = Math.min(a[0], c[0]), ue1 = Math.max(a[0], c[0]), ye = (a[1] + c[1]) / 2;
+          if (w.span((ue0 + ue1) / 2)[1] > ye + 0.2 || ye - L.y0 < 3) continue;          // nur Oberkanten (Traufe)
+          // Dachrinne: vorgehängt, unten gerundet wirkt durch zwei Kästen
+          G.box(F, ue0 + 0.02, ue1 - 0.02, ye - 0.16, ye - 0.04, 0.24, zinc);
+          G.box(F, ue0 + 0.02, ue1 - 0.02, ye - 0.22, ye - 0.16, 0.18, zincD, 0.04);
+          n.gutter++;
+          // Fallrohr an einer Ecke der ersten langen Traufe, bis zum Boden, mit Bogen unten
+          if (!pipeDone && ue1 - ue0 > 4) {
+            const u = rnd() < 0.5 ? ue0 + 0.14 : ue1 - 0.14, g = gnd(u);
+            if (ye - g > 2.5) {
+              G.box(F, u - 0.05, u + 0.05, g + 0.25, ye - 0.2, 0.1, zinc, 0.05);
+              G.box(F, u - 0.05, u + 0.05, g + 0.05, g + 0.25, 0.22, zincD, 0.05);
+              G.box(F, u - 0.06, u + 0.06, ye - 0.35, ye - 0.3, 0.12, zincD, 0.04);   // Rohrschelle
+              pipeDone = true; n.pipe++;
+            }
+          }
+          // Satellitenschüssel an der Südseite (Spiel-z nach Süden), oben an einer Wandecke
+          if (!dishDone && w.nz > 0.35 && ue1 - ue0 > 5 && ye - L.y0 > 6) {
+            const u = rnd() < 0.5 ? ue0 + 0.7 : ue1 - 0.7, y = ye - 1.1;
+            G.box(F, u - 0.03, u + 0.03, y - 0.03, y + 0.03, 0.32, zincD);
+            G.disc(F, u, y + 0.05, 0.34, 0.38, new THREE.Color('#d9d9d4'), 14);
+            G.disc(F, u, y + 0.05, 0.3, 0.385, new THREE.Color('#c4c4bf'), 14);
+            dishDone = true; n.dish++;
+          }
+        }
+      }
+      n.chimney += this.chimneys(L, G, rnd, bricks, cap);
+    }
+    const mat = LandmarkKit.material(W, null, true);
+    const m = G.mesh(mat);
+    if (m) scene.add(m);
+    console.info(`Altstadt-Details: ${list.length} Häuser, ${n.gutter} Dachrinnen, ${n.pipe} Fallrohre, ${n.chimney} Kamine, ${n.dish} Schüsseln`);
+    return m;
+  },
+
+  // Dachhöhe an (x, z) aus den LoD2-Dachflächen des Hauses (höchste Fläche über dem Punkt) oder null
+  roofAt(L, x, z) {
+    const { b, X, Z, RY } = L;
+    let best = null;
+    for (const poly of b.r) {
+      const ring = poly.filter(i => i >= 0);
+      if (ring.length < 3) continue;
+      const pts = [];
+      for (const i of ring) pts.push(X[i], Z[i]);
+      if (!U.pointInPoly(x, z, pts)) continue;
+      // Ebene aus Newell-Normale
+      let nx = 0, ny = 0, nz = 0;
+      for (let k = 0; k < ring.length; k++) {
+        const i = ring[k], j = ring[(k + 1) % ring.length];
+        nx += (RY[i] - RY[j]) * (Z[i] + Z[j]); ny += (Z[i] - Z[j]) * (X[i] + X[j]); nz += (X[i] - X[j]) * (RY[i] + RY[j]);
+      }
+      if (Math.abs(ny) < 1e-6) continue;
+      const i0 = ring[0], y = RY[i0] - (nx * (x - X[i0]) + nz * (z - Z[i0])) / ny;
+      if (best === null || y > best) best = y;
+    }
+    return best;
+  },
+
+  // Kamine: auf dem First (zwei gleich hohe Dachpunkte) oder neben der Spitze; Ziegel oder verputzt, Abdeckplatte
+  chimneys(L, G, rnd, bricks, cap) {
+    if (rnd() > 0.72) return 0;
+    const { b, X, Z, RY } = L;
+    let hi = -1;
+    for (const poly of b.r) for (const i of poly) if (i >= 0 && (hi < 0 || RY[i] > RY[hi])) hi = i;
+    if (hi < 0 || RY[hi] - L.y0 < 5) return 0;
+    let mate = -1, md = 0;
+    for (const poly of b.r) for (const i of poly) {
+      if (i < 0 || Math.abs(RY[i] - RY[hi]) > 0.15) continue;
+      const d = Math.hypot(X[i] - X[hi], Z[i] - Z[hi]);
+      if (d > md) { md = d; mate = i; }
+    }
+    let cx = 0, cz = 0, cn = 0;
+    for (const poly of b.f) for (const i of poly) if (i >= 0) { cx += X[i]; cz += Z[i]; cn++; }
+    cx /= cn; cz /= cn;
+    const plaster = rnd() < 0.4, col = plaster ? new THREE.Color('#d8d2c4') : bricks[Math.floor(rnd() * bricks.length)];
+    const count = md > 8 && rnd() < 0.35 ? 2 : 1;
+    let made = 0;
+    for (let k = 0; k < count; k++) {
+      let x, z;
+      if (mate >= 0 && md > 2) {
+        const t = count === 2 ? (k ? 0.75 : 0.25) : 0.3 + rnd() * 0.4;
+        x = X[hi] + (X[mate] - X[hi]) * t; z = Z[hi] + (Z[mate] - Z[hi]) * t;
+        // etwas vom First weg zur Hausmitte hin (Kamine sitzen meist knapp unter dem First)
+        const dx = cx - x, dz = cz - z, dl = Math.hypot(dx, dz) || 1;
+        x += dx / dl * 0.6; z += dz / dl * 0.6;
+      } else {
+        const dx = cx - X[hi], dz = cz - Z[hi], dl = Math.hypot(dx, dz) || 1;
+        x = X[hi] + dx / dl * 1.2; z = Z[hi] + dz / dl * 1.2;
+      }
+      const ry = this.roofAt(L, x, z);
+      if (ry === null) continue;
+      const top = Math.max(ry + 0.9, RY[hi] + 0.55), s = 0.28 + rnd() * 0.08;
+      const Fc = LandmarkGeo.free(x, z);
+      G.box(Fc, -s, s, ry - 0.4, top, 2 * s, col, -s);
+      G.box(Fc, -s - 0.06, s + 0.06, top, top + 0.09, 2 * s + 0.12, cap, -s - 0.06);
+      made++;
+    }
+    return made;
+  },
+};
