@@ -58,9 +58,21 @@ const LANDMARK_LOD2 = {
   Spitaltor: { wall: '#b3a68c', roof: '#4b5262' },
   Judentor: { wall: '#a99c86', roof: '#4f5866' },
   Ketschentor: { wall: '#b3a68c', upper: { y: 13, c: '#e2b84c' }, roof: '#4b5262' },
-  Rathaus: { parts: [{ x: -9.3, z: 62.4, r: 4.5, minY: 19, c: '#5f9a86' }] },
-  Stadthaus: {},                          // nur vormerken: Erker in props.js
+  Stadthaus: {},                         // nur vormerken: Erker in props.js
+  // Wahrzeichen von Hand (seit v3.31.0, js/landmarks.js): Stein statt Putz mit Wohnhausfenstern, eigene Dachfarbe,
+  // deco = Bauteile aus LANDMARK_DECO (Fenster, Gesimse, Zinnen, Strebepfeiler). roofAbove: Dachteile, die ganz über
+  // y (m über dem Hausfuß) liegen, bekommen die Farbe c (Turmhelme aus Schiefer)
+  // Die Farben sind dunkler als die Hex-Werte in recherche/referenz-coburg.md: Sonne und Himmel hellen glatte Flächen
+  // stark auf, im Bild wirken sie dann wie der Sandstein auf den Fotos. stone = Steintextur (LandmarkKit.material)
+  'Schloss Ehrenburg': { wall: '#b8a98c', roof: '#4e5157', deco: 'ehrenburg', stone: 'ashlar' },
+  'Sankt Moriz': { wall: '#76695a', roof: '#6b4a40', roofAbove: { y: 24, c: '#3f444c' }, deco: 'moriz', stone: 'ashlar' },
+  'Landestheater Coburg': { wall: '#cbbfa5', roof: '#4e5157', deco: 'theater', stone: 'smooth' },
+  Rathaus: { wall: '#d6d0c0', parts: [{ x: -9.3, z: 62.4, r: 4.5, minY: 19, c: '#5f9a86' }], roof: '#6e463e', deco: 'rathaus', stone: 'smooth' },
 };
+// Wahrzeichen aus vielen LoD2-Teilen (oft ohne Namen): alle Teile im Kreis (x, z, r) bekommen dieselbe Behandlung
+const LANDMARK_AREAS = [
+  { x: 1141, z: -567, r: 180, name: 'Veste Coburg', lm: { wall: '#b3a68c', roof: '#6e5046', deco: 'veste', stone: 'rubble' } },
+];
 // Fassaden der Innenstadt (seit v3.8.0, Grafik-Phase 4) nach Lage und OSM-Merkmalen (data/facades.js aus
 // tools/convert-facades.js): Fensterart 0 wie bisher, 1 Sandstein-Gewände, 2 Putzfaschen mit Klappläden, 3 Gründerzeit
 // (Sandstein-Erdgeschoss mit Rundbögen, Segmentbögen, kräftige Gesimse), 4 Barock/Denkmal (Sandstein-Gewände, Läden,
@@ -2339,7 +2351,9 @@ class World {
     const L = window.COBURG_LOD2;
     this.lod2 = L && L.buildings && L.buildings.length && this.data.terrain && Math.abs(L.meta.base - this.data.terrain.base) < 0.01 ? L : null;
     if (L && !this.lod2) console.warn('LoD2-Daten passen nicht zu data/coburg.js (anderer Geländebezug) – nutze OSM-Gebäude. Bitte node tools/convert-lod2.js neu ausführen.');
-    if (this.lod2) this.buildLod2({ walls, plain, roofTarget, photoCol, rnd, BAY_W, BAY_H });
+    const stones = new Map();                 // Wahrzeichen-Wände mit Steintextur (js/landmarks.js), je Steinart
+    const stone = typeof LandmarkKit !== 'undefined' ? kind => { if (!stones.has(kind)) stones.set(kind, new Chunks()); return stones.get(kind); } : null;
+    if (this.lod2) this.buildLod2({ walls, plain, roofTarget, photoCol, rnd, BAY_W, BAY_H, stone });
     let osmBuilt = 0;
 
     for (const b of this.data.buildings) {
@@ -2429,6 +2443,7 @@ class World {
     this._buildingMats = { wall: wallMat, plain: plainMat };
     walls.meshes(wallMat, { cast: true, receive: true }).forEach(m => this.group.add(m));
     plain.meshes(plainMat, { cast: true, receive: true }).forEach(m => this.group.add(m));
+    for (const [kind, ch] of stones) ch.meshes(LandmarkKit.material(this, kind), { cast: true, receive: true }).forEach(m => this.group.add(m));
     for (const [ti, bucket] of photoRoofs) {
       const g = bucket.geometry();
       if (!g) continue;
@@ -2449,6 +2464,10 @@ class World {
     const { walls, plain, roofTarget, photoCol, rnd, BAY_W, BAY_H } = K;
     this.lod2Grid = new U.Grid(32);           // LoD2-Grundrisse, um doppelte OSM-Häuser zu erkennen
     this.landmarkLod2 = [];                   // Wahrzeichen für Details (Torbögen, Uhren, Erker in props.js)
+    // offene Tore der Veste (js/landmarks.js): vorab über alle Teile geplant, weil ein Torweg durch mehrere führen kann
+    const vesteArea = b => { const a = this.landmarkArea(b.o[0], b.o[1]); return !!(a && a.deco === 'veste'); };
+    this.landmarkGates = K.stone ? LandmarkKit.planAreaGates(this, this.lod2.buildings, vesteArea) : [];
+    const areaGates = this.landmarkGates.length ? this.landmarkGates : null;
     const flatRoofCol = U.color('#7c7973', 0, rnd);
     let count = 0, idx = -1;
     // Fassaden-Merkmale aus OSM (data/facades.js), nur wenn sie zu data/lod2.js passen
@@ -2491,10 +2510,14 @@ class World {
       const wallCol = U.color(wallHex, 0.1, rnd);
       const kitCode = kit ? 2048 * kit.win + 256 * kit.mat + 128 * kit.fw : 0;
       const roofCol = U.color(TILE_ROOFS[Math.floor(rnd() * TILE_ROOFS.length)], 0.12, rnd);
-      const lm = LANDMARK_LOD2[b.n];
-      const wb = plainType || (lm && lm.wall) ? plain.get(ox, oz) : walls.get(ox, oz);
+      const lm = LANDMARK_LOD2[b.n] || this.landmarkArea(ox, oz);
+      // Wahrzeichen mit Steintextur: eigener Topf je Steinart, UV in Metern entlang der Wand
+      const sb = lm && lm.stone && K.stone ? K.stone(lm.stone).get(ox, oz) : null;
+      const wb = sb || (plainType || (lm && lm.wall) ? plain.get(ox, oz) : walls.get(ox, oz));
       const lmWall = lm && lm.wall ? U.color(lm.wall, 0.04, rnd) : null, lmUpper = lm && lm.upper ? U.color(lm.upper.c, 0.04, rnd) : null;
-      if (lm) this.landmarkLod2.push({ name: b.n, b, X, Z, RY, y0 });
+      // Veste: offene Tore, wo ein Weg durch eine Ringmauer führt (LandmarkKit.planGates, seit v3.31.0)
+      const gates = lm && lm.deco === 'veste' && !bridge ? areaGates : null;
+      if (lm) this.landmarkLod2.push({ name: b.n, b, X, Z, RY, y0, lm, gates });
 
       // Wände: Fenstertextur entlang der Wand, Fensterreihen ab Bodenhöhe
       for (const poly of b.w) {
@@ -2506,7 +2529,7 @@ class World {
         if (tl < 1e-3) { tx = 1; tz = 0; } else { tx /= tl; tz /= tl; }
         let d0 = Infinity;
         for (const i of rings[0]) d0 = Math.min(d0, X[i] * tx + Z[i] * tz);
-        const uv = i => [(X[i] * tx + Z[i] * tz - d0) / BAY_W, (WY[i] - y0) / BAY_H];
+        const uv = sb ? i => [X[i] * tx + Z[i] * tz - d0, WY[i] - y0] : i => [(X[i] * tx + Z[i] * tz - d0) / BAY_W, (WY[i] - y0) / BAY_H];
         const p = i => [X[i], WY[i], Z[i]];
         // Wandprofil: Umriss in (u, y), Boden an fünf Stellen entlang der Wand
         const ring0 = rings[0], i0 = ring0[0], u0w = X[i0] * tx + Z[i0] * tz - d0;
@@ -2521,7 +2544,14 @@ class World {
         const pr = polyProfile(P2, Math.min(gnd, y0 + 3), kitCode);
         let col = lmWall || wallCol;
         if (lmUpper) { let ym = 0; for (const i of rings[0]) ym += Y[i]; if (ym / rings[0].length > lm.upper.y) col = lmUpper; }
-        this.triPoly(rings, X, WY, Z, n, (i, j, k) => wb.tri(p(i), p(j), p(k), col, uv(i), uv(j), uv(k), n[0], n[1], n[2], pr));
+        // Wandfacette mit Torausschnitt (Veste) oder wie gewohnt
+        const nh = Math.hypot(n[0], n[2]) || 1;
+        const cuts = gates && sb && rings.length === 1 && Math.abs(n[1]) / (Math.hypot(n[0], n[1], n[2]) || 1) < 0.3
+          ? LandmarkKit.facetCuts(gates, X[i0], Z[i0], tx, tz, n[0] / nh, n[2] / nh, d0, uMn, uMx) : null;
+        if (cuts) {
+          const at = (u, y) => [X[i0] + tx * (u - u0w), y, Z[i0] + tz * (u - u0w)];
+          LandmarkKit.sliceWall(P2, cuts, at, (a, b2, c, pa, pb, pc) => wb.tri(a, b2, c, col, [pa[0], pa[1] - y0], [pb[0], pb[1] - y0], [pc[0], pc[1] - y0], n[0], n[1], n[2], null));
+        } else this.triPoly(rings, X, WY, Z, n, (i, j, k) => wb.tri(p(i), p(j), p(k), col, uv(i), uv(j), uv(k), n[0], n[1], n[2], sb ? null : pr));
       }
       // Dächer: Luftbild von oben (oder Ziegel- bzw. Flachdachfarbe ohne Luftbild)
       const rt = roofTarget(ox, oz);
@@ -2532,7 +2562,8 @@ class World {
         let col = this.ortho ? photoCol : n[1] > 0.97 ? flatRoofCol : roofCol, target = rt;
         // Wahrzeichen: Schiefer- oder Kupferfarbe statt Luftbild (auf steilen Hauben verschmiert das Foto)
         const part = lm && lm.parts && lm.parts.find(q => rings[0].every(i => Math.hypot(X[i] - q.x, Z[i] - q.z) < q.r && Y[i] > q.minY));
-        if (part || (lm && lm.roof)) { col = U.color(part ? part.c : lm.roof, 0.03, rnd); target = { b: plain.get(ox, oz) }; }
+        const above = lm && lm.roofAbove && rings[0].every(i => Y[i] > lm.roofAbove.y);
+        if (part || above || (lm && lm.roof)) { col = U.color(part ? part.c : above ? lm.roofAbove.c : lm.roof, 0.03, rnd); target = { b: plain.get(ox, oz) }; }
         const p = i => [X[i], RY[i], Z[i]];
         this.triPoly(rings, X, RY, Z, n, (i, j, k) => this.roofTri(target, p(i), p(j), p(k), col, n[0], n[1], n[2]));
         // Gauben auf steilen Dachflächen alter Häuser (Altstadt, Gründerzeit, Denkmäler)
@@ -2552,14 +2583,69 @@ class World {
           }
         }
         const bb = U.polyBBox(rings[0]);
-        const rec = { p: rings[0], ho: rings.length > 1 ? rings.slice(1) : undefined, bb, top, n: b.n, t: b.t, lod2: true };
+        const rec = { p: rings[0], ho: rings.length > 1 ? rings.slice(1) : undefined, bb, top, n: b.n, t: b.t, lod2: true, gates: gates || undefined };
         this.buildingList.push(rec);
         this.polyGrid.insert(rec, bb.minX, bb.minZ, bb.maxX, bb.maxZ);
         this.lod2Grid.insert(rec, bb.minX, bb.minZ, bb.maxX, bb.maxZ);
       }
       count++;
     }
+    for (const g of this.landmarkGates) this.openGate(g);
     this.lod2Count = count;
+  }
+
+  // Offenes Tor (Veste): Kollisionskanten im Torweg aufschneiden und die beiden Seiten der
+  // Durchfahrt als neue Kanten einsetzen. Torweg: Streifen |entlang t| < hw, von der Außenfläche bis thick nach innen.
+  openGate(g) {
+    const E = this.edges, hw = g.hw + 0.05;
+    const near = [...new Set(this.edgeGrid.query(g.x - g.nx * g.thick / 2, g.z - g.nz * g.thick / 2, g.thick / 2 + hw + 3, []))];
+    const add = (ax, az, bx, bz) => {
+      E.push(ax, az, bx, bz);
+      this.edgeGrid.insert(E.length / 4 - 1, Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz));
+    };
+    for (const e of near) {
+      const ax = E[e * 4], az = E[e * 4 + 1], bx = E[e * 4 + 2], bz = E[e * 4 + 3];
+      const ua = (ax - g.x) * g.tx + (az - g.z) * g.tz, ub = (bx - g.x) * g.tx + (bz - g.z) * g.tz;
+      const va = (ax - g.x) * g.nx + (az - g.z) * g.nz, vb = (bx - g.x) * g.nx + (bz - g.z) * g.nz;
+      if (Math.max(va, vb) > 1.2 || Math.min(va, vb) < -g.thick - 1.2 || Math.abs(ub - ua) < 1e-3) continue;
+      const lo = Math.min(ua, ub), hi = Math.max(ua, ub);
+      if (hi <= -hw || lo >= hw) continue;
+      // Parameter t entlang der Kante, an denen sie den Torweg betritt und verlässt
+      const tA = Math.max(0, Math.min(1, (-hw - ua) / (ub - ua))), tB = Math.max(0, Math.min(1, (hw - ua) / (ub - ua)));
+      const t0 = Math.min(tA, tB), t1 = Math.max(tA, tB);
+      const px = t => ax + (bx - ax) * t, pz = t => az + (bz - az) * t;
+      // Stücke außerhalb des Torwegs: das erste ersetzt die alte Kante, ein zweites kommt dazu
+      const keep = [];
+      if (t0 > 1e-4) keep.push([0, t0]);
+      if (t1 < 1 - 1e-4) keep.push([t1, 1]);
+      if (!keep.length) {   // ganz im Torweg: als Punkt auf die Seitenwand legen (dort steht ohnehin eine Kante)
+        const s = ua + ub < 0 ? -hw : hw, d = Math.max(0, Math.min(g.thick, -(va + vb) / 2));
+        E[e * 4] = E[e * 4 + 2] = g.x + g.tx * s - g.nx * d; E[e * 4 + 1] = E[e * 4 + 3] = g.z + g.tz * s - g.nz * d;
+        continue;
+      }
+      E[e * 4] = px(keep[0][0]); E[e * 4 + 1] = pz(keep[0][0]); E[e * 4 + 2] = px(keep[0][1]); E[e * 4 + 3] = pz(keep[0][1]);
+      if (keep[1]) add(px(keep[1][0]), pz(keep[1][0]), px(keep[1][1]), pz(keep[1][1]));
+    }
+    // Seitenwände der Durchfahrt
+    for (const s of [-1, 1]) {
+      const x = g.x + g.tx * s * hw, z = g.z + g.tz * s * hw;
+      add(x + g.nx * 0.05, z + g.nz * 0.05, x - g.nx * (g.thick + 0.05), z - g.nz * (g.thick + 0.05));
+    }
+  }
+
+  // Liegt (x, z) im Torweg eines Hauses mit offenen Toren? Dann gilt der Punkt nicht als „im Haus“
+  inGate(rec, x, z) {
+    for (const g of rec.gates) {
+      const u = (x - g.x) * g.tx + (z - g.z) * g.tz, v = (x - g.x) * g.nx + (z - g.z) * g.nz;
+      if (Math.abs(u) < g.hw && v < 0.6 && v > -g.thick - 0.6) return true;
+    }
+    return false;
+  }
+
+  // Wahrzeichen aus mehreren LoD2-Teilen (LANDMARK_AREAS): Behandlung für ein Teil mit Ursprung (x, z) oder null
+  landmarkArea(x, z) {
+    const a = LANDMARK_AREAS.find(q => Math.hypot(x - q.x, z - q.z) < q.r);
+    return a ? Object.assign({ area: a.name }, a.lm) : null;
   }
 
   // Fassaden-Bausatz eines LoD2-Hauses (CITY_KIT): Lage (Gründerzeitstraße, Altstadt, sonst), Denkmal und Baustoff aus
@@ -2994,7 +3080,7 @@ class World {
     const list = this.polyGrid.query(x, z, 0, this._tmp);
     for (const b of list) {
       if (x < b.bb.minX - margin || x > b.bb.maxX + margin || z < b.bb.minZ - margin || z > b.bb.maxZ + margin) continue;
-      if (U.pointInPoly(x, z, b.p) && !(b.ho && b.ho.some(h => U.pointInPoly(x, z, h)))) return b;
+      if (U.pointInPoly(x, z, b.p) && !(b.ho && b.ho.some(h => U.pointInPoly(x, z, h))) && !(b.gates && this.inGate(b, x, z))) return b;
     }
     return this.region ? this.region.insideBuilding(x, z, margin) : null;
   }

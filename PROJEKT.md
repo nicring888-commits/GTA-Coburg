@@ -3,7 +3,7 @@
 > Lebendes Projektdokument. Wird bei jeder Arbeitssitzung aktualisiert:
 > Stand, Änderungen und **nächste Schritte** stehen immer hier.
 
-**Version:** 3.30.0 „Schwimmen, Autos im Wasser, keine hohlen Waldhügel“ (28.11.2026, Branch `claude/police-pursuit-more-cars-9c677g`; zuletzt auf `main`: 3.29.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 28.11.2026
+**Version:** 3.31.0 „Wahrzeichen von Hand“ (29.11.2026, Branch `claude/police-pursuit-more-cars-9c677g`; zuletzt auf `main`: 3.31.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 29.11.2026
 
 ---
 
@@ -178,6 +178,7 @@ und müssen dort bleiben.
 | `js/archetypes.js` | Gewerbe, Industrie, Höfe, Ortsränder (seit v3.7.0, `SiteKit`): `hallKind` (Halle je Art: Stahlhalle, Gewerbe, Markt, Agrar aus Bautyp, OSM-Typ, Fläche und Laden im Haus), `hallPlan` (flaches Satteldach bzw. Attika), `lowGable`, `gates`, `marketCanopy` (Vordach über der Glasfront, Einkaufswagen-Box), `gateCanopies`; `round`/`dome`/`cone` (Biogas-Kuppel, Silo, Tank, Güllebehälter); `bunkerSilo` (Fahrsilos mit Folie und Reifen, Wände als Hindernis); `fuelStation` (Tankstelle unter dem OSM-Tankdach: Blende in Markenfarbe `FUEL_BRANDS`, Zapfinseln als Hindernis, Leuchtfelder); `parkingLines` (Stellplatz-Linien); `townEntries`/`placeName`/`lifeSigns` (Ortstafeln am Ortseingang, Preismasten; eigener kleiner Schriftatlas je Kachel, nur in Spielernähe) |
 | `js/venues.js` | Läden und Lokale zum Hineingehen (seit v1.4.0): `VENUES` (Ort, Typ), `VENUE_MENUS` (Speisekarten, Sortimente), sieben Innenraum-Bauer auf Basis der Raum-Klasse aus `interiors.js`, erweitert `Property` um `placeVenue`, `venueRoom`, `openVenueMenu` |
 | `js/townlife.js` | Stadtleben (seit v1.4.1): Pfandsammler am Markt (`updateCollector`), Schulhöfe mit Kindern, Ball, Tischtennis und Aufsicht (`SCHOOLS`, `yardCells`, `updateYard`), nachts leer |
+| `js/landmarks.js` | Wahrzeichen von Hand (seit v3.31.0): `LANDMARK_DECO` (je Bauart Fensterreihen, Achsen, Gesimse, Zinnen, Sockel, Lisenen, Strebepfeiler, Schauseite `front`), `LandmarkKit.material`/`stoneTexture` (Steintextur Quader, Bruchstein, Putz; auch für die LoD2-Wände der Wahrzeichen in `world.js`), `walls` (senkrechte Wände der LoD2-Hülle mit Umriss), `decorate` (Fenster, Gesimse, Zinnen, Risalit, Lisenen, Fachwerk, Wehrgang, Schießscharten), `frontParts` (Dreiecksgiebel, Freitreppe, Fahnen, Uhr, Eckerker), `belfry`, `gates`, `spire`, `lantern`; `LandmarkGeo` sammelt alles in je ein Mesh pro Steinart plus eins ohne Textur |
 | `js/props.js` | Stadtdetails: Laternen, Möbel, Markisen, echte Ladenschilder (`shopSigns`, Texturatlas), Schilder, Café-Terrassen, Marktplatz (Denkmal, Stände, Bratwurststand), Brunnen, Tauben; `mergeGeos` fasst Formen zusammen |
 | `js/places.js` | Lackierereien und Autohändler (Lage, Säulen, Schilder) |
 | `js/property.js` | Besitz (seit v1.2.0): Wohnungsliste, Haustür an der nächsten Fassade (`placeHome`/`facade`), Autohäuser, Garage mit eigenen Autos (`deliver`/`stow`/`carSold`), gemeinsames Menü (`#menu`), Betreten/Verlassen, Interaktionen und Licht drinnen, Speicherstand |
@@ -323,6 +324,54 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
 
 ## 6. Stand
 
+- ✅ v3.31.0 (29.11.2026, Branch `claude/police-pursuit-more-cars-9c677g`): **Wahrzeichen von Hand.** Ehrenburg,
+  Morizkirche, Landestheater, Rathaus und Veste sehen nicht mehr wie Wohnhäuser aus. Form und Höhe kommen weiter aus
+  LoD2, dazu kommen Bauteile aus `js/landmarks.js`. Die Aufrufe stehen in `props.landmarks()`, das Skript wird in
+  `boot.js` vor `props` geladen.
+  - **Stein statt Putz:** Die LoD2-Wände der Wahrzeichen (`LANDMARK_LOD2`, `LANDMARK_AREAS` mit `stone`) liegen in
+    eigenen Töpfen mit Steintextur: Quader (Ehrenburg, Morizkirche), Bruchstein (Veste), Putz mit feinen Fugen
+    (Theater, Rathaus). Die UV ist in Metern. Es gibt keine Wohnhaus-Fenstertextur und keine Schaufenster mehr.
+    Dachfarben sind fest gesetzt statt Luftbild. Die Hex-Werte sind dunkler und weniger gesättigt als in
+    `recherche/referenz-coburg.md`, weil Sonne und Farbnachbearbeitung glatte Flächen stark aufhellen.
+  - **Überall:** Fenster in der Bauart des Hauses (Spitzbogen, Rundbogen, rechteckig, Maßwerk) mit Gewände und
+    Sohlbank. Dazu Gesimsbänder, gequaderter Sockel und Zinnen auf waagrechten Traufen. An Wänden zu Nachbarhäusern
+    gibt es keine Fenster, am Hang wird das Erdgeschoss angehoben.
+  - **Ehrenburg:** Mittelrisalit zur Schlossplatzseite. Er ragt über die Traufe, hat Zinnen, zwei Fialen, ein großes
+    Spitzbogenportal und Fenster mit Überstab. Jede vierte Fensterachse ist eine Lisene, damit das Raster nicht zu
+    gleichmäßig wirkt. Aufgesetzte Turmwände bekommen eigene Fenster. Der höchste Turm trägt einen schiefergrauen
+    Spitzhelm mit goldener Spitze.
+  - **Landestheater:** Dreiecksgiebel mit Gebälk, Wappenkreis und Pilastern auf der Haupttraufe, dazu eine Freitreppe
+    mit 3 Stufen und drei Masten mit blau-gelben Bannern. Die Rundbogen im gequaderten Erdgeschoss liegen jetzt vor
+    den Sockelplatten.
+  - **Morizkirche:** dunkler Sandstein, rotbraunes Dach und Maßwerk (Mittelpfosten, Kreis, zwei kleine Spitzbögen).
+    Strebepfeiler gibt es nur am Kirchenschiff. Am Turm sitzen gepaarte Schallöffnungen und schmale Lichtschlitze.
+    Auf dem Helm steht eine achteckige Laterne mit Haube, Spitze und Kugel.
+  - **Veste:** Kreis auf 180 m erweitert, sodass die Ostbauten nicht mehr als Wohnhäuser gezeichnet werden; der
+    nächste fremde Bau liegt bei 204 m. Ringmauern (schmal und niedrig) haben keine Fenster. Außen bekommen sie
+    Schießscharten, innen einen hölzernen Wehrgang mit Pultdach. Hohes Haus, Fürstenbau, Gästehaus, Burgschänke und
+    Herzogin-Bau haben ein Fachwerk-Obergeschoss. Insgesamt gibt es weniger Fenster.
+  - **Offene Tore in der Veste:** Wo ein Weg (Straße, Fußweg, Pfad) quer über den Grundriss führt und der Durchgang
+    höchstens 12 m lang ist, entsteht ein begehbarer Torweg. Die Tore werden vorab über alle Veste-Teile zusammen
+    geplant (`LandmarkKit.planAreaGates`), denn ein Torweg kann durch zwei aneinandergebaute Teile führen.
+    - Die Wandfacetten werden scheibenweise mit Rundbogen ausgeschnitten (`facetCuts`, `sliceWall`). Die
+      LoD2-Mauern sind in viele kurze Facetten zerlegt.
+    - Die Kollisionskanten im Torweg werden aufgeschnitten und bekommen Seitenwände (`world.openGate`).
+    - `insideBuilding` zählt den Torweg nicht als „im Haus“ (`world.inGate`). Kamera, Waffen und das Platzieren der
+      Figur verhalten sich dort also wie draußen.
+    - Innen gibt es Seitenwände und ein Tonnengewölbe aus Stein (`tunnel`). Auf langen Facetten kommt ein Gewände
+      dazu, auf kurzen nicht. Sockel, Fenster und Schießscharten bleiben aus der Öffnung heraus.
+    - Gefunden wurden 4 Tore in den Ringmauern um den Carl-Eduard-Bau, alle an Fußwegen. Getestet mit einem
+      Kollisionskreis quer durch jedes Tor: zu Fuß (Radius 0,4 m) frei, mit Radius 1,0 m bei 3 von 4 frei.
+    - Die Straße zur Haupteinfahrt (x 1212, z −563) endet in OSM kurz hinter dem Torhaus vor einem 35 m hohen Bau.
+      Dort entsteht absichtlich kein Tor, weil der Weg sonst in einem Gebäude enden würde.
+  - **Rathaus:** cremeweiß mit hellblauen Wandfeldern zwischen den Fenstern und blassgelben Rahmen. Im Erdgeschoss
+    gibt es Bogenportale, im Mittelgiebel eine Uhr, an der Westecke einen runden ockerfarbenen Eckerker mit
+    Schieferhelm. Die grüne Turmhaube bleibt.
+  - Geprüft mit Prüfbildern (`?bench&story=0`, `bench/shots/wahrzeichen-neu/`). Die Konsole meldet „Wahrzeichen: 40
+    LoD2-Teile mit 2648 Bauteilen“, ohne Fehler.
+  - **Offen:** Der Rathaus-Erker steht nah an der Nachbarfassade. Das Dach der Ehrenburg wirkt im Gegenlicht leicht
+    bläulich. Zinnen auf den Ringmauerkronen fehlen, dort liegt das LoD2-Pultdach. An kurzen Mauerfacetten hat ein Tor
+    kein Gewände. Die Haupteinfahrt der Veste ist nicht befahrbar (siehe oben).
 - ✅ v3.30.0 (28.11.2026, Branch `claude/police-pursuit-more-cars-9c677g`): **Schwimmen, Autos fahren durchs Wasser,
   keine hohlen Waldhügel mehr in der Innenstadt.** Straßen, Karten und Höhenmodell sind unverändert.
   - **Wasser ist kein Hindernis mehr:** Uferkanten und das Zurückschieben an Flussläufen sind entfernt (Innenstadt und
