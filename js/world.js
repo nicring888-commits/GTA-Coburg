@@ -60,7 +60,17 @@ const LANDMARK_LOD2 = {
   Ketschentor: { wall: '#b3a68c', upper: { y: 13, c: '#e2b84c' }, roof: '#4b5262' },
   Rathaus: { parts: [{ x: -9.3, z: 62.4, r: 4.5, minY: 19, c: '#5f9a86' }] },
   Stadthaus: {},                          // nur vormerken: Erker in props.js
+  // Wahrzeichen von Hand (seit v3.31.0, js/landmarks.js): Stein statt Putz mit Wohnhausfenstern, eigene Dachfarbe,
+  // deco = Bauteile aus LANDMARK_DECO (Fenster, Gesimse, Zinnen, Strebepfeiler). roofAbove: Dachteile, die ganz über
+  // y (m über dem Hausfuß) liegen, bekommen die Farbe c (Turmhelme aus Schiefer)
+  'Schloss Ehrenburg': { wall: '#d9cdb0', roof: '#5a6170', deco: 'ehrenburg' },
+  'Sankt Moriz': { wall: '#8a7f6e', roof: '#a3533a', roofAbove: { y: 24, c: '#4b5262' }, deco: 'moriz' },
+  'Landestheater Coburg': { wall: '#e0d4b5', roof: '#5a6170', deco: 'theater' },
 };
+// Wahrzeichen aus vielen LoD2-Teilen (oft ohne Namen): alle Teile im Kreis (x, z, r) bekommen dieselbe Behandlung
+const LANDMARK_AREAS = [
+  { x: 1141, z: -567, r: 135, name: 'Veste Coburg', lm: { wall: '#bdb197', roof: '#8e4f3c', deco: 'veste' } },
+];
 // Fassaden der Innenstadt (seit v3.8.0, Grafik-Phase 4) nach Lage und OSM-Merkmalen (data/facades.js aus
 // tools/convert-facades.js): Fensterart 0 wie bisher, 1 Sandstein-Gewände, 2 Putzfaschen mit Klappläden, 3 Gründerzeit
 // (Sandstein-Erdgeschoss mit Rundbögen, Segmentbögen, kräftige Gesimse), 4 Barock/Denkmal (Sandstein-Gewände, Läden,
@@ -2491,10 +2501,10 @@ class World {
       const wallCol = U.color(wallHex, 0.1, rnd);
       const kitCode = kit ? 2048 * kit.win + 256 * kit.mat + 128 * kit.fw : 0;
       const roofCol = U.color(TILE_ROOFS[Math.floor(rnd() * TILE_ROOFS.length)], 0.12, rnd);
-      const lm = LANDMARK_LOD2[b.n];
+      const lm = LANDMARK_LOD2[b.n] || this.landmarkArea(ox, oz);
       const wb = plainType || (lm && lm.wall) ? plain.get(ox, oz) : walls.get(ox, oz);
       const lmWall = lm && lm.wall ? U.color(lm.wall, 0.04, rnd) : null, lmUpper = lm && lm.upper ? U.color(lm.upper.c, 0.04, rnd) : null;
-      if (lm) this.landmarkLod2.push({ name: b.n, b, X, Z, RY, y0 });
+      if (lm) this.landmarkLod2.push({ name: b.n, b, X, Z, RY, y0, lm });
 
       // Wände: Fenstertextur entlang der Wand, Fensterreihen ab Bodenhöhe
       for (const poly of b.w) {
@@ -2532,7 +2542,8 @@ class World {
         let col = this.ortho ? photoCol : n[1] > 0.97 ? flatRoofCol : roofCol, target = rt;
         // Wahrzeichen: Schiefer- oder Kupferfarbe statt Luftbild (auf steilen Hauben verschmiert das Foto)
         const part = lm && lm.parts && lm.parts.find(q => rings[0].every(i => Math.hypot(X[i] - q.x, Z[i] - q.z) < q.r && Y[i] > q.minY));
-        if (part || (lm && lm.roof)) { col = U.color(part ? part.c : lm.roof, 0.03, rnd); target = { b: plain.get(ox, oz) }; }
+        const above = lm && lm.roofAbove && rings[0].every(i => Y[i] > lm.roofAbove.y);
+        if (part || above || (lm && lm.roof)) { col = U.color(part ? part.c : above ? lm.roofAbove.c : lm.roof, 0.03, rnd); target = { b: plain.get(ox, oz) }; }
         const p = i => [X[i], RY[i], Z[i]];
         this.triPoly(rings, X, RY, Z, n, (i, j, k) => this.roofTri(target, p(i), p(j), p(k), col, n[0], n[1], n[2]));
         // Gauben auf steilen Dachflächen alter Häuser (Altstadt, Gründerzeit, Denkmäler)
@@ -2560,6 +2571,12 @@ class World {
       count++;
     }
     this.lod2Count = count;
+  }
+
+  // Wahrzeichen aus mehreren LoD2-Teilen (LANDMARK_AREAS): Behandlung für ein Teil mit Ursprung (x, z) oder null
+  landmarkArea(x, z) {
+    const a = LANDMARK_AREAS.find(q => Math.hypot(x - q.x, z - q.z) < q.r);
+    return a ? Object.assign({ area: a.name }, a.lm) : null;
   }
 
   // Fassaden-Bausatz eines LoD2-Hauses (CITY_KIT): Lage (Gründerzeitstraße, Altstadt, sonst), Denkmal und Baustoff aus

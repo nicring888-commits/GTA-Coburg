@@ -169,6 +169,8 @@ class CityProps {
   // Tortürmen (zur Straße hin) und die beiden rot-weißen Eckerker am Stadthaus.
   landmarks() {
     const W = this.world, list = W.landmarkLod2 || [];
+    // Wahrzeichen von Hand: Fenster, Gesimse, Zinnen, Strebepfeiler (js/landmarks.js, seit v3.31.0)
+    if (typeof LandmarkKit !== 'undefined') this.landmarkMesh = LandmarkKit.build(W, this.scene);
     const lam = (o) => new THREE.MeshLambertMaterial(o);
     const archMat = lam({ color: '#1f1c19' }), clockMat = lam({ map: this.clockTexture() });
     const add = (geo, mat, x, y, z, ry) => {
