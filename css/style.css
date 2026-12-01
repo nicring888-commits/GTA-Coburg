@@ -441,3 +441,29 @@ body.touch #sight { display: none; }
 #t-fire { right: 292px; bottom: 6px; width: 82px !important; height: 82px !important; border-color: #e2463f !important; }
 #t-wpn { right: 306px; bottom: 104px; width: 54px !important; height: 54px !important; font-size: 20px !important; }
 body.touch #crosshair { display: none; }
+
+/* Tutorial bei neuem Spiel (js/tutorial.js, seit v3.34.0): Tafel oben links unter dem Tastenhinweis */
+#tut { position: absolute; left: 16px; top: 122px; width: 310px; padding: 10px 14px 12px; border-radius: 12px; pointer-events: auto;
+  background: rgba(10,12,18,0.84); border: 1px solid rgba(233,185,73,0.35); box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  font: 500 14px/1.45 Inter, sans-serif; color: #eef0f3; animation: tut-in 0.35s ease-out; transition: opacity 0.3s, border-color 0.3s; }
+#tut.tut-quiet { opacity: 0; pointer-events: none; }
+#tut.tut-ok { border-color: #7ee36f; }
+#tut.tut-ok .tut-bar i { background: #7ee36f; }
+.tut-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.tut-tag { color: #e9b949; font-size: 10.5px; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; }
+.tut-n { color: rgba(255,255,255,0.5); font-size: 11px; }
+.tut-x { margin-left: auto; background: none; border: 0; color: rgba(255,255,255,0.55); font-size: 14px; cursor: pointer; padding: 0 2px; }
+.tut-x:hover { color: #fff; }
+.tut-title { font: 700 17px/1.2 Inter, sans-serif; margin-bottom: 4px; }
+.tut-text b { color: #ffd23a; }
+.tut-text small { color: rgba(255,255,255,0.6); }
+.tut-text kbd, .tut-skip kbd { display: inline-block; min-width: 20px; padding: 1px 6px; margin: 0 2px 2px 0; border-radius: 5px; text-align: center;
+  background: #2a2e38; border: 1px solid #4a505e; border-bottom-width: 2px; font: 600 12px/1.4 Inter, sans-serif; color: #fff; }
+.tut-bar { height: 4px; margin-top: 9px; border-radius: 2px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.tut-bar i { display: block; height: 100%; width: 0; background: #e9b949; transition: width 0.2s; }
+.tut-skip { margin-top: 7px; font-size: 11px; color: rgba(255,255,255,0.45); }
+.tut-skip kbd { font-size: 10px; padding: 0 5px; }
+@keyframes tut-in { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+body.st-cine #tut { opacity: 0; }
+@media (max-width: 760px) { #tut { width: min(270px, calc(100vw - 32px)); top: 110px; font-size: 13px; } }
+body.touch #tut { top: 96px; }

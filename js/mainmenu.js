@@ -735,6 +735,7 @@ class MainMenu {
       row('Tipps auf dem Ladebildschirm', '', toggle(g.tips, v => { S.set('general', 'tips', v); this.renderSettings(); }));
       head('Spiel');
       row('Ort für „Weiterspielen“ merken', 'Speichert alle 20 s, wo du bist (draußen, ohne Fahndung, nicht im Rennen). Aus = Start immer am Bahnhof.', toggle(g.autosave, v => { S.set('general', 'autosave', v); this.renderSettings(); }));
+      row('Tutorial bei neuem Spiel', 'Zeigt nach dem Start Schritt für Schritt Laufen, Stadtplan, Tagebuch und Fahren. Im Spiel mit Entf oder ✕ überspringen.', toggle(g.tutorial !== false, v => { S.set('general', 'tutorial', v); this.renderSettings(); }));
       head('Story und Dialoge');
       row('Dialoge automatisch weiterblättern', 'Aus = weiter mit Leertaste, Enter oder Klick. Esc überspringt ein Gespräch.', toggle(!!g.dlgAuto, v => { S.set('general', 'dlgAuto', v); this.renderSettings(); }));
       row('Textgeschwindigkeit', 'Wie schnell der Dialogtext erscheint.', slider(0.5, 2, 0.1, g.dlgSpeed || 1, v => v.toFixed(1).replace('.', ',') + '×', v => S.set('general', 'dlgSpeed', v)));

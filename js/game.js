@@ -146,10 +146,11 @@
   let over = null;         // Verhaftet/Erledigt-Sequenz
   let menu = null;         // Hauptmenü und Pausenmenü (js/mainmenu.js, seit v3.21.0)
   let story = null;        // Story-Modus „Zurück in der Heimat“ (js/story-*.js, seit v3.22.0)
+  let tut = null;          // Tutorial bei neuem Spiel (js/tutorial.js, seit v3.34.0)
   let session = false;     // in dieser Seite schon gespielt (Menü zeigt „Fortsetzen“)
   let paused = false;      // Pausenmenü offen
   let halted = false;      // „Beenden“: keine Bilder mehr zeichnen
-  const VERSION = '3.33.0';
+  const VERSION = '3.34.0';
   const AUTOPLAY_KEY = 'gta-coburg-autoplay';
 
   const progress = (text, f) => boot.progress(text, f);
@@ -235,6 +236,11 @@
       enterCar, exitCar, lockPointer, landmarks: () => ui.landmarks, trafficCars: () => traffic.cars,
       over: () => !!over, busy: () => !!(races.active || property.inside || ride || property.menuOpen),
       menuOpen: () => !!(menu && menu.open) || paused, playing: () => started,
+    });
+    if (typeof Tutorial !== 'undefined') tut = new Tutorial({
+      save, persist, cam, keys, audio, player: () => player, car: () => car, mode: () => mode, stars: () => police.stars, story: () => story,
+      cars: () => parked.concat(traffic.cars), toast: (t, s) => ui.toast(t, s),
+      busy: () => !!(over || races.active || property.inside || ride || property.menuOpen),
     });
     progress('Fertig', 1);
     boot.done();
@@ -437,6 +443,7 @@
     await nextFrame();
     begin();
     if (story) story.start(o.how);
+    if (tut) { if (o.how === 'online') tut.stop(); else tut.start(o.how); }
     if (L) await new Promise(r => L.hide(r, 1300));
     if (o.how === 'new' && !story) ui.bigMessage('GTA COBURG', 2.8, '#e9b949', 'Willkommen am Bahnhof. Schnapp dir ein Auto!');
     else if (o.how === 'continue') ui.bigMessage('GTA COBURG', 2.2, '#e9b949', `Willkommen zurück · € ${Math.round(save.money).toLocaleString('de-DE')}`);
@@ -460,6 +467,7 @@
   // Pausenmenü → Hauptmenü: speichern, Online-Lobby verlassen, Kamera-Regie wieder an
   function toMenu() {
     if (story) story.suspend();
+    if (tut) tut.stop();
     persist();
     if (net.online) net.leave();
     if (ui.mapOpen) ui.closeMap();
@@ -1310,6 +1318,7 @@
     }
     // Story: Takt, und während Szenen keine Eingabe an Figur und Auto
     if (story) story.update(dt);
+    if (tut) tut.update(dt, pressed);
     const SL = !!(story && story.lockInput);
     if (SL) for (const k in pressed) if (k !== 'KeyP') delete pressed[k];
     if (property.inside) { indoorStep(dt); return; }
@@ -1678,7 +1687,7 @@
   window.game = { gfx: GfxProbe, world, parked, wrecks, cam, save, get car() { return car; }, get player() { return player; }, get traffic() { return traffic; },
     get police() { return police; }, get peds() { return peds; }, get buses() { return buses; }, set buses(v) { buses = v; }, get heli() { return heli; }, get heliPads() { return heliPads; }, enterHeli, get props() { return props; }, get life() { return life; }, get races() { return races; }, get places() { return places; }, get nav() { return nav; },
     get mode() { return mode; }, get spawn() { return spawn; }, get property() { return property; }, get atmo() { return atmo; }, get net() { return net; }, get ride() { return ride; }, get weapons() { return weapons; }, camera, post, csm: CSM, sunFar, bench: typeof Bench !== 'undefined' ? Bench : null, travel, toggleNight, cycleWeather, enterCar, exitCar, explode, busted, wasted, addMoney,
-    keys, pressed, get menu() { return menu; }, get story() { return story; }, menuStep, openPause,
+    keys, pressed, get menu() { return menu; }, get story() { return story; }, get tutorial() { return tut; }, menuStep, openPause,
     // Simulation ohne Bildschirm (z. B. im Hintergrund-Tab): game.simulate(5) rechnet 5 Sekunden
     simulate(secs, dt = 1 / 30, draw = true) { for (let t = 0; t < secs; t += dt) { step(dt); netStep(dt); for (const k in pressed) delete pressed[k]; } if (draw) render(dt); } };
 })();
