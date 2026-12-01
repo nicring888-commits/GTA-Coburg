@@ -30,8 +30,9 @@ const file = id => path.join(DIR, 'gebaeude', id + '.json');
 const load = id => JSON.parse(fs.readFileSync(file(id), 'utf8'));
 const save = (id, db) => fs.writeFileSync(file(id), JSON.stringify(db, null, 1) + '\n');
 const label = g => g.adresse ? `${g.adresse.strasse} ${g.adresse.nummer}` : g.id;
+// Hausnummern gelten nur für Häuser im Abschnitt (sonst träfe „1“ auch „Kleine Mauer 1“ aus der Umgebung); IDs immer.
 const pick = (db, key) => key === 'alle' ? db.gebaeude.filter(g => g.imAbschnitt !== false)
-  : db.gebaeude.filter(g => g.id === key || (g.adresse && String(g.adresse.nummer) === key));
+  : db.gebaeude.filter(g => g.id === key || (g.imAbschnitt !== false && g.adresse && String(g.adresse.nummer) === key));
 
 // Wird auch von qa.js benutzt
 function transition(g, to, grund, opt = {}) {

@@ -28,11 +28,17 @@ for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.json')).sort()) {
     if (L.isLandmark(b, rules, L.footprint(b))) { console.warn(`${f}: ${g.id} ist ein Wahrzeichen – ausgelassen`); skipped++; continue; }
     if (seen.has(g.lod2.index)) { console.warn(`${f}: ${g.id} doppelt – ausgelassen`); skipped++; continue; }
     seen.add(g.lod2.index);
+    // Straßenfassaden [ax, az, bx, bz] (Weltkoordinaten, 0,1 m) – erste = Hauptfassade (längste bzw. merkmale.hauptkante),
+    // für sie gilt merkmale.achsen; FacadeLayout ordnet die LoD2-Wände darüber zu
+    const sf = (g.fassaden || []).filter(x => x.strasse);
+    const main = g.merkmale && g.merkmale.hauptkante != null ? sf.find(x => x.kante === g.merkmale.hauptkante) : null;
+    sf.sort((x, y) => (y === main) - (x === main) || y.laenge - x.laenge);
     recs.push({
       i: g.lod2.index, o: g.lod2.o, id: g.id, a: g.abschnittId || f.slice(0, -5),
       adr: g.adresse ? `${g.adresse.strasse} ${g.adresse.nummer}` : null,
       k: g.klasse || null, q: g.qualitaet || 1, s: g.status || 'offen',
       m: g.merkmale || {},
+      f: sf.map(x => [x.a[0], x.a[1], x.b[0], x.b[1]]),
     });
   }
 }

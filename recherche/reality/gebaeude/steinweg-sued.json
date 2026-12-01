@@ -1729,10 +1729,42 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
-   "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
+   "klasse": "klassizismus",
+   "qualitaet": 2,
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "eck",
+    "geschosse": 3,
+    "eg": "arkade",
+    "achsen": 7,
+    "farbe": "#d6b354",
+    "gliederung": "#bfae8e",
+    "material": "putz",
+    "egMaterial": "sandstein",
+    "fenster": "sprossen",
+    "faschen": "sandstein",
+    "gesimse": [
+     "gurt",
+     "trauf"
+    ],
+    "dach": {
+     "form": "walm",
+     "deckung": "schiefer",
+     "farbe": "#5d6168"
+    },
+    "gauben": {
+     "anzahl": 6,
+     "typ": "sattel"
+    },
+    "besonderheiten": [
+     "Rundbogenarkade in Sandstein vor dem Café (Mohrenstraße-Seite)",
+     "Freitreppe vor dem Eingang",
+     "grenzt an das Spitaltor (Wahrzeichen, unberührt)"
+    ],
+    "sicherheit": "foto",
+    "traufeLod2": 12.1,
+    "firstLod2": 19.2
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -1829,11 +1861,26 @@
        "datum": "2015-04"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg1.jpg"
+     ],
+     "notiz": "Eckhaus Stadtcafé: gelb verputzt, EG in Sandstein mit Rundbogenarkade auf Pfeilern, 2 OG mit Sandsteingewänden und Sprossenfenstern, Gurt- und Traufgesims, Walmdach Schiefer mit Satteldachgauben, Kamin; daneben der Turm des Spitaltors.",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
+    }
+   ]
   },
   {
    "id": "L2_47.9_-182.8",
@@ -2288,10 +2335,38 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "eck",
+    "geschosse": 3,
+    "eg": "laden",
+    "rhythmus": "Schmalseite 2, Längsseite Georgengasse 9",
+    "farbe": "#d2a646",
+    "gliederung": "#a7a59c",
+    "material": "putz",
+    "fenster": "sprossen",
+    "faschen": "grau",
+    "gesimse": [
+     "gurt",
+     "trauf"
+    ],
+    "dach": {
+     "form": "walm",
+     "deckung": "biber",
+     "farbe": "#a4513a"
+    },
+    "besonderheiten": [
+     "EG zurückgesetzt mit dunkel verkleidetem Eckpfeiler, Obergeschoss kragt über",
+     "Kamin"
+    ],
+    "sicherheit": "foto",
+    "traufeLod2": 9.4,
+    "firstLod2": 13.9,
+    "achsenFoto": 2,
+    "achsenHinweis": "Hauptfassade in LoD2 nicht eindeutig zuzuordnen – Achsen erst nach Prüfung der Kante (merkmale.hauptkante) übernehmen"
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -2553,11 +2628,26 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg4.jpg"
+     ],
+     "notiz": "Eckhaus Georgengasse: ocker verputzt, graue Gurtbänder und Faschen, weiße Sprossenfenster; EG als zurückgesetzte Ladenfront unter dem auskragenden OG mit dunklem Eckpfeiler; Walmdach rote Biberschwanz.",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
+    }
+   ]
   },
   {
    "id": "L2_11.2_-229.0",
@@ -2915,10 +3005,45 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
-   "qualitaet": 1,
-   "status": "recherchiert",
-   "merkmale": {},
+   "klasse": "geschaeftshaus-historismus",
+   "qualitaet": 2,
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "eck",
+    "geschosse": 4,
+    "eg": "rundbogen",
+    "achsen": 5,
+    "farbe": "#c9b38e",
+    "gliederung": "#b49c76",
+    "material": "sandstein",
+    "fenster": "sprossen",
+    "gesimse": [
+     "gurt",
+     "trauf"
+    ],
+    "dach": {
+     "form": "mansard",
+     "deckung": "biber",
+     "farbe": "#a4513a"
+    },
+    "gauben": {
+     "anzahl": 8,
+     "typ": "sattel"
+    },
+    "erker": {
+     "art": "Eckerker über mehrere Geschosse",
+     "haube": "welsche Haube, dunkles Blech"
+    },
+    "besonderheiten": [
+     "gequaderter Sockel",
+     "Lisenen und Reliefs",
+     "Balkone mit Gittern an der Seitenfront",
+     "Ecke Badergasse"
+    ],
+    "sicherheit": "foto",
+    "traufeLod2": 15.8,
+    "firstLod2": 23.7
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -3171,6 +3296,11 @@
      "datum": "2026-12-01",
      "von": "offen",
      "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
     }
    ]
   },
@@ -3430,11 +3560,44 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
-   "quellen": [],
+   "status": "recherchiert",
+   "merkmale": {
+    "stellung": "traufständig",
+    "geschosse": 4,
+    "eg": "laden",
+    "achsen": 3,
+    "farbe": "#e6d6b4",
+    "gliederung": "#cbb68a",
+    "material": "putz",
+    "fenster": "sprossen",
+    "gesimse": [
+     "trauf"
+    ],
+    "dach": {
+     "form": "sattel",
+     "deckung": "schiefer",
+     "farbe": "#5d6168"
+    },
+    "besonderheiten": [
+     "Felderteilung mit ockerfarbenen Bändern (wirkt wie verputztes Fachwerkraster)"
+    ],
+    "sicherheit": "nachbarfoto",
+    "traufeLod2": 13.1,
+    "firstLod2": 18.5
+   },
+   "quellen": [
+    {
+     "art": "commons-nachbarbild",
+     "titel": "File:Coburg-Steinweg4.jpg",
+     "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg4.jpg",
+     "lizenz": "CC BY-SA 3.0",
+     "urheber": "Störfix",
+     "hinweis": "zeigt Nr. 6 am linken Bildrand",
+     "gesichtetAm": "2026-12-01"
+    }
+   ],
    "referenzen": {
     "mapillary": {
      "stand": "2026-12-01",
@@ -3451,7 +3614,14 @@
      "notiz": ""
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    }
+   ]
   },
   {
    "id": "L2_59.8_-236.5",
@@ -3828,7 +3998,12 @@
    "klasse": null,
    "qualitaet": 1,
    "status": "offen",
-   "merkmale": {},
+   "merkmale": {
+    "sicherheit": "unbelegt",
+    "traufeLod2": 12.8,
+    "firstLod2": 16.1,
+    "stellung": "traufständig"
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -4193,7 +4368,12 @@
    "klasse": null,
    "qualitaet": 1,
    "status": "offen",
-   "merkmale": {},
+   "merkmale": {
+    "sicherheit": "unbelegt",
+    "traufeLod2": 15.3,
+    "firstLod2": 21.8,
+    "stellung": "giebelständig"
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -4581,7 +4761,12 @@
    "klasse": null,
    "qualitaet": 1,
    "status": "offen",
-   "merkmale": {},
+   "merkmale": {
+    "sicherheit": "unbelegt",
+    "traufeLod2": 11.9,
+    "firstLod2": 16,
+    "stellung": "giebelständig"
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -4947,7 +5132,12 @@
    "klasse": null,
    "qualitaet": 1,
    "status": "offen",
-   "merkmale": {},
+   "merkmale": {
+    "sicherheit": "unbelegt",
+    "traufeLod2": 17.2,
+    "firstLod2": 21.4,
+    "stellung": "giebelständig"
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -5251,7 +5441,12 @@
    "klasse": null,
    "qualitaet": 1,
    "status": "offen",
-   "merkmale": {},
+   "merkmale": {
+    "sicherheit": "unbelegt",
+    "traufeLod2": 11.9,
+    "firstLod2": 15.7,
+    "stellung": "giebelständig"
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -5682,11 +5877,35 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
-   "quellen": [],
+   "status": "recherchiert",
+   "merkmale": {
+    "stellung": "giebelständig",
+    "geschosse": 5,
+    "eg": "laden",
+    "farbe": "#e4e3c4",
+    "gliederung": "#cdd3a8",
+    "material": "putz",
+    "fenster": "sprossen",
+    "besonderheiten": [
+     "aufgemalte Lisenen/Rahmen in Hellgrün"
+    ],
+    "sicherheit": "nachbarfoto",
+    "traufeLod2": 18.1,
+    "firstLod2": 22.4
+   },
+   "quellen": [
+    {
+     "art": "commons-nachbarbild",
+     "titel": "File:Coburg-Steinweg15.jpg",
+     "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg15.jpg",
+     "lizenz": "CC BY-SA 3.0",
+     "urheber": "Störfix",
+     "hinweis": "zeigt Nr. 13 am linken Bildrand",
+     "gesichtetAm": "2026-12-01"
+    }
+   ],
    "referenzen": {
     "mapillary": {
      "stand": "2026-12-01",
@@ -5703,7 +5922,14 @@
      "notiz": ""
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    }
+   ]
   },
   {
    "id": "L2_68.9_-264.2",
@@ -5909,7 +6135,12 @@
    "klasse": null,
    "qualitaet": 1,
    "status": "offen",
-   "merkmale": {},
+   "merkmale": {
+    "sicherheit": "unbelegt",
+    "traufeLod2": 8.6,
+    "firstLod2": 13.7,
+    "stellung": "traufständig"
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -6429,10 +6660,43 @@
     "sicher": false
    },
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "traufständig",
+    "geschosse": 3,
+    "eg": "laden-pfeiler",
+    "rhythmus": "3+2",
+    "farbe": "#c9cdd0",
+    "gliederung": "#e3e2dc",
+    "material": "putz",
+    "fenster": "sprossen",
+    "faschen": "hell",
+    "gesimse": [
+     "gurt",
+     "trauf"
+    ],
+    "dach": {
+     "form": "sattel",
+     "deckung": "biber",
+     "farbe": "#b0553b"
+    },
+    "gauben": {
+     "anzahl": 2,
+     "typ": "sattel-doppel",
+     "giebel": "dreieck"
+    },
+    "besonderheiten": [
+     "LoD2 fasst Nr. 15 und 17 zusammen; Nr. 17 ist höher, hell verputzt, größere Fenster (rechter Bildrand)",
+     "Markise über der Ladenzone"
+    ],
+    "sicherheit": "foto",
+    "traufeLod2": 16.3,
+    "firstLod2": 22.2,
+    "achsenFoto": 5,
+    "achsenHinweis": "Hauptfassade in LoD2 nicht eindeutig zuzuordnen – Achsen erst nach Prüfung der Kante (merkmale.hauptkante) übernehmen"
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -6465,11 +6729,26 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg15.jpg"
+     ],
+     "notiz": "Nr. 15: hellgrau verputzt, EG Läden zwischen Pfeilern mit Markise, 2 OG mit 5 Achsen (3+2), weiße Sprossenfenster mit hellen Faschen, Traufgesims, rotes Biberschwanzdach mit 2 Doppelgauben mit Dreiecksgiebel. Rechts Nr. 17 höher und heller.",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
+    }
+   ]
   },
   {
    "id": "L2_76.0_-271.3",
@@ -6951,11 +7230,31 @@
     "sicher": false
    },
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "gruenderzeit",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
-   "quellen": [],
+   "status": "recherchiert",
+   "merkmale": {
+    "stellung": "traufständig",
+    "farbe": "#e8d6cc",
+    "material": "putz",
+    "besonderheiten": [
+     "Stuckornament (Medaillon) unter der Traufe"
+    ],
+    "sicherheit": "nachbarfoto",
+    "traufeLod2": 13.2,
+    "firstLod2": 17.6
+   },
+   "quellen": [
+    {
+     "art": "commons-nachbarbild",
+     "titel": "File:Coburg-Steinweg18.jpg",
+     "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg18.jpg",
+     "lizenz": "CC BY-SA 3.0",
+     "urheber": "Störfix",
+     "hinweis": "zeigt Nr. 16 am rechten Bildrand",
+     "gesichtetAm": "2026-12-01"
+    }
+   ],
    "referenzen": {
     "mapillary": {
      "stand": "2026-12-01",
@@ -6972,7 +7271,14 @@
      "notiz": ""
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    }
+   ]
   },
   {
    "id": "L2_67.5_-282.6",
@@ -7179,10 +7485,41 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "traufständig",
+    "geschosse": 3,
+    "eg": "laden",
+    "achsen": 6,
+    "rhythmus": "3+3",
+    "farbe": "#bfb59a",
+    "gliederung": "#e7e1cf",
+    "material": "putz",
+    "fenster": "sprossen",
+    "faschen": "hell",
+    "gesimse": [
+     "gurt",
+     "trauf"
+    ],
+    "dach": {
+     "form": "sattel",
+     "deckung": "schiefer",
+     "farbe": "#4f5257"
+    },
+    "gauben": {
+     "anzahl": 2,
+     "typ": "schiefer"
+    },
+    "besonderheiten": [
+     "EG mit durchgehendem modernem Schaufensterband",
+     "kräftiger Dachüberstand"
+    ],
+    "sicherheit": "foto",
+    "traufeLod2": 11.1,
+    "firstLod2": 14.6
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -7248,11 +7585,26 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg18.jpg"
+     ],
+     "notiz": "Beige-khaki verputzt, EG modernes Schaufensterband, 2 OG je 6 Achsen (3+3) mit hellen Faschen und Sprossenfenstern, Gurtgesims, Traufe mit Überstand, flach geneigtes Dach mit 2 schieferverkleideten Gauben.",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
+    }
+   ]
   },
   {
    "id": "L2_29.8_-299.9",
@@ -7615,10 +7967,40 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
-   "qualitaet": 1,
-   "status": "recherchiert",
-   "merkmale": {},
+   "klasse": "altstadt-putz",
+   "qualitaet": 2,
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "eck",
+    "geschosse": 3,
+    "eg": "laden",
+    "farbe": "#e9c8a4",
+    "gliederung": "#9a9a96",
+    "material": "putz",
+    "fenster": "sprossen",
+    "faschen": "grau",
+    "egOeffnung": "segmentbogen",
+    "gesimse": [
+     "konsol",
+     "trauf"
+    ],
+    "dach": {
+     "form": "mansard",
+     "deckung": "schiefer",
+     "farbe": "#4f5257"
+    },
+    "gauben": {
+     "anzahl": 4,
+     "typ": "sattel"
+    },
+    "zwerchhaus": {
+     "fenster": 2,
+     "giebel": "dreieck"
+    },
+    "sicherheit": "foto",
+    "traufeLod2": 13.7,
+    "firstLod2": 17
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -7664,6 +8046,11 @@
      "datum": "2026-12-01",
      "von": "offen",
      "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
     }
    ]
   },
@@ -7872,10 +8259,37 @@
     "sicher": false
    },
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "gruenderzeit",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "eck",
+    "geschosse": 3,
+    "eg": "laden",
+    "achsen": 2,
+    "farbe": "#9ea78f",
+    "gliederung": "#e1ddcf",
+    "material": "putz",
+    "fenster": "sprossen",
+    "faschen": "hell",
+    "gesimse": [
+     "gurt",
+     "konsol"
+    ],
+    "dach": {
+     "form": "walm",
+     "deckung": "falz",
+     "farbe": "#8e4a36"
+    },
+    "besonderheiten": [
+     "helle Lisenen an der Ecke",
+     "Eckeingang unter muschelförmigem Vordach auf Pfeilern mit Volutenkapitell",
+     "Rundbogenfenster und -tür im EG der Seitenfront"
+    ],
+    "sicherheit": "foto",
+    "traufeLod2": 11.7,
+    "firstLod2": 15.6
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -7944,11 +8358,26 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg20.jpg"
+     ],
+     "notiz": "Eckhaus graugrün mit hellen Ecklisenen, kräftiges Konsolgesims unter der Traufe, Gurtgesims; EG Laden mit Eckeingang unter geschwungenem Vordach auf Pfeilern; 2 OG mit weißen Sprossenfenstern in hellen Faschen.",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
+    }
+   ]
   },
   {
    "id": "L2_36.8_-310.6",
@@ -8140,11 +8569,28 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
-   "quellen": [],
+   "status": "recherchiert",
+   "merkmale": {
+    "farbe": "#dccaa4",
+    "material": "putz",
+    "sicherheit": "nachbarfoto",
+    "traufeLod2": 10.6,
+    "firstLod2": 17.1,
+    "stellung": "giebelständig"
+   },
+   "quellen": [
+    {
+     "art": "commons-nachbarbild",
+     "titel": "File:Coburg-Steinweg23.jpg",
+     "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg23.jpg",
+     "lizenz": "CC BY-SA 3.0",
+     "urheber": "Störfix",
+     "hinweis": "zeigt Nr. 21 am linken Bildrand (nur Kante)",
+     "gesichtetAm": "2026-12-01"
+    }
+   ],
    "referenzen": {
     "mapillary": {
      "stand": "2026-12-01",
@@ -8213,7 +8659,14 @@
      "notiz": ""
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    }
+   ]
   },
   {
    "id": "L2_67.5_-312.2",
@@ -8486,11 +8939,32 @@
     "sicher": false
    },
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
-   "quellen": [],
+   "status": "recherchiert",
+   "merkmale": {
+    "farbe": "#b9c8ad",
+    "material": "putz",
+    "fenster": "sprossen",
+    "besonderheiten": [
+     "Giebel/Zwerchgiebel zur Straße"
+    ],
+    "sicherheit": "nachbarfoto",
+    "traufeLod2": 11.7,
+    "firstLod2": 15.7,
+    "stellung": "giebelständig"
+   },
+   "quellen": [
+    {
+     "art": "commons-nachbarbild",
+     "titel": "File:Coburg-Steinweg20.jpg",
+     "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg20.jpg",
+     "lizenz": "CC BY-SA 3.0",
+     "urheber": "Störfix",
+     "hinweis": "zeigt Nr. 22 am linken Bildrand; auch auf Coburg-Steinweg24.jpg rechts",
+     "gesichtetAm": "2026-12-01"
+    }
+   ],
    "referenzen": {
     "mapillary": {
      "stand": "2026-12-01",
@@ -8567,7 +9041,14 @@
      "notiz": ""
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    }
+   ]
   },
   {
    "id": "L2_33.5_-321.1",
@@ -8788,10 +9269,40 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "traufständig",
+    "geschosse": 3,
+    "eg": "laden",
+    "achsen": 5,
+    "farbe": "#b8913f",
+    "gliederung": "#b39c92",
+    "material": "putz",
+    "egMaterial": "klinker",
+    "fenster": "kreuzstock",
+    "faschen": "graurosa",
+    "gesimse": [
+     "trauf"
+    ],
+    "dach": {
+     "form": "sattel",
+     "deckung": "biber",
+     "farbe": "#6b3a2c"
+    },
+    "gauben": {
+     "anzahl": 2,
+     "typ": "segment"
+    },
+    "zwerchhaus": {
+     "fenster": 2,
+     "giebel": "geschweift-segment"
+    },
+    "sicherheit": "foto",
+    "traufeLod2": 11,
+    "firstLod2": 18.7
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -8824,11 +9335,26 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg23.jpg"
+     ],
+     "notiz": "Senfocker verputzt, EG Laden mit Pfeilern in Klinkerriemchen und Markise, 2 OG je 5 Achsen mit graurosa Faschen, dunkles Traufgesims; Dach dunkelrote Biber mit mittigem Zwerchhaus (2 Fenster, geschweifter Segmentgiebel) und 2 Gauben mit Segmentdach.",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
+    }
+   ]
   },
   {
    "id": "L2_75.1_-317.8",
@@ -9167,10 +9693,40 @@
     "sicher": false
    },
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "traufständig",
+    "geschosse": 3,
+    "eg": "laden-pfeiler",
+    "achsen": 5,
+    "farbe": "#ecd0bf",
+    "gliederung": "#c9c7c0",
+    "material": "putz",
+    "egMaterial": "steinplatten-quader",
+    "fenster": "sprossen",
+    "faschen": "grau",
+    "gesimse": [
+     "gurt",
+     "trauf"
+    ],
+    "dach": {
+     "form": "sattel",
+     "deckung": "schiefer",
+     "farbe": "#3e4145"
+    },
+    "zwerchhaus": {
+     "fenster": 2,
+     "giebel": "schiefer-flach"
+    },
+    "besonderheiten": [
+     "EG als offene Pfeilerhalle mit zurückgesetzter Ladenfront"
+    ],
+    "sicherheit": "foto",
+    "traufeLod2": 10.3,
+    "firstLod2": 14.8
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -9223,11 +9779,26 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg24.jpg"
+     ],
+     "notiz": "Hell apricot verputzt, EG als Pfeilerhalle mit gequaderter heller Steinverkleidung und zurückgesetztem Laden, kräftiges Gurtgesims, 2 OG je 5 Achsen mit Sprossenfenstern in grauen Rahmen; schieferverkleidetes Dachhaus mit 2 Fenstern.",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
+    }
+   ]
   },
   {
    "id": "L2_45.0_-327.3",
@@ -9418,11 +9989,33 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "nachkrieg",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
-   "quellen": [],
+   "status": "recherchiert",
+   "merkmale": {
+    "farbe": "#e6dcc6",
+    "gliederung": "#d3b675",
+    "material": "platten",
+    "fenster": "modern",
+    "besonderheiten": [
+     "helle Plattenverkleidung mit ockerfarbenen Brüstungsbändern"
+    ],
+    "sicherheit": "nachbarfoto",
+    "traufeLod2": 11.1,
+    "firstLod2": 16.7,
+    "stellung": "giebelständig"
+   },
+   "quellen": [
+    {
+     "art": "commons-nachbarbild",
+     "titel": "File:Coburg-Steinweg23.jpg",
+     "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg23.jpg",
+     "lizenz": "CC BY-SA 3.0",
+     "urheber": "Störfix",
+     "hinweis": "zeigt Nr. 25 am rechten Bildrand; auch auf Coburg-Steinweg27.jpg links",
+     "gesichtetAm": "2026-12-01"
+    }
+   ],
    "referenzen": {
     "mapillary": {
      "stand": "2026-12-01",
@@ -9439,7 +10032,14 @@
      "notiz": ""
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    }
+   ]
   },
   {
    "id": "L2_79.4_-325.8",
@@ -9652,11 +10252,33 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "nachkrieg",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
-   "quellen": [],
+   "status": "recherchiert",
+   "merkmale": {
+    "farbe": "#e3a37f",
+    "material": "putz",
+    "fenster": "band",
+    "besonderheiten": [
+     "spitze Zwerchgiebel mit dunkler Verkleidung",
+     "Fensterbänder"
+    ],
+    "sicherheit": "nachbarfoto",
+    "traufeLod2": 7.2,
+    "firstLod2": 15,
+    "stellung": "giebelständig"
+   },
+   "quellen": [
+    {
+     "art": "commons-nachbarbild",
+     "titel": "File:Coburg-Steinweg24.jpg",
+     "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg24.jpg",
+     "lizenz": "CC BY-SA 3.0",
+     "urheber": "Störfix",
+     "hinweis": "zeigt Nr. 26 am linken Bildrand",
+     "gesichtetAm": "2026-12-01"
+    }
+   ],
    "referenzen": {
     "mapillary": {
      "stand": "2026-12-01",
@@ -9693,7 +10315,14 @@
      "notiz": ""
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    }
+   ]
   },
   {
    "id": "L2_40.2_-334.4",
@@ -9884,10 +10513,43 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "traufständig",
+    "geschosse": 3,
+    "eg": "laden",
+    "achsen": 6,
+    "farbe": "#d88c63",
+    "gliederung": "#5c4733",
+    "material": "putz",
+    "egMaterial": "fliesen",
+    "fenster": "modern",
+    "faschen": "holz-dunkel",
+    "gesimse": [
+     "trauf"
+    ],
+    "dach": {
+     "form": "sattel",
+     "deckung": "schiefer",
+     "farbe": "#3e4145"
+    },
+    "gauben": {
+     "anzahl": 2,
+     "typ": "schiefer"
+    },
+    "zwerchhaus": {
+     "fenster": 2,
+     "giebel": "dreieck"
+    },
+    "besonderheiten": [
+     "1. OG mit dunklen Holzgewänden und Verdachungen"
+    ],
+    "sicherheit": "foto",
+    "traufeLod2": 12.4,
+    "firstLod2": 19.9
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -9943,11 +10605,26 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg27.jpg"
+     ],
+     "notiz": "Lachsorange verputzt, EG Laden mit Fliesenverkleidung und Scherengitter, 2 OG je 6 Achsen (1. OG mit dunklen Holzgewänden), dunkles Traufgesims; Zwerchhaus mit Dreiecksgiebel und 2 Fenstern, daneben schieferverkleidete Gauben.",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
+    }
+   ]
   },
   {
    "id": "L2_80.3_-333.8",
@@ -10282,11 +10959,34 @@
     "sicher": false
    },
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "nachkrieg",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
-   "quellen": [],
+   "status": "recherchiert",
+   "merkmale": {
+    "farbe": "#dfe6cf",
+    "material": "putz",
+    "fenster": "modern",
+    "eg": "durchgang",
+    "besonderheiten": [
+     "EG als offene Passage mit Pfeilern",
+     "große liegende Fenster mit weißen Brüstungen"
+    ],
+    "sicherheit": "nachbarfoto",
+    "traufeLod2": 12.9,
+    "firstLod2": 15.3,
+    "stellung": "traufständig"
+   },
+   "quellen": [
+    {
+     "art": "commons-nachbarbild",
+     "titel": "File:Coburg-Steinweg30.jpg",
+     "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg30.jpg",
+     "lizenz": "CC BY-SA 3.0",
+     "urheber": "Störfix",
+     "hinweis": "zeigt Nr. 28 rechts mit Hausnummer",
+     "gesichtetAm": "2026-12-01"
+    }
+   ],
    "referenzen": {
     "mapillary": {
      "stand": "2026-12-01",
@@ -10323,7 +11023,14 @@
      "notiz": ""
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    }
+   ]
   },
   {
    "id": "L2_46.4_-343.1",
@@ -10552,10 +11259,41 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "traufständig",
+    "geschosse": 3,
+    "eg": "laden",
+    "achsen": 6,
+    "farbe": "#aeb2a7",
+    "gliederung": "#ece9e0",
+    "material": "putz",
+    "egMaterial": "granit-schwarz",
+    "fenster": "sprossen",
+    "faschen": "weiß",
+    "gesimse": [
+     "trauf"
+    ],
+    "dach": {
+     "form": "mansard",
+     "deckung": "biber",
+     "farbe": "#a6513b"
+    },
+    "gauben": {
+     "anzahl": 5,
+     "typ": "segment",
+     "reihen": "3 unten, 2 oben"
+    },
+    "besonderheiten": [
+     "Ecklisenen",
+     "historisches Ladenschild in Goldschrift über der Ladenzone"
+    ],
+    "sicherheit": "foto",
+    "traufeLod2": 13.2,
+    "firstLod2": 19.2
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -10596,11 +11334,26 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg29.jpg"
+     ],
+     "notiz": "Grau-grünlich verputzt mit hellen Ecklisenen, EG Laden mit schwarzer Granitverkleidung und Schildband, 2 OG je 6 Achsen mit weißen Sprossenfenstern und Faschen; Mansarddach rote Biber mit 5 Gauben mit Segmentdach (3 unten, 2 oben).",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
+    }
+   ]
   },
   {
    "id": "L2_81.5_-341.5",
@@ -10827,10 +11580,40 @@
     "sicher": false
    },
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "traufständig",
+    "geschosse": 4,
+    "eg": "laden",
+    "achsen": 5,
+    "farbe": "#c9bca6",
+    "material": "putz",
+    "fenster": "sprossen",
+    "obersteReihe": "segmentbogen",
+    "gesimse": [
+     "gurt",
+     "gurt",
+     "trauf"
+    ],
+    "dach": {
+     "form": "sattel",
+     "deckung": "biber",
+     "farbe": "#9c4e38"
+    },
+    "zwerchhaus": {
+     "fenster": 3,
+     "giebel": "dreieck",
+     "verkleidung": "schiefer"
+    },
+    "besonderheiten": [
+     "schmales Haus, Haustür links neben dem Laden"
+    ],
+    "sicherheit": "foto",
+    "traufeLod2": 12.6,
+    "firstLod2": 17.7
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -10883,11 +11666,26 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg30.jpg"
+     ],
+     "notiz": "Schmales Haus, beige-grau verputzt, EG Laden mit großem Schaufenster und Holzhaustür links, 3 OG mit 5 Achsen, Gurtgesimse je Geschoss, oberstes OG mit Segmentbogenfenstern; schieferverkleidetes Zwerchhaus mit Dreiecksgiebel und 3 Fenstern.",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
+    }
+   ]
   },
   {
    "id": "L2_39.5_-357.1",
@@ -11311,11 +12109,34 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
-   "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
-   "quellen": [],
+   "klasse": "gruenderzeit",
+   "qualitaet": 2,
+   "status": "recherchiert",
+   "merkmale": {
+    "stellung": "eck",
+    "farbe": "#9c4b3a",
+    "gliederung": "#cdb48c",
+    "material": "klinker-sandstein",
+    "egOeffnung": "rundbogen",
+    "besonderheiten": [
+     "Straßenfront roter Klinker mit Sandstein-Eckquadern und -Gewänden, EG Sandstein mit Rundbogen",
+     "Hinterhaus/Seitenflügel: Fachwerk rot auf weißem Putz mit vorkragendem Laubengang, Sandsteinsockel, Biberschwanz"
+    ],
+    "sicherheit": "nachbarfoto",
+    "traufeLod2": 14,
+    "firstLod2": 21.9
+   },
+   "quellen": [
+    {
+     "art": "commons-nachbarbild",
+     "titel": "File:Coburg-Steinweg29.jpg",
+     "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg29.jpg",
+     "lizenz": "CC BY-SA 3.0",
+     "urheber": "Störfix",
+     "hinweis": "zeigt die Straßenfront von Nr. 31 am rechten Bildrand",
+     "gesichtetAm": "2026-12-01"
+    }
+   ],
    "referenzen": {
     "mapillary": {
      "stand": "2026-12-01",
@@ -11395,11 +12216,21 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg31r.jpg"
+     ],
+     "notiz": "Rück-/Seitengebäude: zweigeschossiges Fachwerk (rote Hölzer, weiße Gefache) auf Sandsteinsockel, OG kragt auf Balkenköpfen vor, darüber offener Laubengang mit Kopfbändern, Biberschwanzdach, rote Klappläden.",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    }
+   ]
   },
   {
    "id": "L2_80.6_-351.9",
@@ -11635,10 +12466,43 @@
     "sicher": false
    },
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "klassizismus",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "traufständig",
+    "geschosse": 3,
+    "eg": "laden-pfeiler",
+    "achsen": 6,
+    "farbe": "#a9baa6",
+    "gliederung": "#a9a69c",
+    "material": "putz",
+    "egMaterial": "sandstein-quader",
+    "fenster": "sprossen",
+    "faschen": "grau",
+    "verdachung": "1. OG gerade",
+    "gesimse": [
+     "gurt",
+     "konsol",
+     "trauf"
+    ],
+    "dach": {
+     "form": "sattel",
+     "deckung": "biber",
+     "farbe": "#a85a40"
+    },
+    "zwerchhaus": {
+     "anzahl": 3,
+     "fenster": 2,
+     "giebel": "dreieck"
+    },
+    "besonderheiten": [
+     "EG: gequaderte Pfeiler mit zwei Säulen, schmiedeeisernes Oberlicht über dem Hauseingang"
+    ],
+    "sicherheit": "foto",
+    "traufeLod2": 7.9,
+    "firstLod2": 16.3
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -11696,11 +12560,26 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg32.jpg"
+     ],
+     "notiz": "Grün verputzt, EG gequaderte graue Pfeiler mit zwei Säulen und Läden, kräftiges Gurtgesims, 2 OG je 6 Achsen (1. OG mit geraden Verdachungen), Konsolgesims unter der Traufe; 3 Dachhäuser mit Dreiecksgiebel und je 2 Fenstern.",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
+    }
+   ]
   },
   {
    "id": "L2_36.3_-371.5",
@@ -12004,10 +12883,43 @@
     }
    ],
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "klassizismus",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "eck",
+    "geschosse": 3,
+    "eg": "wohnen",
+    "achsen": 3,
+    "farbe": "#ccd4bd",
+    "gliederung": "#e4dccd",
+    "material": "putz",
+    "fenster": "sprossen",
+    "faschen": "hell",
+    "verdachung": "1. OG gerade",
+    "gesimse": [
+     "gurt",
+     "zahnschnitt",
+     "trauf"
+    ],
+    "dach": {
+     "form": "walm",
+     "deckung": "schiefer",
+     "farbe": "#4f5257"
+    },
+    "zwerchhaus": {
+     "fenster": 2,
+     "giebel": "dreieck"
+    },
+    "besonderheiten": [
+     "Gaststätte im EG mit Holztür in Steingewände und Holzsprossenfenstern",
+     "gekuppelte Fenster zur Brunnengasse",
+     "Ecke Brunnengasse"
+    ],
+    "sicherheit": "foto",
+    "traufeLod2": 16.2,
+    "firstLod2": 18.9
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -12064,11 +12976,26 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg33.jpg"
+     ],
+     "notiz": "Eckhaus Brunnengasse, blassgrün verputzt, EG Gaststätte mit Holztür im Gewände, 1. OG mit Verdachungen, Zahnschnitt-Traufgesims, Zwerchhaus mit Dreiecksgiebel; zur Seitengasse gekuppelte Fenster.",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
+    }
+   ]
   },
   {
    "id": "L2_81.5_-364.6",
@@ -12388,10 +13315,43 @@
     "sicher": false
    },
    "imAbschnitt": true,
-   "klasse": null,
+   "klasse": "gruenderzeit",
    "qualitaet": 1,
-   "status": "offen",
-   "merkmale": {},
+   "status": "geplant",
+   "merkmale": {
+    "stellung": "traufständig",
+    "geschosse": 4,
+    "eg": "laden",
+    "achsen": 6,
+    "farbe": "#d47f7a",
+    "gliederung": "#a9aba3",
+    "material": "putz",
+    "fenster": "sprossen",
+    "obersteReihe": "segmentbogen",
+    "faschen": "grau",
+    "verdachung": "1. und 2. OG",
+    "gesimse": [
+     "gurt",
+     "trauf"
+    ],
+    "dach": {
+     "form": "sattel",
+     "deckung": "falz",
+     "farbe": "#2f3033"
+    },
+    "gauben": {
+     "anzahl": 4,
+     "typ": "segment"
+    },
+    "besonderheiten": [
+     "gequaderte graue Ecklisenen",
+     "weiße Brüstungsfelder unter den Fenstern",
+     "EG Laden mit Markise"
+    ],
+    "sicherheit": "foto",
+    "traufeLod2": 11.5,
+    "firstLod2": 17.1
+   },
    "quellen": [],
    "referenzen": {
     "mapillary": {
@@ -12444,11 +13404,26 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
-     "notiz": ""
+     "gesichtet": [
+      "File:Coburg-Steinweg34.jpg"
+     ],
+     "notiz": "Altrosa verputzt mit grauer Gliederung: gequaderte Ecklisenen, Faschen mit weißen Brüstungsfeldern, Verdachungen im 1./2. OG, oberstes OG mit Segmentbogenfenstern; EG Laden mit grauer Quaderung und Markise; dunkles Dach mit 4 Segmentgauben.",
+     "gesichtetAm": "2026-12-01"
     }
    },
-   "notizen": ""
+   "notizen": "",
+   "verlauf": [
+    {
+     "datum": "2026-12-01",
+     "von": "offen",
+     "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-01",
+     "von": "recherchiert",
+     "nach": "geplant"
+    }
+   ]
   },
   {
    "id": "L2_53.0_-375.4",

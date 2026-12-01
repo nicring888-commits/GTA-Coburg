@@ -210,6 +210,7 @@ und müssen dort bleiben.
 | `css/story.css` | Kinobalken, Dialogfenster, Untertitel, Missions-HUD, Handy, Titelkarten, Ergebnis, Dokument, Tagebuch (seit v3.22.0) |
 | `js/heli.js` | Helikopter (seit v3.20.0): `Helicopter` (prozedurales Modell, Flugmodell `update`, Boden/Dach `floorAt`, Gebäude `blocked`, Rotor mit unscharfer Scheibe in `sync`), `HeliPads` (Landeplätze `HELIPADS`, Platz suchen und bauen ab 900 m, bereitstehende Hubschrauber, `take`/`park`/`remove`, `mapPlaces`, `worldWithPads`); in `game.js` Modus `fly` (`enterHeli`, `exitHeli`, Kamera, Hinweise); `?heli=0` |
 | `js/reality.js` | PROJECT COBURG REALITY (seit 01.12.2026): Gebäudedatenbank aus `data/reality.js` mit Prüfung gegen `data/lod2.js` (`Reality.get(index)`, `byId`, `stats`); Werkzeuge in `tools/reality/`, Daten in `recherche/reality/` (siehe 7.8) |
+| `js/facade-layout.js` | PROJECT COBURG REALITY P1: Fassadenplan je DB-Haus (Geschosse, EG, Achsen je Wand, Laden, Zufall aus der ID) → Vertex-Attribut `aBldg` + Datentextur für `facadeShader`; ohne Eintrag unverändert |
 | `data/coburg.js` | **Erzeugt** von `tools/convert.js`: kompakte Spielwelt als `window.COBURG` (≈ 1,4 MB) |
 | `data/lod2.js` | **Erzeugt** von `tools/convert-lod2.js`: Gebäudeflächen als `window.COBURG_LOD2` (≈ 5,9 MB) |
 | `data/facades.js` | **Erzeugt** von `tools/convert-facades.js` (seit v3.8.0): je LoD2-Haus Denkmal, Baustoff und Geschosse aus OSM als `window.COBURG_FACADES` (23 KB; fehlt sie, gibt es keine Denkmal-Fassaden) |
@@ -1648,12 +1649,36 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   - Qualitätskontrolle `tools/reality/qa.js`: 7 Kriterien (je ≥ 3, Mittel ≥ 4), vollständiger Bench-Lauf des Abschnitts
     und Leistungsbudget Pflicht; nur dieses Werkzeug setzt „qa-bestanden“.
   - Datenbank fürs Spiel: `tools/reality/build-db.js` → `data/reality.js` (zusätzliche Datei), `js/reality.js` prüft
-    Häuserzahl und Ursprung `o` gegen `data/lod2.js` (`Reality.get(index)`); noch ohne sichtbare Wirkung.
+    Häuserzahl und Ursprung `o` gegen `data/lod2.js` (`Reality.get(index)`); sichtbar seit P1 (siehe unten).
   - Kamerapunkte `bench/sections/steinweg-sued.json` (12 Punkte), `game.bench.section(name, lauf)` /
     `game.bench.sectionView(name, punkt)`; Ist-Lauf `bench/shots/cr-steinweg-ist/` (12 × 4 Uhrzeiten × 3 Wetter).
   - Erste gesichtete Referenzen: Nr. 19 und Nr. 5 (Commons) → Status „recherchiert“; Nr. 4 und das 360°-Bild (Mapillary).
-- [ ] P4-Recherche: alle Häuser sichten, `klasse` + `merkmale` eintragen (Geschosse, Achsen, EG, Fassade, Dach, Gauben).
-- [ ] Danach P1–P6 laut Plan; Wahrzeichen, Karte, Straßen und `data/*.js` (außer der neuen `data/reality.js`) bleiben unverändert.
+- [x] **P4-Recherche Steinweg Süd** (01.12.2026): alle Commons-/Mapillary-Bilder gesichtet, je Haus `klasse` und
+  `merkmale` in eigenen Worten (Stellung, Geschosse, EG-Art, Achsen/Rhythmus, Farbe als Fotoeindruck, Gliederung,
+  Fenster, Faschen, Gesimse, Dach/Deckung, Gauben, Zwerchhaus, Erker, Besonderheiten) plus Trauf-/Firsthöhe aus LoD2.
+  Klassentabelle `recherche/reality/klassen.json` (8 Klassen + Merkmalsschema). `sicherheit` je Haus: **foto**
+  (15 Häuser, Status „geplant“), **nachbarfoto** (9 Häuser nur am Bildrand eines Nachbarfotos, als `quellen` mit Lizenz
+  belegt, Status „recherchiert“), **unbelegt** (Nr. 8, 9, 10, 11, 12, 14 ohne jedes Bild, Status „offen“).
+  Erkenntnisse u. a.: Nr. 31 Straßenfront Klinker mit Sandstein, dahinter Fachwerk mit Laubengang; Nr. 25, 26, 28
+  Nachkriegsbauten; Nr. 1 grenzt ans Spitaltor (Wahrzeichen, unberührt). Achsen von Nr. 4 und 15-17 bewusst offen
+  gelassen (Hauptfassade in LoD2 nicht eindeutig).
+  Fehler behoben: Hausnummern ohne Straße trafen „Kleine Mauer 1“ (`status.js` sucht Nummern nur noch im Abschnitt).
+- [x] **P1 Facade Layout in JS** (01.12.2026): `js/facade-layout.js` rechnet je DB-Haus Geschosse, EG-Höhe
+  (EG = Hs · r / (n − 1 + r)), Achsen je Wand (Hauptfassade = `merkmale.achsen`, weitere Straßenfassaden im selben
+  Achsmaß, Zuordnung LoD2-Wand → DB-Fassadenkante), Ladenzone ja/nein, Fensterart und den Zufall aus der ID.
+  Übergabe: Vertex-Attribut `aBldg` (1000 + Zeile, Achsen; nur Wände von DB-Häusern) und Datentextur `realityTex`
+  (2 Texel je Haus). Der Shader nimmt die Werte nur bei `aBldg.x ≥ 1000`; Werte außerhalb plausibler Grenzen →
+  bisherige Rechnung. `build-db.js` schreibt jetzt die Straßenfassaden je Haus mit (`f`).
+  Geprüft durch Shader-Tausch in derselben Szene (alter Shader aus `HEAD` gegen neuen, 7 Ansichten): Häuser ohne
+  Eintrag 0–5 Pixel mit Abweichung 1/255 (Rundung des Shader-Compilers), neuer Shader mit abgeschalteten DB-Daten
+  ebenso; Unterschiede nur an DB-Häusern. 24 Häuser mit Eintrag, 50 Wände mit Attribut.
+  Offen: TSL-Zwilling (WebGPU, `?gfx=webgpu`) liest `aBldg` noch nicht – DB-Häuser sehen dort aus wie bisher
+  (three.js warnt sonst bei jeder Geometrie ohne das Attribut); folgt mit P2.
+- [ ] Bench: Bildausschnitte weichen vom Ist-Lauf ab (gleiche Punkte, andere Kameraentfernung) und Punkt s12 steht
+  hinter einem Sonnenschirm – vor der ersten QA klären und ggf. Ist-Lauf wiederholen.
+- [ ] P2 Fensternische (Shader) + TSL-Zwilling; P3 Material Engine (CC0-Downloads einzeln zur Freigabe); P4 Umsetzung
+  im Pilot; P5 Premium Nr. 1, 5, 19, 31; P6 QA. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der neuen
+  `data/reality.js`) bleiben unverändert.
 
 ### 7.7 Nach v3.34.0 (Straßen und Tutorial)
 

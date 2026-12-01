@@ -184,7 +184,7 @@
     { src: 'data/busstops.js', what: 'Bushaltestellen' },
     Q.hd && { src: 'data/region/ortho-hd.js', what: 'scharfe Luftbilder' },
   ].filter(Boolean);
-  const CODE = ['mp/protocol.js', 'js/mp-config.js'].concat(['settings', 'util', 'materials', 'post', 'atmosphere', 'water', 'landscape', 'reality', 'world', 'urbanground', 'houses', 'archetypes', 'tile-worker', 'signals', 'region',
+  const CODE = ['mp/protocol.js', 'js/mp-config.js'].concat(['settings', 'util', 'materials', 'post', 'atmosphere', 'water', 'landscape', 'reality', 'facade-layout', 'world', 'urbanground', 'houses', 'archetypes', 'tile-worker', 'signals', 'region',
     'vehicle', 'parking', 'carlights', 'lightcarpet', 'traffic', 'player', 'ui', 'fx', 'pedestrians', 'landmarks', 'props', 'townlife', 'bus', 'heli', 'driver', 'police', 'race', 'places', 'weapons', 'interiors',
     'property', 'venues', 'net-p2p', 'net', 'tsl-materials', 'tsl-facade', 'tsl-post', 'gfx-webgpu', 'mainmenu', 'story-dialogue', 'story-core', 'story-k1', 'story-k2', 'story-k3', 'story-k4', 'story-k5', 'story-k6', 'story-k7', 'tutorial'].concat(/[?&]bench\b/.test(location.search) ? ['bench'] : [], ['game', 'touch']).map(n => `js/${n}.js`));
 

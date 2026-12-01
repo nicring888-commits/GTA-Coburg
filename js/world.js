@@ -108,9 +108,10 @@ const TILE_ROOFS = ['#a5452f', '#963b2a', '#b5553a', '#7e3a2c', '#5e4a44', '#8a4
 // 2 Landhaus mit Haustür (Tür: Feld-Nummer), 3 ohne Fenster.
 const PROF_NONE = new Array(10).fill(0);
 class Bucket {
-  constructor() { this.pos = []; this.col = []; this.uv = []; this.nor = []; this.prof = null; }
-  // Dreieck, das zur Referenzrichtung (rx, ry, rz) zeigt; pr: Wandprofil (optional)
-  tri(a, b, c, col, uva, uvb, uvc, rx, ry, rz, pr) {
+  constructor() { this.pos = []; this.col = []; this.uv = []; this.nor = []; this.prof = null; this.bldg = null; }
+  // Dreieck, das zur Referenzrichtung (rx, ry, rz) zeigt; pr: Wandprofil (optional); bl: [Zeile, Achsen] eines Hauses aus
+  // der Gebäudedatenbank (js/facade-layout.js, optional – fehlt es überall, bekommt die Geometrie kein Attribut aBldg)
+  tri(a, b, c, col, uva, uvb, uvc, rx, ry, rz, pr, bl) {
     let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     let vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -128,6 +129,10 @@ class Bucket {
       if (!this.prof) this.prof = new Array((this.pos.length / 3 - 3) * 10).fill(0);
       const q = pr || PROF_NONE;
       for (let i = 0; i < 3; i++) this.prof.push(q[0] * 10, q[1] * 10, q[2] * 10, q[3], q[4] * 10, q[5] * 10, q[6] * 10, q[7] * 10, q[8] * 10, q[9]);
+    }
+    if (bl || this.bldg) {
+      if (!this.bldg) this.bldg = new Array((this.pos.length / 3 - 3) * 2).fill(0);
+      for (let i = 0; i < 3; i++) this.bldg.push(bl ? bl[0] : 0, bl ? bl[1] : 0);
     }
   }
   geometry() {
@@ -148,6 +153,7 @@ class Bucket {
       g.setAttribute('aProfB', new THREE.Int16BufferAttribute(B, 4));
       g.setAttribute('aProfC', new THREE.Int16BufferAttribute(C, 2));
     }
+    if (this.bldg) g.setAttribute('aBldg', new THREE.Int16BufferAttribute(new Int16Array(this.bldg), 2));
     g.computeBoundingSphere();
     // Smartphones: feste Geometrie liegt nach dem Hochladen auf der Grafikkarte, die Kopie im Speicher wird frei
     if (window.QUALITY && window.QUALITY.freeGeometry) for (const k in g.attributes) g.attributes[k].onUpload(releaseArray);
@@ -1870,20 +1876,25 @@ class World {
       sh.uniforms.detailMap = { value: detail };
       sh.uniforms.shopBox = { value: new THREE.Vector4(A.minX, A.minZ, A.maxX, A.maxZ) };
       sh.uniforms.uArchDebug = this.archDebug;
+      // PROJECT COBURG REALITY: Datentextur der Gebäudedatenbank (js/facade-layout.js), eine Zeile je Haus
+      const FLt = window.FacadeLayout ? window.FacadeLayout.texture(THREE) : null;
+      sh.uniforms.realityTex = { value: FLt };
+      sh.uniforms.realityRows = { value: FLt ? FLt.image.height : 1 };
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
           varying vec3 vWPos; varying vec3 vWNor;
-          attribute vec4 aProfA, aProfB; attribute vec2 aProfC;
-          flat varying vec4 vProfA, vProfB; flat varying vec2 vProfC;`)
+          attribute vec4 aProfA, aProfB; attribute vec2 aProfC; attribute vec2 aBldg;
+          flat varying vec4 vProfA, vProfB; flat varying vec2 vProfC; flat varying vec2 vBldg;`)
         .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
           vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
           vWNor = normalize(mat3(modelMatrix) * objectNormal);
-          vProfA = vec4(aProfA.xyz * 0.1, aProfA.w); vProfB = aProfB * 0.1; vProfC = vec2(aProfC.x * 0.1, aProfC.y);`);
+          vProfA = vec4(aProfA.xyz * 0.1, aProfA.w); vProfB = aProfB * 0.1; vProfC = vec2(aProfC.x * 0.1, aProfC.y); vBldg = aBldg;`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
           varying vec3 vWPos; varying vec3 vWNor;
-          flat varying vec4 vProfA, vProfB; flat varying vec2 vProfC;
-          uniform sampler2D facadeMask, detailMap, facadeDepth;
+          flat varying vec4 vProfA, vProfB; flat varying vec2 vProfC; flat varying vec2 vBldg;
+          uniform sampler2D facadeMask, detailMap, facadeDepth, realityTex;
+          uniform float realityRows;
           uniform vec4 shopBox;
           uniform float uNight, uWet, uArchDebug;
           uniform vec3 uSkyTop, uSkyHorizon, uSkyGround;
@@ -1917,6 +1928,17 @@ class World {
             vec3 qc = floor(vColor.rgb * 255.0 + 0.5);          // gerundet, sonst flackert der Wert je Pixel
             float bh = fh(qc.rg + qc.b * 0.37);               // Zufall je Haus
             float bh2 = fh(qc.gb * 1.31 + 7.7);
+            // Gebäudedatenbank (PROJECT COBURG REALITY, js/facade-layout.js): db0 = Geschosse, EG-Verhältnis, Laden, Fensterart;
+            // db1 = Zufall aus der ID. vBldg.x = 1000 + Zeile (Versatz, weil ein fehlendes Attribut je nach WebGL-Zustand
+            // 0 oder 1 liefert); ohne Eintrag bleibt alles wie bisher.
+            bool dbH = vBldg.x > 999.5;
+            vec4 db0 = vec4(0.0);
+            if (dbH) {
+              float ty = (vBldg.x - 1000.0 + 0.5) / realityRows;
+              db0 = texture2D(realityTex, vec2(0.25, ty));
+              vec4 db1 = texture2D(realityTex, vec2(0.75, ty));
+              bh = db1.x; bh2 = db1.y;
+            }
             vec2 kk = vec2(bh2 < 0.3 ? 1.1 : bh2 < 0.72 ? 1.0 : 0.89, fract(bh2 * 13.7) < 0.35 ? 1.07 : fract(bh2 * 13.7) < 0.75 ? 1.0 : 0.9);
             bool hasProf = vProfA.z - vProfA.x > 0.25;
             // Stil (0 Stadt, 1/2 Wohnhaus, 3 ohne Fenster, 4/5 Garage, 6/7 Halle) + 8 × Bautyp (tools/classify-buildings.js)
@@ -1927,6 +1949,7 @@ class World {
             float matK = floor(sr / 256.0 + 0.001); sr -= 256.0 * matK;
             float fwBit = floor(sr / 128.0 + 0.001); sr -= 128.0 * fwBit;
             float arch = floor(sr / 8.0 + 0.001);
+            if (dbH && db0.w > 0.5) winK = db0.w;
             float style = sr - 8.0 * arch;
             bool histA = arch < 2.5;                            // historischer Kern (und ältere Daten)
             bool sied = abs(arch - 3.0) < 0.5, efh = abs(arch - 4.0) < 0.5, neu = abs(arch - 5.0) < 0.5;
@@ -1938,7 +1961,7 @@ class World {
             float eave = hasProf ? min(vProfB.x, vProfB.z) : 1e4;
             // Achsen und Geschosse an die Wand angepasst: ganze Achsen über die Wandbreite, ganze Geschosse bis zur Traufe
             float bwB = 3.2 / kk.x, fHB = 3.1 / kk.y;
-            float bw = hasProf ? W / max(1.0, floor(W / bwB + 0.5)) : bwB;
+            float bw = hasProf ? (dbH && vBldg.y > 0.5 ? W / vBldg.y : W / max(1.0, floor(W / bwB + 0.5))) : bwB;
             float Hs = eave - base;
             float fH = hasProf && Hs > 2.0 ? clamp(Hs / max(1.0, floor(Hs / fHB + 0.5)), 2.6, 4.2) : fHB;
             vec2 gp = vec2(uLoc / bw, h / fH);                  // fortlaufend: Achse, Geschoss
@@ -2216,9 +2239,18 @@ class World {
               bool altU = hasProf && vWPos.x > shopBox.x && vWPos.x < shopBox.z && vWPos.z > shopBox.y && vWPos.z < shopBox.w;
               if (altU) {
                 float nF = max(1.0, floor(Hs / fHB + 0.5));
+                // Gebäudedatenbank: Geschosszahl und EG-Verhältnis aus der Recherche (gleiche Rechnung und Grenzen wie
+                // FacadeLayout.floors), gleich hohe Obergeschosse; außerhalb der Grenzen wie bisher
+                bool dbF = false; float egDb = 0.0;
+                if (dbH && db0.x > 1.5 && Hs > 5.5) {
+                  egDb = Hs * db0.y / (db0.x - 1.0 + db0.y);
+                  float ogDb = (Hs - egDb) / (db0.x - 1.0);
+                  dbF = ogDb >= 2.5 && ogDb <= 5.0 && egDb >= 2.8 && egDb <= 5.6;
+                  if (dbF) nF = db0.x;
+                }
                 if (Hs > 5.5 && nF > 1.5) {
-                  float eg = clamp(fH * mix(1.1, 1.32, fract(bh * 17.3)), 3.0, 4.6);
-                  float dk = mix(0.0, 0.08, fract(bh * 29.1)), nU = nF - 1.0;
+                  float eg = dbF ? egDb : clamp(fH * mix(1.1, 1.32, fract(bh * 17.3)), 3.0, 4.6);
+                  float dk = dbF ? 0.0 : mix(0.0, 0.08, fract(bh * 29.1)), nU = nF - 1.0;
                   float fu = (Hs - eg) / max(0.5, nU - dk * nU * (nU - 1.0) * 0.5);
                   float ci = 0.0, bot = 0.0, fk = eg;
                   if (h >= eg) {
@@ -2234,7 +2266,7 @@ class World {
                 }
                 cell = floor(gp);
                 sxW = mix(0.86, 1.16, fract(bh * 23.7));
-                jxW = (fh(vec2(cell.x * 3.1 + 0.7, bh * 17.0)) - 0.5) * 0.15;
+                jxW = dbH && vBldg.y > 0.5 ? 0.0 : (fh(vec2(cell.x * 3.1 + 0.7, bh * 17.0)) - 0.5) * 0.15;   // DB-Achsen: regelmäßig
                 vec2 lf = fract(gp);
                 lf.x = 0.5 + (lf.x - 0.5 - jxW) / sxW;
                 lf.y = 0.566 + (lf.y - 0.566) / syW;
@@ -2251,7 +2283,7 @@ class World {
                 float tp = min(topAt(vProfA.x + wl), topAt(vProfA.x + wrr));
                 if (W < 1.7 || wl < 0.15 || wrr > W - 0.15 || wt > tp - 0.25 || wbt < vProfC.x + 0.15) winOK = false;
                 // Altstadt: blinde Achsen (über dem Erdgeschoss) und vereinzelt zugemauerte Fenster
-                if (altU && cell.y > 0.5 && (fh(vec2(cell.x * 1.7 + 11.0, bh * 5.0)) < 0.09 || fh(cell * 2.3 + bh * 9.0) < 0.04)) winOK = false;
+                if (altU && !(dbH && vBldg.y > 0.5) && cell.y > 0.5 && (fh(vec2(cell.x * 1.7 + 11.0, bh * 5.0)) < 0.09 || fh(cell * 2.3 + bh * 9.0) < 0.04)) winOK = false;
               }
               if (!winOK) { glass = 0.0; frame = 0.0; relief = 1.0; fFlat = 1.0; }
               // Fenstertiefe (Parallaxe): durch die Öffnung sieht man das Glas 22 cm tiefer, am Rand die Laibung
@@ -2292,7 +2324,7 @@ class World {
                 }
               }
               // Schaufenster im Erdgeschoss der Altstadt
-              shop = vWPos.x > shopBox.x && vWPos.x < shopBox.z && vWPos.z > shopBox.y && vWPos.z < shopBox.w && bh < 0.82 && h > -0.3 && h < 3.1 && W > 2.2;
+              shop = vWPos.x > shopBox.x && vWPos.x < shopBox.z && vWPos.z > shopBox.y && vWPos.z < shopBox.w && (dbH && db0.z > 0.5 ? db0.z < 1.5 : bh < 0.82) && h > -0.3 && h < 3.1 && W > 2.2;
               if (shop) {
                 float door = step(0.72, fh(cell + bh * 13.0));
                 float lx = fract(gp.x);
@@ -2590,6 +2622,8 @@ class World {
     let count = 0, idx = -1;
     // Fassaden-Merkmale aus OSM (data/facades.js), nur wenn sie zu data/lod2.js passen
     const FD = window.COBURG_FACADES && window.COBURG_FACADES.n === this.lod2.buildings.length ? window.COBURG_FACADES.b : null;
+    // PROJECT COBURG REALITY: Häuser aus der Gebäudedatenbank (js/facade-layout.js); ohne Daten leer
+    const FL = window.FacadeLayout && window.FacadeLayout.byIndex.size ? window.FacadeLayout : null;
     this.dormerCount = 0;
     for (const b of this.lod2.buildings) {
       idx++;
@@ -2666,6 +2700,9 @@ class World {
           gnd = Math.max(gnd, this.heightAt(x, z));
         }
         const pr = polyProfile(P2, Math.min(gnd, y0 + 3), kitCode);
+        // Gebäudedatenbank: Zeile und Achsen dieser Wand (nur Häuser mit Eintrag, keine Wahrzeichen)
+        const uc = (uMn + uMx) / 2;
+        const bl = FL && !lm && !sb ? FL.wallAttr(idx, X[i0] + tx * (uc - u0w), Z[i0] + tz * (uc - u0w), tx, tz, uMx - uMn) : null;
         let col = lmWall || wallCol;
         if (lmUpper) { let ym = 0; for (const i of rings[0]) ym += Y[i]; if (ym / rings[0].length > lm.upper.y) col = lmUpper; }
         // Wandfacette mit Torausschnitt (Veste) oder wie gewohnt
@@ -2675,7 +2712,7 @@ class World {
         if (cuts) {
           const at = (u, y) => [X[i0] + tx * (u - u0w), y, Z[i0] + tz * (u - u0w)];
           LandmarkKit.sliceWall(P2, cuts, at, (a, b2, c, pa, pb, pc) => wb.tri(a, b2, c, col, [pa[0], pa[1] - y0], [pb[0], pb[1] - y0], [pc[0], pc[1] - y0], n[0], n[1], n[2], null));
-        } else this.triPoly(rings, X, WY, Z, n, (i, j, k) => wb.tri(p(i), p(j), p(k), col, uv(i), uv(j), uv(k), n[0], n[1], n[2], sb ? null : pr));
+        } else this.triPoly(rings, X, WY, Z, n, (i, j, k) => wb.tri(p(i), p(j), p(k), col, uv(i), uv(j), uv(k), n[0], n[1], n[2], sb ? null : pr, bl));
       }
       // Dächer: Luftbild von oben (oder Ziegel- bzw. Flachdachfarbe ohne Luftbild)
       const rt = roofTarget(ox, oz);

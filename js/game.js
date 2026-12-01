@@ -131,6 +131,7 @@
 
   // ---------- Welt laden ----------
   if (window.Reality) Reality.init();   // PROJECT COBURG REALITY: Gebäudedatenbank prüfen (vor dem Bau der Häuser)
+  if (window.FacadeLayout) FacadeLayout.init(window.Reality);   // Fassadenplan je DB-Haus (Datentextur, aBldg)
   const world = new World(window.COBURG, scene, renderer);
   let ui, traffic, player, nav, fx, police, races, places, spawn, peds, props, property, life, net, lobby, weapons;
   let buses = null;   // Stadtbusse und Haltestellen (js/bus.js, seit v3.20.0)
