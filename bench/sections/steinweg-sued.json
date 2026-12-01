@@ -1,0 +1,19 @@
+{
+ "abschnitt": "steinweg-sued",
+ "hinweis": "Kamerapunkte für Bench-Läufe (game.bench.section). at = Ziel [x, z], yaw = Blickrichtung (Grad ab Nord, im Uhrzeigersinn), dist = Abstand Kamera–Ziel, h = Kamerahöhe über Grund, lookH = Zielhöhe. budget wird nach dem Ist-Lauf gesetzt (Ist + 1 ms GPU, +5 % Aufrufe, +10 % Dreiecke).",
+ "points": [
+  { "id": "s01", "name": "Straße nach Norden (Nr. 1–21)", "at": [51, -296], "yaw": 11, "dist": 85, "h": 1.8, "lookH": 5 },
+  { "id": "s02", "name": "Straße nach Süden (Nr. 34–4)", "at": [45, -260], "yaw": 191, "dist": 80, "h": 1.8, "lookH": 5 },
+  { "id": "s03", "name": "Ostseite nah (Nr. 10–14)", "at": [60, -252], "yaw": 85, "dist": 14, "h": 1.8, "lookH": 6 },
+  { "id": "s04", "name": "Westseite nah (Nr. 19–21)", "at": [42, -305], "yaw": 268, "dist": 13, "h": 1.8, "lookH": 6 },
+  { "id": "s05", "name": "Ecke Nr. 1 / Mohrenstraße", "at": [25, -195], "yaw": 240, "dist": 34, "h": 1.8, "lookH": 6 },
+  { "id": "s06", "name": "Bank Nr. 5 mit Eckerker", "at": [14, -226], "yaw": 300, "dist": 32, "h": 1.8, "lookH": 7 },
+  { "id": "s07", "name": "Nr. 31 Ecke Brunnengasse", "at": [40, -356], "yaw": 282, "dist": 23, "h": 1.8, "lookH": 6 },
+  { "id": "s08", "name": "Drohne über der Straßenmitte", "at": [50, -290], "yaw": 11, "dist": 90, "h": 35, "lookH": 0 },
+  { "id": "s09", "name": "Drohne auf die Westseite", "at": [35, -300], "yaw": 270, "dist": 70, "h": 30, "lookH": 5 },
+  { "id": "s10", "name": "Drohne auf die Ostseite", "at": [66, -300], "yaw": 90, "dist": 70, "h": 30, "lookH": 5 },
+  { "id": "s11", "name": "Fahrersicht Mohrenstraße", "at": [25, -205], "yaw": 271, "dist": 60, "h": 1.3, "lookH": 2 },
+  { "id": "s12", "name": "Fußgänger vor Nr. 26–34", "at": [78, -345], "yaw": 50, "dist": 23, "h": 1.8, "lookH": 6 }
+ ],
+ "budget": { "basis": "cr-steinweg-ist", "gpuMs": 1, "callsPct": 5, "trisPct": 10, "ist": "01.12.2026, Stufe hoch, 1280 × 720: GPU-Median 5,24 ms (max 20,3), Aufrufe 1.029 (max 2.488), Dreiecke 5,63 Mio. (max 10,3 Mio.)" }
+}

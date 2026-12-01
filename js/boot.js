@@ -174,6 +174,7 @@
     { src: 'data/ortho/tiles.js', what: 'Luftbilder' },
     Q.lod2 && { src: 'data/lod2.js', what: '3D-Gebäude' },
     Q.lod2 && { src: 'data/facades.js', what: 'Fassaden' },
+    Q.lod2 && { src: 'data/reality.js', what: 'Gebäudedatenbank' },
     { src: 'data/shops.js', what: 'Läden' },
     { src: 'data/region.js', what: 'Landkreis' },
     { src: 'data/region/ortho.js', what: 'Luftbilder Landkreis' },
@@ -183,7 +184,7 @@
     { src: 'data/busstops.js', what: 'Bushaltestellen' },
     Q.hd && { src: 'data/region/ortho-hd.js', what: 'scharfe Luftbilder' },
   ].filter(Boolean);
-  const CODE = ['mp/protocol.js', 'js/mp-config.js'].concat(['settings', 'util', 'materials', 'post', 'atmosphere', 'water', 'landscape', 'world', 'urbanground', 'houses', 'archetypes', 'tile-worker', 'signals', 'region',
+  const CODE = ['mp/protocol.js', 'js/mp-config.js'].concat(['settings', 'util', 'materials', 'post', 'atmosphere', 'water', 'landscape', 'reality', 'world', 'urbanground', 'houses', 'archetypes', 'tile-worker', 'signals', 'region',
     'vehicle', 'parking', 'carlights', 'lightcarpet', 'traffic', 'player', 'ui', 'fx', 'pedestrians', 'landmarks', 'props', 'townlife', 'bus', 'heli', 'driver', 'police', 'race', 'places', 'weapons', 'interiors',
     'property', 'venues', 'net-p2p', 'net', 'tsl-materials', 'tsl-facade', 'tsl-post', 'gfx-webgpu', 'mainmenu', 'story-dialogue', 'story-core', 'story-k1', 'story-k2', 'story-k3', 'story-k4', 'story-k5', 'story-k6', 'story-k7', 'tutorial'].concat(/[?&]bench\b/.test(location.search) ? ['bench'] : [], ['game', 'touch']).map(n => `js/${n}.js`));
 

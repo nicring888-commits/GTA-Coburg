@@ -1,0 +1,618 @@
+{
+ "abschnitt": "steinweg-sued",
+ "stand": "2026-12-01",
+ "quelle": "Wikimedia Commons",
+ "nutzung": "nur Recherche und Referenz; keine Bilder oder daraus abgeleiteten Texturen im Spiel",
+ "bilder": [
+  {
+   "titel": "File:Coburg-Steinweg1.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg1.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-08-03",
+   "gebaeude": "L2_23.7_-188.6",
+   "adresse": "Steinweg 1"
+  },
+  {
+   "titel": "File:Coburg-Steinweg1-1.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg1-1.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2015-04",
+   "gebaeude": "L2_23.7_-188.6",
+   "adresse": "Steinweg 1"
+  },
+  {
+   "titel": "File:Coburg-Steinweg1-2.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg1-2.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2015-04",
+   "gebaeude": "L2_23.7_-188.6",
+   "adresse": "Steinweg 1"
+  },
+  {
+   "titel": "File:Coburg-Steinweg4.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg4.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-08-02",
+   "gebaeude": "L2_64.6_-217.3",
+   "adresse": "Steinweg 4"
+  },
+  {
+   "titel": "File:Coburg-Steinweg 4.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg_4.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_64.6_-217.3",
+   "adresse": "Steinweg 4"
+  },
+  {
+   "titel": "File:Coburg Steinweg 4.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg_Steinweg_4.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_64.6_-217.3",
+   "adresse": "Steinweg 4"
+  },
+  {
+   "titel": "File:Coburg Steinweg4.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg_Steinweg4.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_64.6_-217.3",
+   "adresse": "Steinweg 4"
+  },
+  {
+   "titel": "File:Coburg-Steinweg5.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg5.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-04-27",
+   "gebaeude": "L2_11.2_-229.0",
+   "adresse": "Steinweg 5-7"
+  },
+  {
+   "titel": "File:Coburg-Steinweg5-1.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg5-1.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2009-03-18",
+   "gebaeude": "L2_11.2_-229.0",
+   "adresse": "Steinweg 5-7"
+  },
+  {
+   "titel": "File:Coburg-Steinweg5-2.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg5-2.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2009-04-11",
+   "gebaeude": "L2_11.2_-229.0",
+   "adresse": "Steinweg 5-7"
+  },
+  {
+   "titel": "File:Coburg-Steinweg7.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg7.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2010-05-09",
+   "gebaeude": "L2_11.2_-229.0",
+   "adresse": "Steinweg 5-7"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-7.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-7.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_11.2_-229.0",
+   "adresse": "Steinweg 5-7"
+  },
+  {
+   "titel": "File:Coburg-Steinweg15.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg15.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-07-06",
+   "gebaeude": "L2_13.9_-274.6",
+   "adresse": "Steinweg 15-17"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-15.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-15.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_13.9_-274.6",
+   "adresse": "Steinweg 15-17"
+  },
+  {
+   "titel": "File:Coburg-Steinweg18.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg18.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-06-29",
+   "gebaeude": "L2_67.5_-282.6",
+   "adresse": "Steinweg 18"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-18.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-18.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_67.5_-282.6",
+   "adresse": "Steinweg 18"
+  },
+  {
+   "titel": "File:Coburg-Steinweg 18.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg_18.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_67.5_-282.6",
+   "adresse": "Steinweg 18"
+  },
+  {
+   "titel": "File:Coburg-Steinweg19.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg19.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-07-06",
+   "gebaeude": "L2_29.8_-299.9",
+   "adresse": "Steinweg 19"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-19.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-19.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_29.8_-299.9",
+   "adresse": "Steinweg 19"
+  },
+  {
+   "titel": "File:Coburg-Steinweg20.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg20.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-06-29",
+   "gebaeude": "L2_68.1_-304.8",
+   "adresse": "Steinweg 20"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-20-22.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-20-22.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_68.1_-304.8",
+   "adresse": "Steinweg 20"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-20.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-20.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_68.1_-304.8",
+   "adresse": "Steinweg 20"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-22.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-22.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_68.1_-304.8",
+   "adresse": "Steinweg 20"
+  },
+  {
+   "titel": "File:Coburg-Steinweg20.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg20.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-06-29",
+   "gebaeude": "L2_36.8_-310.6",
+   "adresse": "Steinweg 21"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-20-22.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-20-22.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_36.8_-310.6",
+   "adresse": "Steinweg 21"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-20.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-20.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_36.8_-310.6",
+   "adresse": "Steinweg 21"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-22.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-22.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_36.8_-310.6",
+   "adresse": "Steinweg 21"
+  },
+  {
+   "titel": "File:Coburg-Steinweg21.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg21.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-07-06",
+   "gebaeude": "L2_36.8_-310.6",
+   "adresse": "Steinweg 21"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-21.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-21.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_36.8_-310.6",
+   "adresse": "Steinweg 21"
+  },
+  {
+   "titel": "File:Coburg-Steinweg20.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg20.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-06-29",
+   "gebaeude": "L2_67.5_-312.2",
+   "adresse": "Steinweg 22"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-20-22.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-20-22.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_67.5_-312.2",
+   "adresse": "Steinweg 22"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-20.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-20.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_67.5_-312.2",
+   "adresse": "Steinweg 22"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-22.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-22.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_67.5_-312.2",
+   "adresse": "Steinweg 22"
+  },
+  {
+   "titel": "File:Coburg-Steinweg23.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg23.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-07-06",
+   "gebaeude": "L2_33.5_-321.1",
+   "adresse": "Steinweg 23"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-23.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-23.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_33.5_-321.1",
+   "adresse": "Steinweg 23"
+  },
+  {
+   "titel": "File:Coburg-Steinweg24.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg24.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-06-29",
+   "gebaeude": "L2_75.1_-317.8",
+   "adresse": "Steinweg 24"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-24.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-24.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_75.1_-317.8",
+   "adresse": "Steinweg 24"
+  },
+  {
+   "titel": "File:Coburg-Steinweg27.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg27.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-07-06",
+   "gebaeude": "L2_40.2_-334.4",
+   "adresse": "Steinweg 27"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-27.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-27.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_40.2_-334.4",
+   "adresse": "Steinweg 27"
+  },
+  {
+   "titel": "File:Coburg-Steinweg29.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg29.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-07-06",
+   "gebaeude": "L2_46.4_-343.1",
+   "adresse": "Steinweg 29"
+  },
+  {
+   "titel": "File:Coburg-Steinweg29-1.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg29-1.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2009-05-02",
+   "gebaeude": "L2_46.4_-343.1",
+   "adresse": "Steinweg 29"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-29.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-29.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_46.4_-343.1",
+   "adresse": "Steinweg 29"
+  },
+  {
+   "titel": "File:Coburg-Steinweg30.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg30.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-06-29",
+   "gebaeude": "L2_81.5_-341.5",
+   "adresse": "Steinweg 30"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-30.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-30.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_81.5_-341.5",
+   "adresse": "Steinweg 30"
+  },
+  {
+   "titel": "File:Coburg-Steinweg31r.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg31r.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-05-03",
+   "gebaeude": "L2_39.5_-357.1",
+   "adresse": "Steinweg 31"
+  },
+  {
+   "titel": "File:Coburg-Kindleinsbrunnen.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Kindleinsbrunnen.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-05-03",
+   "gebaeude": "L2_39.5_-357.1",
+   "adresse": "Steinweg 31"
+  },
+  {
+   "titel": "File:Coburg-Steinweg31v.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg31v.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2009-05-10",
+   "gebaeude": "L2_39.5_-357.1",
+   "adresse": "Steinweg 31"
+  },
+  {
+   "titel": "File:Coburg-Steinweg31ra.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg31ra.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2009-04-26",
+   "gebaeude": "L2_39.5_-357.1",
+   "adresse": "Steinweg 31"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-31.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-31.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_39.5_-357.1",
+   "adresse": "Steinweg 31"
+  },
+  {
+   "titel": "File:Coburg-Steinweg 31.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg_31.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_39.5_-357.1",
+   "adresse": "Steinweg 31"
+  },
+  {
+   "titel": "File:Coburg Kindleinsbrunnen.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg_Kindleinsbrunnen.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2026",
+   "gebaeude": "L2_39.5_-357.1",
+   "adresse": "Steinweg 31"
+  },
+  {
+   "titel": "File:Coburg-Steinweg31-Lohgraben.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg31-Lohgraben.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_39.5_-357.1",
+   "adresse": "Steinweg 31"
+  },
+  {
+   "titel": "File:Coburg-Steinweg32.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg32.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-06-29",
+   "gebaeude": "L2_80.6_-351.9",
+   "adresse": "Steinweg 32"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-32.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-32.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_80.6_-351.9",
+   "adresse": "Steinweg 32"
+  },
+  {
+   "titel": "File:Coburg-Steinweg33.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg33.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-07-06",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-33-1.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-33-1.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2010",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-33-2.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-33-2.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2020",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-33.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-33.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-33r.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-33r.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33"
+  },
+  {
+   "titel": "File:Coburg-Steinweg34.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg34.jpg",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "urheber": "Störfix",
+   "datum": "2008-06-29",
+   "gebaeude": "L2_81.5_-364.6",
+   "adresse": "Steinweg 34"
+  },
+  {
+   "titel": "File:Coburg-Steinweg-34.jpg",
+   "seite": "https://commons.wikimedia.org/wiki/File:Coburg-Steinweg-34.jpg",
+   "lizenz": "CC BY-SA 3.0 de",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+   "urheber": "Störfix",
+   "datum": "2025",
+   "gebaeude": "L2_81.5_-364.6",
+   "adresse": "Steinweg 34"
+  }
+ ]
+}

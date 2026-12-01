@@ -97,8 +97,12 @@ const gebaeude = found.map(({ b, index, ring, c, fac }) => {
     fassaden: fac.map(f => ({ kante: f.i, a: [r1(f.a[0]), r1(f.a[1])], b: [r1(f.b[0]), r1(f.b[1])], laenge: r1(f.len), normale: [+f.n[0].toFixed(3), +f.n[1].toFixed(3)], strasse: !!f.strasse })),
   };
   const prev = oldById.get(bid) || {};
+  // Von Hand gesetzte Adresse hat Vorrang vor der automatischen Zuordnung
+  if (prev.adresseManuell) gen.adresse = { ...prev.adresseManuell, manuell: true };
   return {
     ...gen,
+    ...(prev.adresseManuell ? { adresseManuell: prev.adresseManuell } : {}),
+    imAbschnitt: prev.imAbschnitt ?? true,
     klasse: prev.klasse ?? null,
     qualitaet: prev.qualitaet ?? 1,
     status: prev.status ?? 'offen',
@@ -116,7 +120,7 @@ const out = {
   abschnitt: def.id,
   name: def.name,
   erzeugt: new Date().toISOString().slice(0, 10),
-  hinweis: 'Grundstock der Building Database (PROJECT COBURG REALITY). Erzeugte Felder: id, lod2, adresse, denkmal, geo, fassaden. Handpflege: klasse, qualitaet, status, merkmale, quellen, referenzen, notizen.',
+  hinweis: 'Grundstock der Building Database (PROJECT COBURG REALITY). Erzeugte Felder: id, lod2, adresse, denkmal, geo, fassaden. Handpflege: adresseManuell, imAbschnitt (false = nur Umgebung), klasse, qualitaet, status, merkmale, quellen, referenzen, notizen. status nur über tools/reality/status.js ändern.',
   gebaeude,
 };
 fs.mkdirSync(path.dirname(outFile), { recursive: true });

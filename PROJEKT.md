@@ -209,6 +209,7 @@ und müssen dort bleiben.
 | `js/story-k3.js` | Kapitel 3 „Hinter den Kulissen“, Missionen 11–15 (seit v3.24.0): Verfolgung zu Fuß (`runPath`), Wachleute mit Lichtkegel (`Guards`), Verfolger-Autos (`hunters`) |
 | `css/story.css` | Kinobalken, Dialogfenster, Untertitel, Missions-HUD, Handy, Titelkarten, Ergebnis, Dokument, Tagebuch (seit v3.22.0) |
 | `js/heli.js` | Helikopter (seit v3.20.0): `Helicopter` (prozedurales Modell, Flugmodell `update`, Boden/Dach `floorAt`, Gebäude `blocked`, Rotor mit unscharfer Scheibe in `sync`), `HeliPads` (Landeplätze `HELIPADS`, Platz suchen und bauen ab 900 m, bereitstehende Hubschrauber, `take`/`park`/`remove`, `mapPlaces`, `worldWithPads`); in `game.js` Modus `fly` (`enterHeli`, `exitHeli`, Kamera, Hinweise); `?heli=0` |
+| `js/reality.js` | PROJECT COBURG REALITY (seit 01.12.2026): Gebäudedatenbank aus `data/reality.js` mit Prüfung gegen `data/lod2.js` (`Reality.get(index)`, `byId`, `stats`); Werkzeuge in `tools/reality/`, Daten in `recherche/reality/` (siehe 7.8) |
 | `data/coburg.js` | **Erzeugt** von `tools/convert.js`: kompakte Spielwelt als `window.COBURG` (≈ 1,4 MB) |
 | `data/lod2.js` | **Erzeugt** von `tools/convert-lod2.js`: Gebäudeflächen als `window.COBURG_LOD2` (≈ 5,9 MB) |
 | `data/facades.js` | **Erzeugt** von `tools/convert-facades.js` (seit v3.8.0): je LoD2-Haus Denkmal, Baustoff und Geschosse aus OSM als `window.COBURG_FACADES` (23 KB; fehlt sie, gibt es keine Denkmal-Fassaden) |
@@ -1636,9 +1637,23 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   `L2_<x>_<z>`, Adresse, Fassadenkanten, Status). Referenzen mit Lizenz: `recherche/reality/referenzen.md`.
   Ergebnis Steinweg: nur 30 Aufnahmen (Mohrenstraße 2017 + ein 360°-Bild 2021), 15/39 Häuser abgedeckt.
   Keine Mapillary-Pixel ins Spiel (Nutzungsbedingungen verbieten abgeleitete Werke).
-- [ ] Adressen im Abschnitt von Hand nachtragen (12 ohne, 4 unsicher; z. B. „Markt 1“ ist falsch zugeordnet).
-- [ ] Weitere Referenzen: Wikimedia Commons (Kategorie Steinweg, CC BY-SA) und eigene Fotos für Nr. 6–21.
-- [ ] Danach P0–P6 laut Plan; Wahrzeichen, Karte, Straßen und `data/*.js` bleiben unverändert.
+- [x] Adressen von Hand nachgetragen (`adresseManuell`, abgeleitet aus der Hausnummernfolge; „Markt 1“ war falsch):
+  30 Häuser im Abschnitt, 9 Randhäuser als Umgebung (`imAbschnitt: false`).
+- [x] **Wikimedia Commons** (`tools/reality/commons.js`, ohne Anmeldung, gedrosselt, Cache): Kategorien
+  „Steinweg <Nr> (Coburg)“ → 61 Fotos für 18 Häuser, alle mit freier Lizenz (CC BY-SA 3.0/4.0 u. a.), Lizenz und Urheber
+  je Bild in `recherche/reality/commons/steinweg-sued.json`. Ohne Commons-Foto: Nr. 6–14, 16, 25, 26, 28 (nicht gelistet).
+- [x] **P0 Grundlagen:**
+  - Statusmaschine `tools/reality/status.js` (offen → recherchiert → geplant → umgesetzt → qa-bestanden; vorwärts nur
+    mit erfüllter Bedingung, zurück nur mit Grund, Verlauf je Haus), `check` und Bericht `recherche/reality/fortschritt.md`.
+  - Qualitätskontrolle `tools/reality/qa.js`: 7 Kriterien (je ≥ 3, Mittel ≥ 4), vollständiger Bench-Lauf des Abschnitts
+    und Leistungsbudget Pflicht; nur dieses Werkzeug setzt „qa-bestanden“.
+  - Datenbank fürs Spiel: `tools/reality/build-db.js` → `data/reality.js` (zusätzliche Datei), `js/reality.js` prüft
+    Häuserzahl und Ursprung `o` gegen `data/lod2.js` (`Reality.get(index)`); noch ohne sichtbare Wirkung.
+  - Kamerapunkte `bench/sections/steinweg-sued.json` (12 Punkte), `game.bench.section(name, lauf)` /
+    `game.bench.sectionView(name, punkt)`; Ist-Lauf `bench/shots/cr-steinweg-ist/` (12 × 4 Uhrzeiten × 3 Wetter).
+  - Erste gesichtete Referenzen: Nr. 19 und Nr. 5 (Commons) → Status „recherchiert“; Nr. 4 und das 360°-Bild (Mapillary).
+- [ ] P4-Recherche: alle Häuser sichten, `klasse` + `merkmale` eintragen (Geschosse, Achsen, EG, Fassade, Dach, Gauben).
+- [ ] Danach P1–P6 laut Plan; Wahrzeichen, Karte, Straßen und `data/*.js` (außer der neuen `data/reality.js`) bleiben unverändert.
 
 ### 7.7 Nach v3.34.0 (Straßen und Tutorial)
 

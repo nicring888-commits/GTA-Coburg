@@ -130,6 +130,7 @@
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* ohne Speicher weiter */ } };
 
   // ---------- Welt laden ----------
+  if (window.Reality) Reality.init();   // PROJECT COBURG REALITY: Gebäudedatenbank prüfen (vor dem Bau der Häuser)
   const world = new World(window.COBURG, scene, renderer);
   let ui, traffic, player, nav, fx, police, races, places, spawn, peds, props, property, life, net, lobby, weapons;
   let buses = null;   // Stadtbusse und Haltestellen (js/bus.js, seit v3.20.0)

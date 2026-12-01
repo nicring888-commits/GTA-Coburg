@@ -131,6 +131,25 @@ const Bench = {
     g.camera.aspect = innerWidth / innerHeight; g.camera.updateProjectionMatrix();
   },
 
+  // PROJECT COBURG REALITY: Kamerapunkte eines Straßenabschnitts aus bench/sections/<name>.json
+  // game.bench.section('steinweg-sued', 'cr-steinweg-ist')            ganzer Lauf (Punkte × 4 Uhrzeiten × 3 Wetter)
+  // game.bench.section('steinweg-sued', 'x', { points: ['s01'] })     nur ausgewählte Punkte
+  async sectionPoints(name) {
+    const r = await fetch(`/bench/sections/${name}.json?t=${Date.now()}`);
+    if (!r.ok) throw new Error('Abschnitt fehlt: ' + name);
+    return (await r.json()).points;
+  },
+  async section(name, label, o = {}) {
+    const all = await this.sectionPoints(name);
+    const pts = o.points ? all.filter(p => o.points.includes(p.id)) : all;
+    return this.run(label, { ...o, points: pts });
+  },
+  async sectionView(name, pid, clock = 13, weather = 'clear') {
+    const p = (await this.sectionPoints(name)).find(q => q.id === pid);
+    if (!p) throw new Error('Punkt fehlt: ' + pid);
+    return this.view(p, clock, weather);
+  },
+
   async view(id, clock = 13, weather = 'clear') {
     this.fix();
     const P = await this.go(id);
@@ -148,8 +167,9 @@ const Bench = {
     this.fix(o.w, o.h);
     res.size = [o.w || 1280, o.h || 720];
     try {
-      for (const id of pts) {
-        await this.go(id);
+      for (const pt of pts) {
+        const id = typeof pt === 'string' ? pt : pt.id;   // Punkte als Name oder als Objekt (Abschnitts-Punkte)
+        await this.go(pt);
         for (const w of weathers) for (const t of times) {
           this.sky(t, w);
           for (let i = 0; i < 3; i++) this.frame(); // Umgebungsbild, Schatten, Bloom einschwingen
