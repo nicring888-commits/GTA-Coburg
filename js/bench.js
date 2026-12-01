@@ -64,7 +64,12 @@ const Bench = {
     const W = this.g.world;
     const cy = W.heightAt(P.cx, P.cz) + P.h, ty = W.heightAt(P.x, P.z) + P.lookH;
     this.g.debugCam = { pos: [P.cx, cy, P.cz], look: [P.x, ty, P.z] };
+    // festes Sichtfeld: die freie Kamera übernimmt sonst das FOV des vorigen Zustands (Hauptmenü 50°, zu Fuß/Auto
+    // Einstellung + Tempo), und Bilder desselben Punkts wären nicht vergleichbar (seit PROJECT COBURG REALITY P1)
+    const cam = this.g.camera, fov = P.fov || this.FOV;
+    if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
   },
+  FOV: 50,
   sky(clock, weather) {
     const A = this.g.atmo;
     A.auto = false; A.skipTarget = null;
@@ -161,7 +166,7 @@ const Bench = {
   async run(label, o = {}) {
     const g = this.g, pts = o.points || this.points.map(p => p.id);
     const times = o.times || this.times, weathers = o.weathers || this.weathers;
-    const res = { label, date: new Date().toISOString(), quality: g.post.level, version: o.version || null,
+    const res = { label, date: new Date().toISOString(), quality: g.post.level, version: o.version || null, fov: this.FOV,
       size: [g.post.renderer.domElement.width, g.post.renderer.domElement.height], shots: [] };
     const t0 = performance.now();
     this.fix(o.w, o.h);

@@ -38,6 +38,7 @@ function shotsOk(label) {
   const m = rr => ({ gpu: med(rr, s => s.gpu && s.gpu.total), calls: med(rr, s => s.calls), tris: med(rr, s => s.tris) });
   const now = m(r), was = m(base);
   if (r.quality !== base.quality) return `Grafikstufe ${r.quality} ≠ Basis ${base.quality}`;
+  if (!r.fov || r.fov !== base.fov) return `Sichtfeld ${r.fov || '?'}° ≠ Basis ${base.fov || '?'}° (Bench-Lauf mit festem FOV wiederholen)`;
   const over = [];
   if (now.gpu > was.gpu + b.gpuMs) over.push(`GPU ${now.gpu} ms > ${was.gpu} + ${b.gpuMs}`);
   if (now.calls > was.calls * (1 + b.callsPct / 100)) over.push(`Aufrufe ${now.calls} > ${was.calls} + ${b.callsPct} %`);

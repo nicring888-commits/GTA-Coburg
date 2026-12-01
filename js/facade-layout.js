@@ -7,7 +7,8 @@
 //
 // Datentextur: eine Zeile je Haus (Zeile 0 = kein Eintrag), zwei Texel RGBA32F:
 //   Texel 0: Geschosse (0 = wie bisher), EG-Verhältnis (EG-Höhe / OG-Höhe), Laden (0 wie bisher, 1 ja, 2 nein), Fensterart
-//   Texel 1: Zufall 1, Zufall 2 (aus der ID), frei, frei
+//   Texel 1: Zufall 1, Zufall 2 (aus der ID), Fensterfamilie (P2), Nischentiefe in m (P2)
+// Fensterfamilie: 1 Sprossen, 2 Kreuzstock, 3 modern, 4 Segmentbogen, 5 Rundbogen (0 = wie Sprossen)
 // Debug: window.FacadeLayout.plan(FacadeLayout.house(index), { W, Hs, axes }) bzw. FacadeLayout.rows
 const FacadeLayout = {
   rows: [],              // Zeile → Hausdaten (Index 0 leer)
@@ -16,6 +17,9 @@ const FacadeLayout = {
 
   // Grenzen, in denen DB-Werte übernommen werden; außerhalb gilt die bisherige Rechnung (Daten passen nicht zur Höhe)
   LIM: { geschoss: [2.5, 5.0], eg: [2.8, 5.6], achse: [1.4, 4.8] },
+  FAMILY: { sprossen: 1, kreuzstock: 2, modern: 3, band: 3, segmentbogen: 4, rundbogen: 5 },
+  // Nischentiefe (Mauerstärke bis zur Glasebene): Nachkrieg/Neubau flach, Gründerzeit/Klassizismus tief
+  DEPTH: { nachkrieg: 0.09, neubau: 0.08, zwischenkrieg: 0.13, gruenderzeit: 0.2, klassizismus: 0.19, 'geschaeftshaus-historismus': 0.22 },
   EG_RATIO: { laden: 1.3, 'laden-pfeiler': 1.32, arkade: 1.38, rundbogen: 1.38, durchgang: 1.3, wohnen: 1.12 },
 
   // ID → zwei Zufallswerte in [0, 1) (FNV-1a), damit der Zufall nicht mehr an der Wandfarbe hängt
@@ -38,7 +42,9 @@ const FacadeLayout = {
         nF: m.geschosse > 0 ? m.geschosse : 0,
         egRatio: this.EG_RATIO[m.eg] || 1.25,
         shop: !m.eg ? 0 : m.eg === 'wohnen' ? 2 : 1,
-        winK: m.faschen === 'sandstein' ? 1 : 0,
+        winK: m.faschen === 'sandstein' ? 1 : 2,   // 1 Sandsteingewände, 2 Putzfaschen (Klappläden für DB-Häuser im Shader aus)
+        family: this.FAMILY[m.fenster] || 0,
+        depth: this.DEPTH[r.k] || 0.16,
         seed: s,
         f: (r.f || []).map(q => { const dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz) || 1; return { a: [q[0], q[1]], b: [q[2], q[3]], t: [dx / L, dz / L], L }; }),
       };
@@ -109,7 +115,7 @@ const FacadeLayout = {
       const Hs = q.m.traufeLod2 || 0;
       d[o] = Hs && this.floors(q, Hs) ? q.nF : 0;
       d[o + 1] = q.egRatio; d[o + 2] = q.shop; d[o + 3] = q.winK;
-      d[o + 4] = q.seed[0]; d[o + 5] = q.seed[1];
+      d[o + 4] = q.seed[0]; d[o + 5] = q.seed[1]; d[o + 6] = q.family; d[o + 7] = q.depth;
     }
     const t = new THREE.DataTexture(d, 2, H, THREE.RGBAFormat, THREE.FloatType);
     t.minFilter = t.magFilter = THREE.NearestFilter;

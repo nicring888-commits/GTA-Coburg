@@ -154,6 +154,8 @@ class Bucket {
       g.setAttribute('aProfC', new THREE.Int16BufferAttribute(C, 2));
     }
     if (this.bldg) g.setAttribute('aBldg', new THREE.Int16BufferAttribute(new Int16Array(this.bldg), 2));
+    else if (this.prof && typeof GfxProbe !== 'undefined' && GfxProbe.wanted && window.FacadeLayout && window.FacadeLayout.rows.length > 1)
+      g.setAttribute('aBldg', new THREE.Int16BufferAttribute(new Int16Array(this.pos.length / 3 * 2), 2));
     g.computeBoundingSphere();
     // Smartphones: feste Geometrie liegt nach dem Hochladen auf der Grafikkarte, die Kopie im Speicher wird frei
     if (window.QUALITY && window.QUALITY.freeGeometry) for (const k in g.attributes) g.attributes[k].onUpload(releaseArray);
@@ -1895,6 +1897,15 @@ class World {
           flat varying vec4 vProfA, vProfB; flat varying vec2 vProfC; flat varying vec2 vBldg;
           uniform sampler2D facadeMask, detailMap, facadeDepth, realityTex;
           uniform float realityRows;
+          uniform vec4 uHorSun;
+          float fNicheSh = 0.0, fKeepE = 0.0;   // P2: Schatten in der Fensternische, Nachtlicht trotz flacher Normale
+          // P2: Oberkante der Öffnung an der Stelle x (Familie 4 Segmentbogen, 5 Rundbogen, sonst gerade)
+          float nTop(float x, vec2 wsz, float fam) {
+            float rise = fam > 4.5 ? wsz.x * 0.5 : fam > 3.5 ? wsz.x * 0.14 : 0.0;
+            float u = (x - wsz.x * 0.5) / (wsz.x * 0.5);
+            return wsz.y - rise + rise * sqrt(max(0.0, 1.0 - u * u));
+          }
+          bool nIn(vec2 p, vec2 wsz, float fam) { return p.x > 0.0 && p.x < wsz.x && p.y > 0.0 && p.y < nTop(p.x, wsz, fam); }
           uniform vec4 shopBox;
           uniform float uNight, uWet, uArchDebug;
           uniform vec3 uSkyTop, uSkyHorizon, uSkyGround;
@@ -1932,11 +1943,11 @@ class World {
             // db1 = Zufall aus der ID. vBldg.x = 1000 + Zeile (Versatz, weil ein fehlendes Attribut je nach WebGL-Zustand
             // 0 oder 1 liefert); ohne Eintrag bleibt alles wie bisher.
             bool dbH = vBldg.x > 999.5;
-            vec4 db0 = vec4(0.0);
+            vec4 db0 = vec4(0.0), db1 = vec4(0.0);
             if (dbH) {
               float ty = (vBldg.x - 1000.0 + 0.5) / realityRows;
               db0 = texture2D(realityTex, vec2(0.25, ty));
-              vec4 db1 = texture2D(realityTex, vec2(0.75, ty));
+              db1 = texture2D(realityTex, vec2(0.75, ty));
               bh = db1.x; bh2 = db1.y;
             }
             vec2 kk = vec2(bh2 < 0.3 ? 1.1 : bh2 < 0.72 ? 1.0 : 0.89, fract(bh2 * 13.7) < 0.35 ? 1.07 : fract(bh2 * 13.7) < 0.75 ? 1.0 : 0.9);
@@ -2265,7 +2276,8 @@ class World {
                   syW = ci > 1.5 && ci >= nF - 1.0 ? 0.84 : 1.0;   // oberstes Geschoss: kleinere Fenster
                 }
                 cell = floor(gp);
-                sxW = mix(0.86, 1.16, fract(bh * 23.7));
+                // DB-Häuser: Glas etwa halb so breit wie die Achse, höchstens 1,15 m (Fotos Steinweg); sonst Zufall je Haus
+                sxW = dbH ? clamp(min(1.15, bw * 0.5) / (0.375 * bw), 0.9, 1.45) : mix(0.86, 1.16, fract(bh * 23.7));
                 jxW = dbH && vBldg.y > 0.5 ? 0.0 : (fh(vec2(cell.x * 3.1 + 0.7, bh * 17.0)) - 0.5) * 0.15;   // DB-Achsen: regelmäßig
                 vec2 lf = fract(gp);
                 lf.x = 0.5 + (lf.x - 0.5 - jxW) / sxW;
@@ -2283,7 +2295,7 @@ class World {
                 float tp = min(topAt(vProfA.x + wl), topAt(vProfA.x + wrr));
                 if (W < 1.7 || wl < 0.15 || wrr > W - 0.15 || wt > tp - 0.25 || wbt < vProfC.x + 0.15) winOK = false;
                 // Altstadt: blinde Achsen (über dem Erdgeschoss) und vereinzelt zugemauerte Fenster
-                if (altU && !(dbH && vBldg.y > 0.5) && cell.y > 0.5 && (fh(vec2(cell.x * 1.7 + 11.0, bh * 5.0)) < 0.09 || fh(cell * 2.3 + bh * 9.0) < 0.04)) winOK = false;
+                if (altU && !dbH && cell.y > 0.5 && (fh(vec2(cell.x * 1.7 + 11.0, bh * 5.0)) < 0.09 || fh(cell * 2.3 + bh * 9.0) < 0.04)) winOK = false;
               }
               if (!winOK) { glass = 0.0; frame = 0.0; relief = 1.0; fFlat = 1.0; }
               // Fenstertiefe (Parallaxe): durch die Öffnung sieht man das Glas 22 cm tiefer, am Rand die Laibung
@@ -2313,7 +2325,7 @@ class World {
                   }
                 }
                 // Klappläden neben dem Gewände (dunkelgrün, grau oder braun, mit Lamellen)
-                if ((winK > 1.5 && winK < 2.5 || winK > 3.5 && winK < 4.5) && loc.y > oy0 && loc.y < oy1) {
+                if (!dbH && (winK > 1.5 && winK < 2.5 || winK > 3.5 && winK < 4.5) && loc.y > oy0 && loc.y < oy1) {   // DB-Häuser: keine Läden (auf keinem Foto)
                   float sw = (ox1 - ox0) * 0.5;
                   if ((loc.x < ox0 - 0.15 && loc.x > ox0 - 0.15 - sw) || (loc.x > ox1 + 0.15 && loc.x < ox1 + 0.15 + sw)) {
                     vec3 shC = fract(bh * 7.7) < 0.55 ? vec3(0.22, 0.29, 0.22) : fract(bh * 7.7) < 0.8 ? vec3(0.4, 0.42, 0.42) : vec3(0.32, 0.21, 0.13);
@@ -2321,6 +2333,67 @@ class World {
                     diffuseColor.rgb = shC * (0.85 + 0.25 * louv) * sampledDiffuseColor.rgb;
                     glass = 0.0; frame = 0.0; gew = 0.0; reveal = 0.0; relief = 0.8 + 0.2 * louv;
                   }
+                }
+              }
+              // ----- P2 (PROJECT COBURG REALITY): analytische Fensternische nur für DB-Häuser. Öffnung = Rechteck des Atlas
+              // (gleiche Lage, damit Normal Map und Gewände passen), Glas dN hinter der Wand, Laibung je Seite nach Sonne
+              // schattiert, Schlagschatten von Sturz und Laibung auf Glas und Laibung, Fensterbank, Fensterfamilie aus der DB
+              if (dbH && winOK && hasProf) {
+                float fam = db1.z, dN = db1.w > 0.01 ? db1.w : 0.16;
+                float hwN = 0.1875 * bw * sxW, cxN = (cell.x + 0.5 + jxW) * bw;
+                vec2 wsz = vec2(2.0 * hwN, 0.539 * syW * fHl);
+                vec2 q = vec2(uLoc - (cxN - hwN), h - (flB + (0.566 - 0.269 * syW) * fHl));
+                vec3 sW = normalize(uHorSun.xyz);
+                vec3 sT = vec3(dot(sW, Tw), sW.y, dot(sW, Nw));
+                bool inRect = q.x > 0.0 && q.x < wsz.x && q.y > 0.0 && q.y < wsz.y;
+                if (inRect && !nIn(q, wsz, fam)) {
+                  // über dem Bogen: Wand statt Atlasfenster
+                  glass = 0.0; frame = 0.0; reveal = 0.0; relief = 1.0; fFlat = 1.0; diffuseColor.rgb = wallBase;
+                } else if (inRect) {
+                  fFlat = 1.0; reveal = 0.0;
+                  vec2 sl = vt.xy / vt.z;                          // Versatz je Meter Tiefe
+                  vec2 q2 = q - sl * dN;                           // Treffpunkt auf der Glasebene
+                  if (nIn(q2, wsz, fam)) {
+                    // Rahmen und Teilung je Familie: 1/0 Sprossen (Pfosten, Kämpfer, Quersprosse unten), 2 Kreuzstock,
+                    // 3 modern (nur Mittelpfosten bei breiten Fenstern), 4/5 Bogen (Pfosten, Kämpfer am Bogenansatz)
+                    float tp = nTop(q2.x, wsz, fam);
+                    float bord = step(min(min(q2.x, wsz.x - q2.x), min(q2.y, tp - q2.y)), fam > 2.5 && fam < 3.5 ? 0.05 : 0.065);
+                    float mull = (fam > 2.5 && fam < 3.5 && wsz.x < 1.0) ? 0.0 : step(abs(q2.x - wsz.x * 0.5), 0.032);
+                    float trY = fam > 3.5 ? wsz.y - (fam > 4.5 ? wsz.x * 0.5 : wsz.x * 0.14) : wsz.y * 0.68;
+                    float trans = fam > 2.5 && fam < 3.5 ? 0.0 : step(abs(q2.y - trY), 0.032);
+                    float mun = fam < 1.5 ? step(abs(q2.y - trY * 0.5), 0.016) : 0.0;
+                    frame = max(max(bord, mull), max(trans, mun));
+                    frame = mix(frame, 0.3, smoothstep(0.02, 0.05, fwidth(q2.x)));   // aus der Ferne gemittelt
+                    glass = 1.0 - frame;
+                    frameC = vec3(0.9, 0.9, 0.87);
+                    fUvG = fUv; fKeepE = 1.0;
+                    // Schlagschatten: Strahl vom Glaspunkt zur Sonne trifft die Wandebene außerhalb der Öffnung → Schatten
+                    if (sT.z > 0.02) fNicheSh = nIn(q2 + sT.xy / sT.z * dN, wsz, fam) ? 0.0 : 1.0;
+                  } else {
+                    // Laibung: erste Seite, die der Sichtstrahl in der Tiefe trifft
+                    float tL = sl.x > 0.0 ? q.x / sl.x : 1e3, tR = sl.x < 0.0 ? (wsz.x - q.x) / -sl.x : 1e3;
+                    float tB = sl.y > 0.0 ? q.y / sl.y : 1e3, tT = sl.y < 0.0 ? (nTop(q.x, wsz, fam) - q.y) / -sl.y : 1e3;
+                    float t = min(min(tL, tR), min(tB, tT));
+                    vec2 nF = t == tL ? vec2(1.0, 0.0) : t == tR ? vec2(-1.0, 0.0) : t == tB ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
+                    // Licht der Laibungsfläche im Verhältnis zur Wand (die Szene beleuchtet mit der Wandnormale)
+                    float sun = max(dot(nF, sT.xy), 0.0) * step(0.0, sT.z) * (1.0 - uNight);
+                    float shade = clamp((0.42 + 0.58 * sun) / (0.42 + 0.58 * max(sT.z, 0.0) * (1.0 - uNight)), 0.35, 1.35);
+                    // Schatten der gegenüberliegenden Kante auf die Laibung
+                    vec2 pL = q - sl * t;
+                    float shL = sT.z > 0.02 && sun > 0.0 && !nIn(pL + sT.xy / sT.z * t + nF * 0.01, wsz, fam) ? 1.0 : 0.0;
+                    shade *= 1.0 - 0.45 * shL;
+                    float ao = mix(1.0, 0.68, clamp(t / dN, 0.0, 1.0));
+                    vec3 revC = winK > 0.5 && winK < 1.5 ? vec3(0.8, 0.73, 0.6) * sampledDiffuseColor.rgb : wallBase * 0.96;
+                    if (nF.y > 0.5) revC = vec3(0.72, 0.68, 0.6) * sampledDiffuseColor.rgb;   // Sohlbank innen
+                    diffuseColor.rgb = revC * shade * ao * (nF.y < -0.5 ? 0.82 : 1.0);
+                    glass = 0.0; frame = 0.0; relief = 1.0;
+                  }
+                } else if (q.y < 0.0 && q.y > -0.075 && q.x > -0.07 && q.x < wsz.x + 0.07) {
+                  // Fensterbank mit Kante
+                  diffuseColor.rgb = vec3(0.74, 0.71, 0.66) * sampledDiffuseColor.rgb * (0.9 + 0.1 * step(-0.02, q.y));
+                  glass = 0.0; frame = 0.0; reveal = 0.0; relief = 1.0; fFlat = 1.0;
+                } else if (q.y <= -0.075 && q.y > -0.075 - 0.14 * max(sT.y, 0.0) && q.x > -0.07 && q.x < wsz.x + 0.07 && sT.z > 0.0) {
+                  relief *= 0.8;   // Schatten der Fensterbank auf der Wand
                 }
               }
               // Schaufenster im Erdgeschoss der Altstadt
@@ -2333,6 +2406,7 @@ class World {
                 float inG = step(gx0, lx) * step(lx, gx1) * step(gy0, h) * step(h, gy1);
                 float inF = step(gx0 - ex, lx) * step(lx, gx1 + ex) * step(gy0 - 0.08, h) * step(h, gy1 + 0.08);
                 glass = inG; frame = inF - inG; relief = 1.0 - 0.35 * inG * smoothstep(gy1 - 0.3, gy1, h); reveal = 0.0;
+                fKeepE = 0.0; fNicheSh = 0.0;   // P2-Fensternische gilt nicht im Schaufenster
                 fFlat = 1.0;
                 frameC = vec3(0.12, 0.12, 0.13);
                 diffuseColor.rgb *= 1.0 - 0.18 * step(2.65, h);
@@ -2397,6 +2471,7 @@ class World {
             glassC = mix(glassC, vec3(0.55, 0.5, 0.42), fCurtain * 0.55);
             if (shop) glassC = mix(vec3(0.03, 0.03, 0.035), mix(vec3(0.2, 0.17, 0.13), vec3(0.14, 0.15, 0.17), wr), smoothstep(0.6, 2.5, h) * 0.8);
             diffuseColor.rgb = mix(diffuseColor.rgb, glassC, glass);
+            diffuseColor.rgb *= 1.0 - 0.5 * fNicheSh * (1.0 - uNight) * step(0.5, glass + frame);   // P2: Nischenschatten nur auf Glas und Rahmen
             fGlass = glass; fGlassVar = fh(cell * 1.7 + bh * 3.0);
             fRough = mix(mix(0.88, 0.5, frame), 0.07 + 0.08 * fGlassVar, glass) * (1.0 - 0.42 * uWet * (1.0 - glass));
             // Putz: großflächige Flecken und senkrechte Schmutzfahnen
@@ -2443,7 +2518,7 @@ class World {
           #endif`)
         .replace('#include <emissivemap_fragment>', `
           #ifdef USE_EMISSIVEMAP
-            totalEmissiveRadiance *= texture2D(emissiveMap, fUvG).rgb * (1.0 - fFlat) * step(0.5, fGlass) * (1.0 - fRural);
+            totalEmissiveRadiance *= texture2D(emissiveMap, fUvG).rgb * max(1.0 - fFlat, fKeepE) * step(0.5, fGlass) * (1.0 - fRural);
           #endif`)
         .split('#include <roughnessmap_fragment>').join(`#include <roughnessmap_fragment>
           #ifdef STANDARD

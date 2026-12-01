@@ -20,6 +20,11 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
   // Int32-Puffer: in WebGPU ganzzahlige Vektoren, deshalb ausdrücklich in Gleitkomma umwandeln (sonst rechnet × 0,1 ganzzahlig)
   const aA = vec4(attribute('aProfA')), aB = vec4(attribute('aProfB')), aC = vec2(attribute('aProfC'));
   const pA0 = vec4(aA.xyz.mul(0.1), aA.w), pB0 = aB.mul(0.1), pC0 = vec2(aC.x.mul(0.1), aC.y);
+  // PROJECT COBURG REALITY (P1/P2, js/facade-layout.js): aBldg = (1000 + Zeile, Achsen der Wand); im WebGPU-Modus hat jede
+  // Wandgeometrie das Attribut (sonst 0). Übertragen sind Achsen, Zufall aus der ID und Ladenzone; Geschossraster und
+  // Fensternische gibt es bisher nur im WebGL-Shader (der TSL-Zwilling hat auch den Altstadt-Zweig noch nicht).
+  const FLt = window.FacadeLayout && window.FacadeLayout.rows.length > 1 ? window.FacadeLayout.texture(THREE) : null;
+  const aBl = FLt ? vec2(attribute('aBldg')) : vec2(0, 0);
   const topAtOf = (pA, pB) => u => select(u.lessThan(pA.y),
     mix(pB.x, pB.y, clamp(u.sub(pA.x).div(max(pA.y.sub(pA.x), 1e-3)), 0, 1)),
     mix(pB.y, pB.z, clamp(u.sub(pA.y).div(max(pA.z.sub(pA.y), 1e-3)), 0, 1)));
@@ -44,7 +49,18 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
     const qc = floor(vcol.mul(255).add(0.5));
     const bh = fh(qc.xy.add(qc.z.mul(0.37))).toVar(), bh2 = fh(qc.yz.mul(1.31).add(7.7)).toVar();
     const f2 = fract(bh2.mul(13.7));
-    const kk = vec2(select(bh2.lessThan(0.3), float(1.1), select(bh2.lessThan(0.72), float(1), float(0.89))), select(f2.lessThan(0.35), float(1.07), select(f2.lessThan(0.75), float(1), float(0.9)))).toVar();
+    const dbH = aBl.x.greaterThan(999.5).toVar();
+    const db0 = vec4(0).toVar();
+    if (FLt) {
+      const ty = aBl.x.sub(999.5).div(FLt.image.height);
+      If(dbH, () => {
+        db0.assign(texture(FLt, vec2(0.25, ty)));
+        const db1 = texture(FLt, vec2(0.75, ty));
+        bh.assign(db1.x); bh2.assign(db1.y);
+      });
+    }
+    const f2b = fract(bh2.mul(13.7));
+    const kk = vec2(select(bh2.lessThan(0.3), float(1.1), select(bh2.lessThan(0.72), float(1), float(0.89))), select(f2b.lessThan(0.35), float(1.07), select(f2b.lessThan(0.75), float(1), float(0.9)))).toVar();
     const hasProf = pA.z.sub(pA.x).greaterThan(0.25).toVar();
     const styleRaw = select(hasProf, pA.w, float(0));
     const winK = floor(styleRaw.div(2048).add(0.001)).toVar(), sr = styleRaw.sub(winK.mul(2048));
@@ -59,7 +75,7 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
     const h = wy.sub(base).toVar();
     const eave = select(hasProf, min(pB.x, pB.z), float(1e4)).toVar();
     const bwB = float(3.2).div(kk.x), fHB = float(3.1).div(kk.y);
-    const bw = select(hasProf, W.div(max(1, floor(W.div(bwB).add(0.5)))), bwB).toVar();
+    const bw = select(hasProf, select(dbH.and(aBl.y.greaterThan(0.5)), W.div(max(aBl.y, 1)), W.div(max(1, floor(W.div(bwB).add(0.5))))), bwB).toVar();
     const Hs = eave.sub(base);
     const fH = select(hasProf.and(Hs.greaterThan(2)), clamp(Hs.div(max(1, floor(Hs.div(fHB).add(0.5)))), 2.6, 4.2), fHB).toVar();
     const gp = vec2(uLoc.div(bw), h.div(fH)).toVar();
@@ -360,7 +376,7 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
         });
       });
       // Schaufenster im Erdgeschoss der Altstadt
-      const isShop = (wpos.x.greaterThan(box.minX).and(wpos.x.lessThan(box.maxX)).and(wpos.z.greaterThan(box.minZ)).and(wpos.z.lessThan(box.maxZ)) .and(bh.lessThan(0.82)).and(h.greaterThan(-0.3)).and(h.lessThan(3.1)).and(W.greaterThan(2.2))).toVar();
+      const isShop = (wpos.x.greaterThan(box.minX).and(wpos.x.lessThan(box.maxX)).and(wpos.z.greaterThan(box.minZ)).and(wpos.z.lessThan(box.maxZ)) .and(select(dbH.and(db0.z.greaterThan(0.5)), db0.z.lessThan(1.5), bh.lessThan(0.82))).and(h.greaterThan(-0.3)).and(h.lessThan(3.1)).and(W.greaterThan(2.2))).toVar();
       If(isShop, () => {
         shop.assign(1);
         const door = (step(0.72, fh(cell.add(bh.mul(13))))).toVar(), lx = (fract(gp.x)).toVar();

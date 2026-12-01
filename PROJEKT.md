@@ -1674,10 +1674,27 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   ebenso; Unterschiede nur an DB-Häusern. 24 Häuser mit Eintrag, 50 Wände mit Attribut.
   Offen: TSL-Zwilling (WebGPU, `?gfx=webgpu`) liest `aBldg` noch nicht – DB-Häuser sehen dort aus wie bisher
   (three.js warnt sonst bei jeder Geometrie ohne das Attribut); folgt mit P2.
-- [ ] Bench: Bildausschnitte weichen vom Ist-Lauf ab (gleiche Punkte, andere Kameraentfernung) und Punkt s12 steht
-  hinter einem Sonnenschirm – vor der ersten QA klären und ggf. Ist-Lauf wiederholen.
-- [ ] P2 Fensternische (Shader) + TSL-Zwilling; P3 Material Engine (CC0-Downloads einzeln zur Freigabe); P4 Umsetzung
-  im Pilot; P5 Premium Nr. 1, 5, 19, 31; P6 QA. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der neuen
+- [x] **Bench repariert** (01.12.2026): Ursache der abweichenden Bildausschnitte war das Sichtfeld – die freie
+  Bench-Kamera übernahm das FOV des vorigen Zustands (Hauptmenü 50°, zu Fuß/Auto Einstellung + Tempo). `bench.aim`
+  setzt jetzt fest 50° (je Punkt `fov` möglich), `results.json` vermerkt `fov`, `qa.js` lehnt Läufe mit anderem
+  FOV als die Basis ab. Punkt s12 auf die Westseite verlegt (stand hinter einem Sonnenschirm).
+  Neuer Ist-Lauf mit dem Code vor P1: `bench/shots/cr-steinweg-ist2/` (144 Bilder; GPU-Median 5,13 ms, max 15,7;
+  1.162 Aufrufe; 5,48 Mio. Dreiecke) = neue Budget-Basis.
+- [x] **P2 Fensternische** (01.12.2026, nur DB-Häuser, WebGL): analytische Kastennische statt Parallax-Schritt im
+  Rechteck des Atlasfensters – Glas in Nischentiefe (Klasse: Nachkrieg 9 cm … Geschäftshaus 22 cm), Laibung je Seite
+  nach Sonnenrichtung (`uHorSun`) schattiert mit Eckverschattung, Schlagschatten von Sturz und Laibung auf Glas und
+  Laibung, Sohlbank innen und Fensterbank außen mit Schattenkante. Fensterfamilien aus `merkmale.fenster`: Sprossen,
+  Kreuzstock, modern, Segment- und Rundbogen. Nachtlicht der Fenster bleibt erhalten. DB-Häuser: Glasbreite ≈ halbe
+  Achse (max. 1,15 m), keine zufälligen blinden Achsen, keine Klappläden (auf keinem Foto), Putzfaschen.
+  TSL-Zwilling: liest `aBldg` (Achsen, Zufall aus der ID, Ladenzone); Nische und Geschossraster bisher nur WebGL
+  (der Zwilling hat auch den Altstadt-Zweig von v3.33.0 noch nicht). Im WebGPU-Modus bekommt jede Wand das Attribut
+  (Nullen), damit three.js nicht warnt. Beobachtet (nicht von P2): WebGPU meldet nach `bench.fix` „Destroyed texture
+  ShadowDepthTexture“.
+  Shader-Tausch-Test wiederholt: Häuser ohne Eintrag 0–3 Pixel mit 1/255. Messlauf `cr-steinweg-p2` (144 Bilder):
+  GPU-Median 4,94 ms, 1.140 Aufrufe, 5,46 Mio. Dreiecke – im Budget gegenüber `cr-steinweg-ist2`.
+  Bekannt, nicht von P2: Erdgeschossfenster einiger Häuser (z. B. Nr. 31) stecken halb im Gehweg – in P4 beheben.
+- [ ] P3 Material Engine (CC0-Downloads einzeln zur Freigabe; Fassadenfarben aus `merkmale.farbe`, kalibriert);
+  P4 Umsetzung im Pilot; P5 Premium Nr. 1, 5, 19, 31; P6 QA. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der neuen
   `data/reality.js`) bleiben unverändert.
 
 ### 7.7 Nach v3.34.0 (Straßen und Tutorial)
