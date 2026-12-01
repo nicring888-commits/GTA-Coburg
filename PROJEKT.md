@@ -1624,7 +1624,7 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
 
 ### 7.7 Nach v3.34.0 (Straßen und Tutorial)
 
-- [ ] v3.34.0 auf `main` übernehmen (nur nach Rückfrage; `main` veröffentlicht auf Vercel).
+- [x] v3.34.0 auf `main` übernommen und gepusht (01.12.2026).
 - [ ] Tutorial auf dem Handy/Touch einmal echt durchspielen (Texte für Stick und Knöpfe).
 - [ ] Optional: Tutorial-Schritte für Waffen (erste Waffe), Wohnung/Garage und Schnellreise auf dem Stadtplan.
 - [ ] Flächen der Innenstadt (Parkplätze, Plätze, `plazaArea`) auf dieselbe Weise gegen durchstoßendes Gelände prüfen.
