@@ -1,0 +1,197 @@
+{
+ "abschnitt": "steinweg-sued",
+ "stand": "2026-12-01",
+ "quelle": "Mapillary (Meta Platforms Ireland Ltd.)",
+ "lizenz": "CC BY-SA 4.0 (Nutzerinhalte laut Mapillary-Nutzungsbedingungen, Stand 15.02.2024; Ausnahmen je Datensatz möglich)",
+ "bedingungen": "https://www.mapillary.com/terms",
+ "nutzung": "nur Recherche und Referenz; keine Bildinhalte oder daraus abgeleitete Texturen im Spiel",
+ "hinweis": "Nur Bild-IDs und Metadaten zur Zuordnung; keine Bilddateien, keine Bild-URLs. Zum Ansehen den Link öffnen.",
+ "bilderImGebiet": 30,
+ "bilderZugeordnet": 17,
+ "bilder": [
+  {
+   "id": "1098721110606050",
+   "url": "https://www.mapillary.com/app/?pKey=1098721110606050",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_23.7_-188.6",
+    "L2_11.2_-229.0"
+   ]
+  },
+  {
+   "id": "141400821235348",
+   "url": "https://www.mapillary.com/app/?pKey=141400821235348",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_50.5_-192.1",
+    "L2_11.2_-229.0"
+   ]
+  },
+  {
+   "id": "2335488113262612",
+   "url": "https://www.mapillary.com/app/?pKey=2335488113262612",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_64.6_-217.3"
+   ]
+  },
+  {
+   "id": "293438979039478",
+   "url": "https://www.mapillary.com/app/?pKey=293438979039478",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_64.6_-217.3"
+   ]
+  },
+  {
+   "id": "373037744035275",
+   "url": "https://www.mapillary.com/app/?pKey=373037744035275",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_64.6_-217.3"
+   ]
+  },
+  {
+   "id": "3862532120529591",
+   "url": "https://www.mapillary.com/app/?pKey=3862532120529591",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_23.7_-188.6",
+    "L2_11.2_-229.0"
+   ]
+  },
+  {
+   "id": "393460868310467",
+   "url": "https://www.mapillary.com/app/?pKey=393460868310467",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_64.6_-217.3"
+   ]
+  },
+  {
+   "id": "4452707198091748",
+   "url": "https://www.mapillary.com/app/?pKey=4452707198091748",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_11.2_-229.0"
+   ]
+  },
+  {
+   "id": "465947487961102",
+   "url": "https://www.mapillary.com/app/?pKey=465947487961102",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_64.6_-217.3"
+   ]
+  },
+  {
+   "id": "472659230455385",
+   "url": "https://www.mapillary.com/app/?pKey=472659230455385",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_11.2_-229.0"
+   ]
+  },
+  {
+   "id": "478905910088336",
+   "url": "https://www.mapillary.com/app/?pKey=478905910088336",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_64.6_-217.3"
+   ]
+  },
+  {
+   "id": "490911248923580",
+   "url": "https://www.mapillary.com/app/?pKey=490911248923580",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_64.6_-217.3"
+   ]
+  },
+  {
+   "id": "806047693652767",
+   "url": "https://www.mapillary.com/app/?pKey=806047693652767",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_64.6_-217.3"
+   ]
+  },
+  {
+   "id": "810617012914560",
+   "url": "https://www.mapillary.com/app/?pKey=810617012914560",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_23.7_-188.6",
+    "L2_11.2_-229.0"
+   ]
+  },
+  {
+   "id": "915543679093187",
+   "url": "https://www.mapillary.com/app/?pKey=915543679093187",
+   "aufgenommen": "2021-10-11",
+   "ersteller": "stadtraumGmbH",
+   "pano": true,
+   "gebaeude": [
+    "L2_80.6_-351.9",
+    "L2_81.5_-341.5",
+    "L2_80.3_-333.8",
+    "L2_75.1_-317.8",
+    "L2_67.5_-282.6",
+    "L2_67.5_-312.2",
+    "L2_68.1_-304.8",
+    "L2_79.4_-325.8",
+    "L2_40.2_-334.4",
+    "L2_87.0_-375.3",
+    "L2_81.5_-364.6"
+   ]
+  },
+  {
+   "id": "921184498669076",
+   "url": "https://www.mapillary.com/app/?pKey=921184498669076",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_11.2_-229.0"
+   ]
+  },
+  {
+   "id": "923628185038568",
+   "url": "https://www.mapillary.com/app/?pKey=923628185038568",
+   "aufgenommen": "2017-03-24",
+   "ersteller": "achurchner",
+   "pano": false,
+   "gebaeude": [
+    "L2_11.2_-229.0"
+   ]
+  }
+ ]
+}

@@ -1622,6 +1622,24 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
 
 ## 7. Nächste Schritte
 
+### 7.8 PROJECT COBURG REALITY – realistische normale Gebäude (seit 01.12.2026)
+
+- [x] Phase 1 Bestandsanalyse und Umsetzungsplan: `recherche/coburg-reality-phase1.md` (Ist-Zustand, Schwachstellen,
+  Konzept mit Building Database, Facade Layout in JS, Fensternische, Material Engine, Dach, LOD, QA mit
+  Statusmaschine). Ist-Aufnahmen: `bench/shots/cr-ist/`. Noch kein Code geändert.
+- [x] Freigabe 01.12.2026: Pilot **Steinweg Süd (Nr. 1–34)**, Branch **`reality/phase1`** (kein Push/Deployment ohne
+  Freigabe), Materialtexturen: die qualitativ bessere Lösung (CC0-PBR-Sets; jeden Download vorher vorlegen).
+- [x] **Mapillary als Recherchequelle** (`recherche/reality/MAPILLARY.md`): Token nur aus `MAPILLARY_ACCESS_TOKEN`
+  (Windows-Benutzervariable), nur im Header; Werkzeuge `tools/reality/` (`mapillary.js` Client mit Cache/Drossel,
+  `mly.js` Abruf + Zuordnung Bild → Fassade, `section.js` Gebäude eines Abschnitts, `lod2.js`, `geo.js`).
+  Grundstock der Building Database: `recherche/reality/gebaeude/steinweg-sued.json` (39 LoD2-Häuser, stabile ID
+  `L2_<x>_<z>`, Adresse, Fassadenkanten, Status). Referenzen mit Lizenz: `recherche/reality/referenzen.md`.
+  Ergebnis Steinweg: nur 30 Aufnahmen (Mohrenstraße 2017 + ein 360°-Bild 2021), 15/39 Häuser abgedeckt.
+  Keine Mapillary-Pixel ins Spiel (Nutzungsbedingungen verbieten abgeleitete Werke).
+- [ ] Adressen im Abschnitt von Hand nachtragen (12 ohne, 4 unsicher; z. B. „Markt 1“ ist falsch zugeordnet).
+- [ ] Weitere Referenzen: Wikimedia Commons (Kategorie Steinweg, CC BY-SA) und eigene Fotos für Nr. 6–21.
+- [ ] Danach P0–P6 laut Plan; Wahrzeichen, Karte, Straßen und `data/*.js` bleiben unverändert.
+
 ### 7.7 Nach v3.34.0 (Straßen und Tutorial)
 
 - [x] v3.34.0 auf `main` übernommen und gepusht (01.12.2026).
