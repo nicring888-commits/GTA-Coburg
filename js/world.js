@@ -2738,6 +2738,10 @@ class World {
       const kit = plainType ? null : this.cityKit(b, FD ? FD[idx] : 0, foot, ox, oz, wallHex);
       if (kit && kit.hex) wallHex = kit.hex;
       const wallCol = U.color(wallHex, 0.1, rnd);
+      // Gebäudedatenbank (P3): Fassadenfarbe aus der Recherche statt Palette. Der Zufall oben wird trotzdem gezogen, damit
+      // alle anderen Häuser exakt ihre bisherigen Farben und Dächer behalten
+      const dbHex = FL ? FL.color(idx) : null;   // Wahrzeichen sind nie in der DB (build-db.js schließt sie aus)
+      if (dbHex) wallCol.set(dbHex);
       const kitCode = kit ? 2048 * kit.win + 256 * kit.mat + 128 * kit.fw : 0;
       const roofCol = U.color(TILE_ROOFS[Math.floor(rnd() * TILE_ROOFS.length)], 0.12, rnd);
       const lm = LANDMARK_LOD2[b.n] || this.landmarkArea(ox, oz);

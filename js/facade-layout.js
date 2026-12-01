@@ -55,6 +55,16 @@ const FacadeLayout = {
   },
   house(index) { return this.byIndex.get(index) || null; },
 
+  // Fassadenfarbe (P3) aus merkmale.farbe (Fotoeindruck) leicht entsättigt, damit sie in der Bildbearbeitung des Spiels
+  // nicht greller wirkt als die Palette der Altstadt; null = Palette wie bisher
+  color(index) {
+    const info = this.house(index), hex = info && info.m.farbe;
+    if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return null;
+    const c = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255);
+    const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return '#' + c.map(v => Math.round(Math.max(0, Math.min(1, l + (v - l) * 0.9)) * 255).toString(16).padStart(2, '0')).join('');
+  },
+
   // Straßenfassade der DB zu einer LoD2-Wand (Mitte cx, cz, Richtung tx, tz entlang der Wand): gleiche Richtung und die
   // Wandmitte liegt höchstens 1,5 m neben der Fassadenkante. Liefert den Index in info.f oder −1.
   matchWall(info, cx, cz, tx, tz) {

@@ -1693,8 +1693,14 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   Shader-Tausch-Test wiederholt: Häuser ohne Eintrag 0–3 Pixel mit 1/255. Messlauf `cr-steinweg-p2` (144 Bilder):
   GPU-Median 4,94 ms, 1.140 Aufrufe, 5,46 Mio. Dreiecke – im Budget gegenüber `cr-steinweg-ist2`.
   Bekannt, nicht von P2: Erdgeschossfenster einiger Häuser (z. B. Nr. 31) stecken halb im Gehweg – in P4 beheben.
-- [ ] P3 Material Engine (CC0-Downloads einzeln zur Freigabe; Fassadenfarben aus `merkmale.farbe`, kalibriert);
-  P4 Umsetzung im Pilot; P5 Premium Nr. 1, 5, 19, 31; P6 QA. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der neuen
+- [x] **P3 Teil 1 – Fassadenfarben** (01.12.2026, ohne Download): DB-Häuser bekommen `merkmale.farbe`
+  (Fotoeindruck, um 10 % entsättigt, `FacadeLayout.color`) statt der Zufallspalette. Der Zufall der Palette wird
+  weiter gezogen, damit alle anderen Häuser ihre Farben und Dächer behalten (im Drohnenbild geprüft).
+- [ ] **P3 Teil 2 – Materialtexturen (CC0)**: Kandidatenliste vorgelegt (ambientCG, Poly Haven), Download erst nach
+  Freigabe je Datei. Biberschwanz: kein passendes CC0-Set gefunden → Form im Shader (wie Schieferschuppen), nur
+  Oberfläche aus Textur.
+- [ ] P4 Umsetzung im Pilot (u. a. Erdgeschossfenster im Gehweg, Dachdeckung je Haus, Gauben/Zwerchhäuser aus der DB);
+  P5 Premium Nr. 1, 5, 19, 31; P6 QA. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der neuen
   `data/reality.js`) bleiben unverändert.
 
 ### 7.7 Nach v3.34.0 (Straßen und Tutorial)
