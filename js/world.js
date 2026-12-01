@@ -409,7 +409,7 @@ class World {
     progress('Luftbilder laden …', 0.1);
     await this.loadOrtho(f => progress('Luftbilder laden …', 0.1 + f * 0.1));
     if (!this.ortho) await step('Bodentextur malen …', 0.15, () => this.paintGround());
-    await step('Gelände formen …', 0.3, () => this.buildTerrainMesh());
+    await step('Gelände formen …', 0.3, () => { this.sinkTerrainUnderRoads(); this.buildTerrainMesh(); });
     await step('Straßen bauen …', 0.4, () => this.buildRoads());
     await step('Flüsse füllen …', 0.5, () => this.buildWater());
     await step('Gebäude errichten …', 0.55, () => this.buildBuildings());
@@ -1227,30 +1227,94 @@ class World {
     return out;
   }
 
+  // Kanten eines Straßenbands entlang der Mittellinie pts (Gehrung an den Knicken): L/R als [x, y, z]
+  ribbonEdges(pts, half, hAt, y) {
+    const n = pts.length / 2, L = [], R = [];
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
+      // Gehrung: Mittel der beiden Segmentrichtungen
+      let d1x = pts[i * 2] - pts[a * 2], d1z = pts[i * 2 + 1] - pts[a * 2 + 1];
+      let d2x = pts[b * 2] - pts[i * 2], d2z = pts[b * 2 + 1] - pts[i * 2 + 1];
+      let l1 = Math.hypot(d1x, d1z), l2 = Math.hypot(d2x, d2z);
+      if (l1 < 1e-6) { d1x = d2x; d1z = d2z; l1 = l2; }
+      if (l2 < 1e-6) { d2x = d1x; d2z = d1z; l2 = l1; }
+      d1x /= l1; d1z /= l1; d2x /= l2; d2z /= l2;
+      let tx = d1x + d2x, tz = d1z + d2z;
+      const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      const miter = Math.min(1 / Math.max(0.35, tx * d2x + tz * d2z), 2.5);
+      const nx = -tz * half * miter, nz = tx * half * miter;
+      const x = pts[i * 2], z = pts[i * 2 + 1];
+      L.push([x + nx, hAt(x + nx, z + nz) + y, z + nz]);
+      R.push([x - nx, hAt(x - nx, z - nz) + y, z - nz]);
+    }
+    return { L, R };
+  }
+
+  // Gelände unter den Fahrbahnen absenken (seit v3.33.1). Die Bänder tasten das Gelände nur alle 4 m an ihren Kanten ab;
+  // das DGM1-Gelände hat dazwischen Kuppen, die sonst durch die Fahrbahn stoßen. Gesenkt wird nur das gezeichnete
+  // Gelände (hgrid), die Fahrbahn liegt weiter auf hgrid0. Gleiche Bänder wie buildRoads/roadRibbon.
+  sinkTerrainUnderRoads() {
+    const g = this.hgrid;
+    if (!g || !this.hgrid0) return;
+    const cols = this.tcols, rows = this.trows, sx = this.tstepX, sz = this.tstepZ, x0 = this.tminX, z0 = this.tminZ;
+    const sink = new Float32Array(g.length);
+    // Gelände an (x, z) als Dreieck des Gitters (wie heightAt0): drei Ecken und Gewichte
+    const probe = (x, z, yMax) => {
+      let fc = (x - x0) / sx, fr = (z - z0) / sz;
+      if (fc < 0 || fr < 0 || fc > cols - 1.0001 || fr > rows - 1.0001) return;
+      const c = Math.floor(fc), r = Math.floor(fr), tx = fc - c, tz = fr - r, i = r * cols + c;
+      let a, b, d, wa, wb, wd;
+      if (tx + tz <= 1) { a = i; b = i + 1; d = i + cols; wa = 1 - tx - tz; wb = tx; wd = tz; }
+      else { a = i + cols + 1; b = i + cols; d = i + 1; wa = tx + tz - 1; wb = 1 - tx; wd = 1 - tz; }
+      const e = g[a] * wa + g[b] * wb + g[d] * wd - yMax;
+      if (e <= 0) return;
+      // jede Ecke um e senken senkt den Punkt um e (Gewichte ergeben 1); Maximum über alle Punkte
+      if (e > sink[a]) sink[a] = e;
+      if (e > sink[b]) sink[b] = e;
+      if (e > sink[d]) sink[d] = e;
+    };
+    const tri = (p, q, s, margin) => {
+      const len = Math.max(Math.hypot(q[0] - p[0], q[2] - p[2]), Math.hypot(s[0] - p[0], s[2] - p[2]), Math.hypot(s[0] - q[0], s[2] - q[2]));
+      const k = Math.max(1, Math.ceil(len / 1.2));
+      for (let u = 0; u <= k; u++) for (let v = 0; u + v <= k; v++) {
+        const wu = u / k, wv = v / k, wp = 1 - wu - wv;
+        probe(p[0] * wp + q[0] * wu + s[0] * wv, p[2] * wp + q[2] * wu + s[2] * wv, p[1] * wp + q[1] * wu + s[1] * wv - margin);
+      }
+      // Gitterpunkte im Dreieck (dort hat das Gelände seine Knicke)
+      const minX = Math.min(p[0], q[0], s[0]), maxX = Math.max(p[0], q[0], s[0]), minZ = Math.min(p[2], q[2], s[2]), maxZ = Math.max(p[2], q[2], s[2]);
+      const den = (q[2] - s[2]) * (p[0] - s[0]) + (s[0] - q[0]) * (p[2] - s[2]);
+      if (Math.abs(den) < 1e-9) return;
+      for (let c = Math.ceil((minX - x0) / sx); c * sx + x0 <= maxX; c++) for (let r = Math.ceil((minZ - z0) / sz); r * sz + z0 <= maxZ; r++) {
+        const x = x0 + c * sx, z = z0 + r * sz;
+        const l1 = ((q[2] - s[2]) * (x - s[0]) + (s[0] - q[0]) * (z - s[2])) / den, l2 = ((s[2] - p[2]) * (x - s[0]) + (p[0] - s[0]) * (z - s[2])) / den, l3 = 1 - l1 - l2;
+        if (l1 < 0 || l2 < 0 || l3 < 0) continue;
+        probe(x, z, p[1] * l1 + q[1] * l2 + s[1] * l3 - margin);
+      }
+    };
+    const hAt = (x, z) => this.roadHeightAt(x, z);
+    for (const r of this.data.roads) {
+      if (r.k === 'plazaArea' || !r.p || this.lowBridges.has(r)) continue;
+      const style = ROAD_STYLE[r.k];
+      if (!style) continue;
+      if (this.ortho && PHOTO_HIDE.has(r.k) && r.k !== 'plaza') continue;
+      const pts = this.resample(r.p, 4), margin = style.y * 0.8;
+      for (const piece of this.region ? this.clipToCore(pts) : [pts]) {
+        const { L, R } = this.ribbonEdges(piece, r.w / 2, hAt, style.y);
+        for (let i = 0; i + 1 < L.length; i++) { tri(L[i], R[i], R[i + 1], margin); tri(L[i], R[i + 1], L[i + 1], margin); }
+      }
+    }
+    let n = 0, max = 0;
+    for (let i = 0; i < g.length; i++) if (sink[i] > 0) { g[i] -= sink[i]; n++; if (sink[i] > max) max = sink[i]; }
+    this.terrainSink = { n, max };
+  }
+
   roadRibbon(r, pts, style, col, hidden, chunks, marks, white) {
       const n = pts.length / 2;
       const half = r.w / 2;
       // Höhe der Fahrbahn: auf Brücken über Wasser die Brückenplatte, sonst das Gelände ohne ausgehobenes Bett
       const B = this.lowBridges.get(r);
       const hAt = B ? (x, z) => this.lowDeckH(B, x, z) : (x, z) => this.roadHeightAt(x, z);
-      const L = [], R = [];
-      for (let i = 0; i < n; i++) {
-        const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
-        // Gehrung: Mittel der beiden Segmentrichtungen
-        let d1x = pts[i * 2] - pts[a * 2], d1z = pts[i * 2 + 1] - pts[a * 2 + 1];
-        let d2x = pts[b * 2] - pts[i * 2], d2z = pts[b * 2 + 1] - pts[i * 2 + 1];
-        let l1 = Math.hypot(d1x, d1z), l2 = Math.hypot(d2x, d2z);
-        if (l1 < 1e-6) { d1x = d2x; d1z = d2z; l1 = l2; }
-        if (l2 < 1e-6) { d2x = d1x; d2z = d1z; l2 = l1; }
-        d1x /= l1; d1z /= l1; d2x /= l2; d2z /= l2;
-        let tx = d1x + d2x, tz = d1z + d2z;
-        const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
-        const miter = Math.min(1 / Math.max(0.35, tx * d2x + tz * d2z), 2.5);
-        const nx = -tz * half * miter, nz = tx * half * miter;
-        const x = pts[i * 2], z = pts[i * 2 + 1];
-        L.push([x + nx, hAt(x + nx, z + nz) + style.y, z + nz]);
-        R.push([x - nx, hAt(x - nx, z - nz) + style.y, z - nz]);
-      }
+      const { L, R } = this.ribbonEdges(pts, half, hAt, style.y);
       if (B) {
         const water = (x, z) => this.water.carveAt(x, z) > 0 ? this.heightAt0(x, z) - WATER.surface : -Infinity;
         lowBridgeParts(this.bridgeParts, pts, L, R, (x, z) => this.heightAt(x, z), water, B.foot);

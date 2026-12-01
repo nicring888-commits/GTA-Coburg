@@ -3,7 +3,7 @@
 > Lebendes Projektdokument. Wird bei jeder Arbeitssitzung aktualisiert:
 > Stand, Änderungen und **nächste Schritte** stehen immer hier.
 
-**Version:** 3.33.0 „Unregelmäßige Altstadtfassaden“ (29.11.2026, Branch `gelaende/dgm1-altstadtfassaden`; zuletzt auf `main`: 3.31.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 29.11.2026
+**Version:** 3.34.0 „Tutorial“ (01.12.2026, Branch `fix/strassen-gelaende-tutorial`; zuletzt auf `main`: 3.33.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 01.12.2026
 
 ---
 
@@ -201,6 +201,7 @@ und müssen dort bleiben.
 | `js/story-core.js` | Story-Kern (seit v3.22.0): `Story` (StoryManager + MissionManager: Start/Fortsetzen/Ruhen, verfügbare Missionen, Marker betreten, Erfolg, Fehlschlag mit Checkpoint, Kapitelabschluss, Tagebuch `J`), `StorySave` (`save.story`), `Relationships`, `CharacterManager` (Story-Figuren aus `Player` mit Zubehör: Brille, Bart, Krawatte, Kettchen, Locken, Bob; Laufen, Blick, Gesten), `CutsceneManager` (Einstellungen und Fahrten, Kamera wird aus Wänden gezogen, Schuss/Gegenschuss), `WorldEventManager` (Marker, Ziele, Route über `RoadNav`, Voss-Plakat am Markt, Schild „Kfz Weber“, Kisten), `MissionRun` (Bausteine für Missionsskripte), `STORY_LIST` (35 Missionen), `STORY_CHAPTERS` |
 | `js/story-k1.js` | Kapitel 1 „Zurück in Coburg“, Missionen 1–5 (seit v3.22.0); Handlung aller Kapitel in `STORY.md` |
 | `js/story-k2.js` | Kapitel 2 „Neue Möglichkeiten“, Missionen 6–10 (seit v3.23.0) |
+| `js/tutorial.js` | Tutorial bei neuem Spiel (seit v3.34.0): Tafel oben links (`#tut` im `#hud`). Fuß-Schritte der Reihe nach (umschauen, laufen, rennen, springen, Ziel, Stadtplan, Tagebuch, Pause); Gelegenheits-Schritte (einsteigen am Auto, fahren, Handbremse, Kamera, aussteigen, Polizei bei der ersten Fahndung). Jeder Schritt gilt erst, wenn man ihn macht; ruht während Szenen, Gesprächen und Menüs. Stand in `save.tut` (`done`, `off`), „Weiterspielen“ setzt fort. Tasten aus der eigenen Belegung (`Settings.label(Settings.keyFor(code))`), eigene Texte auf Touch. `Entf` oder ✕ überspringt; Schalter `general.tutorial` |
 | `js/story-k7.js` | Kapitel 7 „Das Ende einer Geschichte“, Missionen 31–35 (seit v3.29.0): Stadtratssitzung, Entführung, Livestream, finale Wahl (`storyEnding`), Epiloge A/B/C, Abspann (`#st-credits`) |
 | `js/story-k6.js` | Kapitel 6 „Alles auf eine Karte“, Missionen 26–30 (seit v3.28.0): Grab und Rückblende, Fahndung als Folge, Jagdhütte im Landkreis (`navPt` statt `S.road`), Verbündete in beliebiger Reihenfolge, Kopieren unter Beobachtung |
 | `js/story-k5.js` | Kapitel 5 „Die Wahrheit“, Missionen 21–25 (seit v3.26.0): Baustelle Itzaue, heimlich fotografieren, Begleitschutz zu Fuß mit Spur, Max stellen |
@@ -332,6 +333,21 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
 
 ## 6. Stand
 
+- ✅ v3.34.0 (01.12.2026, Branch `fix/strassen-gelaende-tutorial`): **Straßen ohne durchstoßenden Boden, Tutorial.**
+  - **Boden in der Straße behoben** (seit dem DGM1-Gelände in v3.32.0): Die Fahrbahnbänder tasten das Gelände nur alle
+    4 m an ihren Kanten ab, das DGM1-Gelände hat dazwischen Kuppen. Gemessen stießen 1 % der Fahrbahnfläche der
+    Innenstadt bis 0,83 m durch. Neu: `World.sinkTerrainUnderRoads()` (vor `buildTerrainMesh`) tastet jedes Band
+    (dieselben Kanten wie `roadRibbon`, jetzt gemeinsam in `ribbonEdges`) im 1,2-m-Raster und an allen Gitterpunkten
+    ab und senkt die Gitterpunkte darunter so weit, dass das Gelände mindestens 80 % der Fahrbahnhöhe (`style.y`) unter
+    der Fahrbahn liegt. Gesenkt wird nur das gezeichnete Gelände `hgrid`; die Fahrbahn bleibt auf `hgrid0`.
+    13.205 Gitterpunkte gesenkt (meist unter 10 cm, 57 über 60 cm, höchstens 1,06 m an der Adamistraße). Danach:
+    19 von 3,4 Mio. Messpunkten über der Fahrbahn, alle unter 5 cm. Das Umland (`js/region.js`) war nicht betroffen.
+  - **Tutorial** (`js/tutorial.js`): beginnt bei „Neues Spiel“ nach der Eröffnungsszene von Mission 1. Acht Schritte zu
+    Fuß (umschauen, laufen, rennen, springen, Ziel und Route, Stadtplan, Tagebuch, Pause/F1), dann bei Gelegenheit
+    Einsteigen, Fahren, Handbremse, Kamera, Aussteigen und Polizei. Fortschrittsbalken, grüner Haken, zum Schluss
+    „Tutorial abgeschlossen“. Überspringen mit `Entf` oder ✕; Einstellungen → Allgemein → „Tutorial bei neuem Spiel“.
+    Geprüft im Spiel: alle 14 Schritte, Fortsetzen nach Neuladen, Überspringen, keine Überlappung mit Ortsanzeige,
+    Tastenhinweis und Minikarte (1280 × 760).
 - ✅ v3.33.0 (29.11.2026, Branch `gelaende/dgm1-altstadtfassaden`): **Unregelmäßige Altstadtfassaden.** Die
   Häuser der Altstadt (`ALTSTADT_BOX`) sehen nicht mehr wie aus einem Raster aus.
   - **Fassadenshader** (`facadeShader`, Zweig „Stadt“, nur in der Altstadt und nur mit Wandprofil):
@@ -1605,6 +1621,13 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   - Der Verkehr fährt weiter auf Schienen: er weicht nicht aus und bleibt bei Unfällen nur kurz stehen.
 
 ## 7. Nächste Schritte
+
+### 7.7 Nach v3.34.0 (Straßen und Tutorial)
+
+- [ ] v3.34.0 auf `main` übernehmen (nur nach Rückfrage; `main` veröffentlicht auf Vercel).
+- [ ] Tutorial auf dem Handy/Touch einmal echt durchspielen (Texte für Stick und Knöpfe).
+- [ ] Optional: Tutorial-Schritte für Waffen (erste Waffe), Wohnung/Garage und Schnellreise auf dem Stadtplan.
+- [ ] Flächen der Innenstadt (Parkplätze, Plätze, `plazaArea`) auf dieselbe Weise gegen durchstoßendes Gelände prüfen.
 
 ### 7.6 Nächste Schritte Story-Modus (nach v3.22.0)
 
