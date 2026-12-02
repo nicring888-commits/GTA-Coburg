@@ -462,6 +462,79 @@
    "bestanden": false,
    "fehler": "Kriterium unter 3: dach",
    "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): Dachform aus LoD2 falsch (Giebel statt Walm mit zurückgesetztem Zwerchhaus)"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_40.2_-334.4",
+   "adresse": "Steinweg 27",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4e",
+   "bestanden": true,
+   "notiz": "Runde 4 (Bilder cr-p4e-haeuser): dunkle Holzverdachungen und -gewände 1. OG, Fensterformat, Fliesen-Ladenzone, Zwerchhaus + Schiefergauben"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_75.1_-317.8",
+   "adresse": "Steinweg 24",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4e",
+   "bestanden": true,
+   "notiz": "Runde 4 (Bilder cr-p4e-haeuser): schiefergraues Zwerchhaus mit Flachdach, kräftiges EG-Gesims, Steinplatten-Pfeilerhalle"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_33.5_-321.1",
+   "adresse": "Steinweg 23",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4e",
+   "bestanden": true,
+   "notiz": "Runde 4 (Bilder cr-p4e-haeuser): Zwerchhaus mit Segmentgiebel in der Flucht, 2 Segmentgauben, graubraune Faschen, Ocker gedämpft, Kreuzstockformat"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_67.5_-282.6",
+   "adresse": "Steinweg 18",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.71,
+   "shots": "cr-steinweg-p4e",
+   "bestanden": false,
+   "fehler": "Mittel 3.71 < 4",
+   "notiz": "Runde 4 (Bilder cr-p4e-haeuser): 2 Schiefergauben und Rhythmus 3+3 stimmen; Greige wirkt in der Sonne zu gelb, Putz zu glatt"
   }
  ]
 }

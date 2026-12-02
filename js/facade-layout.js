@@ -86,7 +86,7 @@ const FacadeLayout = {
   ornament(m) {
     const ges = Array.isArray(m.gesimse) ? m.gesimse : [];
     const gurt = Math.min(3, ges.filter(x => x === 'gurt').length);
-    const ges3 = gurt + (ges.includes('trauf') || ges.includes('konsol') || ges.includes('zahnschnitt') ? 4 : 0) + (ges.includes('konsol') ? 8 : 0) + (ges.includes('zahnschnitt') ? 16 : 0);
+    const ges3 = gurt + (ges.includes('trauf') || ges.includes('konsol') || ges.includes('zahnschnitt') ? 4 : 0) + (ges.includes('konsol') ? 8 : 0) + (ges.includes('zahnschnitt') ? 16 : 0) + (ges.includes('eg-stark') ? 32 : 0);
     let ver = 0;
     if (typeof m.verdachung === 'string') for (const k of m.verdachung.matchAll(/(\d)\./g)) ver |= 1 << (+k[1] - 1);
     const lis = (m.lisenen === 'gequadert' ? 2 : m.lisenen ? 1 : 0) + (m.bruestung ? 4 : 0) + (m.obersteReihe === 'segmentbogen' ? 8 : 0);
@@ -122,7 +122,7 @@ const FacadeLayout = {
     return {
       count: left, sattel: t[0], w: t[1], house: q, seg: g.typ === 'segment', col, cheek,
       rows: g.reihen && !done ? [[0.28, 1.0, 3], [0.62, 0.75, 2]] : null,
-      zw: zwLeft ? { fenster: z.fenster || 2, dreieck: z.giebel !== 'schiefer-flach', seg: /segment/.test(z.giebel || '') } : null,
+      zw: zwLeft ? { fenster: z.fenster || 2, dreieck: z.giebel !== 'schiefer-flach', seg: /segment/.test(z.giebel || ''), col: gc(z.farbe) } : null,
     };
   },
 
@@ -146,7 +146,7 @@ const FacadeLayout = {
   // P4 Teil 3 (QA Runde 1): kräftige Töne kippten in der Sonne trotzdem (Nr. 34 Altrosa → korallenrot, Nr. 23 Ocker →
   // gelb). Die Entsättigung hängt jetzt von der Sättigung s = (max − min) / max ab: Faktor WALL_SAT[0] − WALL_SAT[1] · s
   // (Pastell s ≈ 0,1 → 0,82, Nr. 19 s 0,3 → 0,75, Nr. 34 s 0,42 → 0,70, Nr. 23 s 0,66 → 0,62).
-  WALL_SAT: [0.85, 0.35],
+  WALL_SAT: [0.85, 0.4],   // QA Runde 3: Nr. 23 Ocker in der Sonne noch zu gelb → kräftige Töne etwas stärker gedämpft
   color(index) {
     const info = this.house(index), hex = info && info.m.farbe;
     if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return null;

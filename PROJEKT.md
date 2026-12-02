@@ -1821,7 +1821,15 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   Pilots). Nicht bestanden: Nr. 27 Ø 3,86 (Holzverdachungen 1. OG), 23 Ø 3,71 (braune Faschen, Ocker), 24 Ø 3,71
   (Zwerchhaus mit Flachdach, Gesims über dem EG), 18 Ø 3,43 (Schiefergauben werden nicht gebaut, Farbe), 33 (Dachform
   aus LoD2). Noch nicht bewertet: Nr. 4, 15-17, 20, 30. Stand: `recherche/reality/fortschritt.md`.
-- [ ] **Nächste Lücken (Runde 3)**: Dach je Haus – Gaubenzahl, -form und -farbe aus der Recherche (dunkle/weiße statt
+- [x] **Runde 4** (02.12.2026): Nr. 27 Holzverdachungen 1. OG (`verdachung` „1. OG gerade, Holz dunkel“ in der dunklen
+  Gliederungsfarbe), Nr. 24 kräftiges EG-Gesims (`gesimse` + `eg-stark`: Band 0,42 m mit tiefem Schatten) und
+  schiefergraues Zwerchhaus (`zwerchhaus.farbe`), Nr. 23 graubraune Faschen, kräftige Töne etwas stärker entsättigt
+  (`WALL_SAT` [0,85, 0,4]). Gauben: zweiter Versuch tiefer und enger, wenn die Fläche zum First schmal zuläuft
+  (Walm/Zelt) – Nr. 18 jetzt 2 Schiefergauben, Nr. 1 jetzt 6 (vorher 4). Fehler behoben: Zahnschnitt-Bit wurde mit
+  jedem höheren Bit fälschlich gesetzt. Messlauf `cr-steinweg-p4e`: 85 s, GPU 4,52 ms, 1.056 Aufrufe – im Budget.
+  **QA Runde 4: Nr. 27, 24, 23 bestanden** → zusammen 6 Häuser „qa-bestanden“ (34, 32, 29, 27, 24, 23). Nr. 18 Ø 3,71
+  (Greige in der Sonne zu gelb), Nr. 33 scheitert an der LoD2-Dachform.
+- [ ] **Weiter**: Nr. 4, 15-17, 20, 30 bewerten und nachbessern; Nr. 18 Farbe; Nr. 33 Dach – Gaubenzahl, -form und -farbe aus der Recherche (dunkle/weiße statt
   fassadenfarbene Gauben bei Nr. 34, 2 Fenster je Dachhaus bei Nr. 32, Schiefergauben Nr. 18), Dachform Nr. 33
   (Walm statt Giebel, LoD2 prüfen), Nr. 29 Gauben 3+2, Nr. 23 Zwerchhaus in der Flucht; Einzelheiten: Holzverdachungen
   Nr. 27, Säulen/Oberlicht Nr. 32, Gesims über dem EG Nr. 24.

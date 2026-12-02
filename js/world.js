@@ -2596,11 +2596,13 @@ class World {
               // untersten Geschossen, Traufgesims (mit Konsolen bzw. Zahnschnitt), Ecklisenen glatt oder gequadert
               if (dbH && hasProf && !shop && glass < 0.5 && frame < 0.5 && reveal < 0.5) {
                 float gurtN = mod(db3.x, 4.0);
-                bool trauf = mod(floor(db3.x / 4.0), 2.0) > 0.5, kons = mod(floor(db3.x / 8.0), 2.0) > 0.5, zahn = db3.x > 15.5;
+                bool trauf = mod(floor(db3.x / 4.0), 2.0) > 0.5, kons = mod(floor(db3.x / 8.0), 2.0) > 0.5, zahn = mod(floor(db3.x / 16.0), 2.0) > 0.5;
+                bool egStark = db3.x > 31.5;   // kräftiges Gesims über dem Erdgeschoss (Nr. 24)
                 float lisK = float(lisI & 3), de = eave - vWPos.y, ci = cell.y, shY = 0.05 + 0.1 * max(sunN.y, 0.0);
+                float gH = egStark && ci < 1.5 ? 0.42 : 0.24;
                 if (altU && gurtN > 0.5) {
-                  if (ci > 0.5 && ci < gurtN + 0.5 && fl < 0.24) { diffuseColor.rgb = glC * (fl > 0.19 ? 1.1 : fl < 0.04 ? 0.84 : 1.0); relief = 1.0; fFlat = 1.0; }
-                  else if (ci < gurtN - 0.5 && fl > fHl - shY) relief *= 0.7;   // Schatten unter dem Band
+                  if (ci > 0.5 && ci < gurtN + 0.5 && fl < gH) { diffuseColor.rgb = glC * (fl > gH - 0.05 ? 1.12 : fl < 0.05 ? 0.8 : fl < gH * 0.5 ? 0.94 : 1.0); relief = 1.0; fFlat = 1.0; }
+                  else if (ci < gurtN - 0.5 && fl > fHl - shY * (egStark && ci < 0.5 ? 2.0 : 1.0)) relief *= egStark && ci < 0.5 ? 0.6 : 0.7;   // Schatten unter dem Band
                 }
                 if (trauf && de > -0.02 && h > egTop) {
                   if (de < 0.3) { diffuseColor.rgb = glC * (de < 0.07 ? 1.12 : de > 0.25 ? 0.82 : 1.0); relief = 1.0; fFlat = 1.0; }
@@ -3166,8 +3168,8 @@ class World {
       const hZ = Math.min(2.7, 0.62 * rise), yF = yEave, tF = tAt(yF) + 0.05, yFT = yF + hZ, yR = yFT + (plan.zw.dreieck ? zwW * 0.42 : 0.35);
       const s0 = sMid - zwW / 2, s1 = sMid + zwW / 2, dB = (yR - yF) / tn, dE = hZ / tn;
       if (plan ? inside(s0, tF - 0.3) && inside(s1, tF - 0.3) : inside(s0, tF - dB) && inside(s1, tF - dB)) {
-        HouseKit.quad(pb, P(s0, tF, yF - 0.2), P(s1, tF, yF - 0.2), P(s1, tF, yFT), P(s0, tF, yFT), wallCol, nOut);
-        if (!plan.zw.seg) pb.tri(P(s0, tF, yFT), P(s1, tF, yFT), P(sMid, tF, yR), wallCol, null, null, null, ...nOut);
+        HouseKit.quad(pb, P(s0, tF, yF - 0.2), P(s1, tF, yF - 0.2), P(s1, tF, yFT), P(s0, tF, yFT), (plan.zw.col || wallCol), nOut);
+        if (!plan.zw.seg) pb.tri(P(s0, tF, yFT), P(s1, tF, yFT), P(sMid, tF, yR), (plan.zw.col || wallCol), null, null, null, ...nOut);
         const nw = plan.zw.fenster, ww = Math.min(0.9, (zwW - 0.6) / nw - 0.35);
         for (let k = 0; k < nw; k++) {
           const c = s0 + (k + 0.5) * zwW / nw, wy0 = yF + 0.45, wy1 = Math.min(yFT - 0.2, wy0 + 1.35);
@@ -3175,33 +3177,44 @@ class World {
           HouseKit.quad(pb, P(c - ww / 2 + 0.07, tF + 0.03, wy0 + 0.07), P(c + ww / 2 - 0.07, tF + 0.03, wy0 + 0.07), P(c + ww / 2 - 0.07, tF + 0.03, wy1 - 0.07), P(c - ww / 2 + 0.07, tF + 0.03, wy1 - 0.07), glass, nOut);
         }
         const o = 0.2;
-        if (plan.zw.seg) barrel(s0, s1, tF, yFT, zwW * 0.22, o);   // geschweifter Segmentgiebel (Nr. 23)
+        if (plan.zw.seg) barrel(s0, s1, tF, yFT, zwW * 0.22, o, plan.zw.col || wallCol);   // geschweifter Segmentgiebel (Nr. 23)
         else {
           HouseKit.rquad(this, rt, P(s0 - o, tF + o, yFT - o * 0.8), P(sMid, tF + o, yR), P(sMid, tF - dB, yR), P(s0 - o, tF - dE, yFT - o * 0.8), roofCol, [-ax + hx * 0.3, 1, -az + hz * 0.3]);
           HouseKit.rquad(this, rt, P(s1 + o, tF + o, yFT - o * 0.8), P(sMid, tF + o, yR), P(sMid, tF - dB, yR), P(s1 + o, tF - dE, yFT - o * 0.8), roofCol, [ax + hx * 0.3, 1, az + hz * 0.3]);
         }
-        pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dE, yFT), wallCol, null, null, null, ...cheekL);
-        pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), wallCol, null, null, null, ...cheekR);
+        pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dE, yFT), (plan.zw.col || wallCol), null, null, null, ...cheekL);
+        pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), (plan.zw.col || wallCol), null, null, null, ...cheekR);
         built++;
         if (plan.house) plan.house._zw = true;
       } else zwW = 0;
     }
     const rows = plan ? (plan.rows || [[0.3, 1.0, plan.count]]) : rise > 7 && r() < 0.45 ? [[0.28, 1.0], [0.62, 0.75]] : [[0.3, 1.0]];
     for (const [fr, sc, want] of rows) {
-      const yF = yEave + fr * rise, hD = Math.min(1.45, 0.42 * rise) * sc, w = (plan ? plan.w : sattel ? 1.3 : 1.6) * sc;
-      if (hD < 0.9) continue;
-      const tF = tAt(yF), yFT = yF + hD;
+      let yF = yEave + fr * rise;
+      const hD = Math.min(1.45, 0.42 * rise) * sc, w = (plan ? plan.w : sattel ? 1.3 : 1.6) * sc;
+      if (hD < 0.9) { if (plan && plan.house) plan.house._why = "hD " + hD.toFixed(2); continue; }
+      let tF = tAt(yF), yFT = yF + hD;
       const cnt = plan ? Math.min(want || 0, Math.floor((len - zwW - 1) / (w + 0.9))) : U.clamp(Math.floor((len - 2) / 3.4 * (sc < 1 ? 0.6 : 1)), 1, 4);
-      if (cnt < 1) continue;
-      const sp = plan ? Math.min(3.4, (len - zwW - 1) / cnt) : Math.min(3.4, (len - 2) / cnt);
+      if (cnt < 1) { if (plan && plan.house) plan.house._why = "cnt"; continue; }
+      let sp = plan ? Math.min(3.4, (len - zwW - 1) / cnt) : Math.min(3.4, (len - 2) / cnt);
       // Tiefe bis zum Hauptdach: Schleppdach 0,27 geneigt, Satteldachgaube bis zum First der Gaube
-      const k = 0.27, yR = yFT + w / 2 * 0.9;
-      const dB = sattel ? (yR - yF) / tn : hD / Math.max(tn - k, 0.15);
+      const k = 0.27;
+      const dB = sattel ? (hD + w / 2 * 0.9) / tn : hD / Math.max(tn - k, 0.15);
+      const mS = plan ? 0.2 : 0.5, mF = plan ? 0.1 : 0.3, mB = plan ? -0.05 : 0.3;
+      const bq = plan ? w * 0.25 : w / 2 + mS;   // recherchierte Gauben: hinten nur nahe der Mitte prüfen (Walmflächen laufen zum First schmal zu)
+      const centerAt = (c, spA) => { const off = (c - (cnt - 1) / 2) * spA; return sMid + off + (zwW && plan ? Math.sign(off || (c < cnt / 2 ? -1 : 1)) * zwW / 2 : 0); };
+      const fits = (c, spA, tFA) => { const sc0 = centerAt(c, spA); return inside(sc0 - w / 2 - mS, tFA + mF) && inside(sc0 + w / 2 + mS, tFA + mF) && inside(sc0 - bq, tFA - dB - mB) && inside(sc0 + bq, tFA - dB - mB); };
+      // recherchierte Gauben (P4 Runde 3): passen sie auf 30 % Höhe nicht alle (zum First schmal zulaufende Walm-/Zeltdach-
+      // fläche, Nr. 18), zweiter Versuch tiefer und enger zusammen
+      if (plan && ![...Array(cnt).keys()].every(c => fits(c, sp, tF))) {
+        const fr2 = Math.min(fr, 0.12), sp2 = Math.min(sp, w + 0.7), tF2 = tAt(yEave + fr2 * rise);
+        if ([...Array(cnt).keys()].every(c => fits(c, sp2, tF2))) { yF = yEave + fr2 * rise; tF = tF2; yFT = yF + hD; sp = sp2; }
+      }
+      const yR = yFT + w / 2 * 0.9;
       for (let c = 0; c < cnt; c++) {
         // mit Zwerchhaus: Gauben links und rechts davon (Mitte frei)
-        const off = (c - (cnt - 1) / 2) * sp, sc0 = sMid + off + (zwW && plan ? Math.sign(off || (c < cnt / 2 ? -1 : 1)) * zwW / 2 : 0), s0 = sc0 - w / 2, s1 = sc0 + w / 2;
-        const mS = plan ? 0.2 : 0.5, mF = plan ? 0.1 : 0.3, mB = plan ? -0.05 : 0.3;
-        if (!inside(s0 - mS, tF + mF) || !inside(s1 + mS, tF + mF) || !inside(s0 - mS, tF - dB - mB) || !inside(s1 + mS, tF - dB - mB)) continue;
+        const sc0 = centerAt(c, sp), s0 = sc0 - w / 2, s1 = sc0 + w / 2;
+        if (!inside(s0 - mS, tF + mF) || !inside(s1 + mS, tF + mF) || !inside(sc0 - bq, tF - dB - mB) || !inside(sc0 + bq, tF - dB - mB)) { if (plan && plan.house) plan.house._why = 'Platz: ' + [inside(s0 - mS, tF + mF), inside(s1 + mS, tF + mF), inside(sc0 - bq, tF - dB - mB), inside(sc0 + bq, tF - dB - mB)].map(Number).join(''); continue; }
         // P4 Runde 3: Gaubenfront und Wangen in recherchierter Farbe (plan.col, plan.cheek), sonst Wandfarbe
         const fC = plan && plan.col || wallCol, cC = plan && plan.cheek || wallCol;
         // Front mit Fenster (Rahmen und Glas leicht davor)

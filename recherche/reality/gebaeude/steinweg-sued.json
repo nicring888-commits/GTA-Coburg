@@ -9350,14 +9350,14 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "umgesetzt",
+   "status": "qa-bestanden",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 3,
     "eg": "laden",
     "achsen": 5,
     "farbe": "#b8913f",
-    "gliederung": "#b39c92",
+    "gliederung": "#9c8479",
     "material": "putz",
     "egMaterial": "klinker",
     "fenster": "kreuzstock",
@@ -9443,6 +9443,11 @@
      "datum": "2026-12-02",
      "von": "geplant",
      "nach": "umgesetzt"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "umgesetzt",
+     "nach": "qa-bestanden"
     }
    ],
    "umsetzung": {
@@ -9798,7 +9803,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "umgesetzt",
+   "status": "qa-bestanden",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 3,
@@ -9812,7 +9817,8 @@
     "faschen": "grau",
     "gesimse": [
      "gurt",
-     "trauf"
+     "trauf",
+     "eg-stark"
     ],
     "dach": {
      "form": "sattel",
@@ -9821,7 +9827,8 @@
     },
     "zwerchhaus": {
      "fenster": 2,
-     "giebel": "schiefer-flach"
+     "giebel": "schiefer-flach",
+     "farbe": "#3e4145"
     },
     "besonderheiten": [
      "EG als offene Pfeilerhalle mit zurückgesetzter Ladenfront"
@@ -9909,6 +9916,11 @@
      "datum": "2026-12-02",
      "von": "geplant",
      "nach": "umgesetzt"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "umgesetzt",
+     "nach": "qa-bestanden"
     }
    ],
    "umsetzung": {
@@ -10640,7 +10652,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "umgesetzt",
+   "status": "qa-bestanden",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 3,
@@ -10677,7 +10689,8 @@
     "fensterAchse": 0.6,
     "fensterHB": 1.4,
     "egArt": "fliesen",
-    "egFarbe": "#a2734f"
+    "egFarbe": "#a2734f",
+    "verdachung": "1. OG gerade, Holz dunkel"
    },
    "quellen": [],
    "referenzen": {
@@ -10757,6 +10770,11 @@
      "datum": "2026-12-02",
      "von": "geplant",
      "nach": "umgesetzt"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "umgesetzt",
+     "nach": "qa-bestanden"
     }
    ],
    "umsetzung": {
