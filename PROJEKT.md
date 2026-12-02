@@ -1805,6 +1805,19 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   - Messlauf `cr-steinweg-p4c` im Budget: GPU 5,6 ms (Grenze 6,13), 1.157 Aufrufe, 5,55 Mio. Dreiecke.
 - [x] **P6 QA, Runde 2** (Bilder `cr-p4c2-haeuser`, Nahansichten `eg32/eg24/eg34`): Nr. 34, 32, 27 Ø 3,86 · 24 und 29
   Ø 3,71 · 18 Ø 3,43 · 23 und 33 Ø 3,29 – noch keines bestanden. Nr. 29 und 33 scheitern am Dach (Kriterium 2).
+- [x] **Dach je Haus, Teil 1** (02.12.2026): Ursache der fehlenden/falsch sitzenden Aufbauten war die Platzprüfung in
+  `lodDormers`: Nr. 23 und 29 haben Mansarddächer, deren steile Unterfläche nur 1,5–2 m tief ist – Gauben und
+  Zwerchhaus fielen dort durch und landeten auf der oberen Fläche. Recherchierte Aufbauten prüfen jetzt mit kleinem Rand
+  (Gauben) bzw. nur die Frontlinie (Zwerchhaus). Neu: Gaubenfarbe Front/Wangen (`gauben.farbe`, `gauben.wangen`;
+  Nr. 34 weiß mit Schieferwangen, 29 hell, 23 hell mit dunklen Wangen, 18 Schiefer), mehrere Fenster je Dachhaus
+  (`plan.win` aus `zwerchhaus.fenster`, Nr. 32 je 2), Nr. 34 drei statt vier Gauben (Foto). Ergebnis
+  (`game.world.realityDormers`): Nr. 29 jetzt 3 + 2 Segmentgauben wie auf dem Foto, Nr. 23 Zwerchhaus in der
+  Fassadenflucht + 2 Gauben, Nr. 5-7 8 und Nr. 19 3 Aufbauten (vorher 7 bzw. 2). Prüfhilfe `game.world.dormerDebug`
+  (Fläche, Neigung, Höhe je DB-Dachfläche). Bilder: `bench/shots/cr-p4d-dach/` (von oben), `cr-p4d-haeuser/`.
+  Offen: Nr. 18 bekommt weiter keine Gauben (Fläche prüfen), Nr. 33 Dachform aus LoD2 (Zwerchhaus fassadenbündig).
+  Messlauf `cr-steinweg-p4d` ungültig: Vorschau war ausgeblendet (245 s statt ≈ 85 s, GPU 10,6 ms) → wiederholen,
+  dann QA Runde 3 eintragen (eigene Sichtung: Nr. 34, 32, 29 erreichen jetzt Ø 4,0; 27 3,86; 23, 24 3,71; 18 3,43;
+  33 scheitert am Dach).
 - [ ] **Nächste Lücken (Runde 3)**: Dach je Haus – Gaubenzahl, -form und -farbe aus der Recherche (dunkle/weiße statt
   fassadenfarbene Gauben bei Nr. 34, 2 Fenster je Dachhaus bei Nr. 32, Schiefergauben Nr. 18), Dachform Nr. 33
   (Walm statt Giebel, LoD2 prüfen), Nr. 29 Gauben 3+2, Nr. 23 Zwerchhaus in der Flucht; Einzelheiten: Holzverdachungen

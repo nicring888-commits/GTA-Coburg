@@ -113,11 +113,14 @@ const FacadeLayout = {
     // mehrere Dachhäuser nebeneinander (z. B. Nr. 32) = breite Satteldachgauben statt eines Zwerchhauses
     // je Haus nur so viele Aufbauten wie recherchiert, auch wenn mehrere Dachflächen (Mansarde) zur Front zeigen
     const done = q._dormers || 0;
-    if (z && z.anzahl > 1) return z.anzahl - done > 0 ? { count: z.anzahl - done, sattel: true, w: Math.min(2.6, (z.fenster || 2) * 1.0 + 0.5), rows: null, zw: null, house: q } : null;
+    // Gaubenfarben (P4 Runde 3): merkmale.gauben.farbe = Front, .wangen = Seiten; sonst Wandfarbe
+    const gc = h => h && /^#[0-9a-f]{6}$/i.test(h) && typeof THREE !== 'undefined' ? new THREE.Color(this.tone(h, 0.85)) : null;
+    const col = gc(g.farbe), cheek = gc(g.wangen) || col;
+    if (z && z.anzahl > 1) return z.anzahl - done > 0 ? { count: z.anzahl - done, sattel: true, w: Math.min(2.6, (z.fenster || 2) * 1.0 + 0.5), win: z.fenster || 1, rows: null, zw: null, house: q, col: gc(z.farbe), cheek: gc(z.wangen) } : null;
     const left = Math.max(0, (g.anzahl || 0) - done), zwLeft = z && !q._zw;
     if (!left && !zwLeft) return null;
     return {
-      count: left, sattel: t[0], w: t[1], house: q, seg: g.typ === 'segment',
+      count: left, sattel: t[0], w: t[1], house: q, seg: g.typ === 'segment', col, cheek,
       rows: g.reihen && !done ? [[0.28, 1.0, 3], [0.62, 0.75, 2]] : null,
       zw: zwLeft ? { fenster: z.fenster || 2, dreieck: z.giebel !== 'schiefer-flach', seg: /segment/.test(z.giebel || '') } : null,
     };

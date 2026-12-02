@@ -3134,6 +3134,7 @@ class World {
       yEave = Math.min(yEave, Yv[k]);
     }
     const rise = yTop - yEave, len = sMax - sMin;
+    if (plan && plan.house) (this.dormerDebug || (this.dormerDebug = [])).push({ adr: plan.house.adr, n: n.map(v => +v.toFixed(2)), rise: +rise.toFixed(2), len: +len.toFixed(2), yEave: +yEave.toFixed(2), yTop: +yTop.toFixed(2), count: plan.count, rows: !!plan.rows, zw: !!plan.zw });   // Prüfung: game.world.dormerDebug
     if (plan ? rise < 1.8 || len < 4 : rise < 3 || len < 6) return 0;
     const poly = []; for (let k = 0; k < ring.length; k++) poly.push(S[k], T[k]);
     const inside = (s, t) => U.pointInPoly(s, t, poly);
@@ -3145,12 +3146,12 @@ class World {
     let built = 0;
     // Segmentbogen (P4 Teil 2, Gauben und Zwerchhäuser mit Segmentgiebel): Front über yB als Bogen mit Stich sR, Dach als
     // Tonne in N Streifen waagrecht nach hinten bis ins Hauptdach (Tiefe aus der Höhe jedes Streifens), Überstand o
-    const barrel = (s0, s1, tF, yB, sR, o) => {
+    const barrel = (s0, s1, tF, yB, sR, o, col = wallCol) => {
       const N = 6, w = s1 - s0, Rr = (w * w / 4 + sR * sR) / (2 * sR);
       const yA = x => yB + sR - Rr + Math.sqrt(Math.max(0, Rr * Rr - (x - (s0 + s1) / 2) ** 2));
       for (let j = 0; j < N; j++) {
         const a = s0 + w * j / N, b = s0 + w * (j + 1) / N, ya = yA(a), yb = yA(b);
-        HouseKit.quad(pb, P(a, tF, yB), P(b, tF, yB), P(b, tF, yb), P(a, tF, ya), wallCol, nOut);
+        HouseKit.quad(pb, P(a, tF, yB), P(b, tF, yB), P(b, tF, yb), P(a, tF, ya), col, nOut);
         // Dachstreifen mit Überstand an den Enden; Normale aus der Bogenneigung
         const ae = j === 0 ? a - o : a, be = j === N - 1 ? b + o : b, yae = j === 0 ? ya - o * 0.6 : ya, ybe = j === N - 1 ? yb - o * 0.6 : yb;
         const sl = (yb - ya) / (b - a), nl = Math.hypot(sl, 1);
@@ -3164,7 +3165,7 @@ class World {
       zwW = Math.min(Math.max(plan.zw.fenster * 1.25 + 0.9, 2.2), len * 0.5);
       const hZ = Math.min(2.7, 0.62 * rise), yF = yEave, tF = tAt(yF) + 0.05, yFT = yF + hZ, yR = yFT + (plan.zw.dreieck ? zwW * 0.42 : 0.35);
       const s0 = sMid - zwW / 2, s1 = sMid + zwW / 2, dB = (yR - yF) / tn, dE = hZ / tn;
-      if (inside(s0, tF - dB) && inside(s1, tF - dB)) {
+      if (plan ? inside(s0, tF - 0.3) && inside(s1, tF - 0.3) : inside(s0, tF - dB) && inside(s1, tF - dB)) {
         HouseKit.quad(pb, P(s0, tF, yF - 0.2), P(s1, tF, yF - 0.2), P(s1, tF, yFT), P(s0, tF, yFT), wallCol, nOut);
         if (!plan.zw.seg) pb.tri(P(s0, tF, yFT), P(s1, tF, yFT), P(sMid, tF, yR), wallCol, null, null, null, ...nOut);
         const nw = plan.zw.fenster, ww = Math.min(0.9, (zwW - 0.6) / nw - 0.35);
@@ -3199,31 +3200,38 @@ class World {
       for (let c = 0; c < cnt; c++) {
         // mit Zwerchhaus: Gauben links und rechts davon (Mitte frei)
         const off = (c - (cnt - 1) / 2) * sp, sc0 = sMid + off + (zwW && plan ? Math.sign(off || (c < cnt / 2 ? -1 : 1)) * zwW / 2 : 0), s0 = sc0 - w / 2, s1 = sc0 + w / 2;
-        if (!inside(s0 - 0.5, tF + 0.3) || !inside(s1 + 0.5, tF + 0.3) || !inside(s0 - 0.5, tF - dB - 0.3) || !inside(s1 + 0.5, tF - dB - 0.3)) continue;
+        const mS = plan ? 0.2 : 0.5, mF = plan ? 0.1 : 0.3, mB = plan ? -0.05 : 0.3;
+        if (!inside(s0 - mS, tF + mF) || !inside(s1 + mS, tF + mF) || !inside(s0 - mS, tF - dB - mB) || !inside(s1 + mS, tF - dB - mB)) continue;
+        // P4 Runde 3: Gaubenfront und Wangen in recherchierter Farbe (plan.col, plan.cheek), sonst Wandfarbe
+        const fC = plan && plan.col || wallCol, cC = plan && plan.cheek || wallCol;
         // Front mit Fenster (Rahmen und Glas leicht davor)
-        HouseKit.quad(pb, P(s0, tF, yF - 0.1), P(s1, tF, yF - 0.1), P(s1, tF, yFT), P(s0, tF, yFT), wallCol, nOut);
-        const fi = 0.2, wy0 = yF + 0.2, wy1 = yFT - 0.2;
-        HouseKit.quad(pb, P(s0 + fi, tF + 0.02, wy0), P(s1 - fi, tF + 0.02, wy0), P(s1 - fi, tF + 0.02, wy1), P(s0 + fi, tF + 0.02, wy1), frameC, nOut);
-        HouseKit.quad(pb, P(s0 + fi + 0.07, tF + 0.03, wy0 + 0.07), P(s1 - fi - 0.07, tF + 0.03, wy0 + 0.07), P(s1 - fi - 0.07, tF + 0.03, wy1 - 0.07), P(s0 + fi + 0.07, tF + 0.03, wy1 - 0.07), glass, nOut);
+        HouseKit.quad(pb, P(s0, tF, yF - 0.1), P(s1, tF, yF - 0.1), P(s1, tF, yFT), P(s0, tF, yFT), fC, nOut);
+        // P4 Runde 3: mehrere Fenster je Dachhaus (plan.win, z. B. Nr. 32 je 2), sonst eines
+        const fi = 0.2, wy0 = yF + 0.2, wy1 = yFT - 0.2, nwD = plan && plan.win > 1 ? plan.win : 1, sgW = (s1 - s0 - 2 * fi) / nwD;
+        for (let kw = 0; kw < nwD; kw++) {
+          const a0 = s0 + fi + kw * sgW + (kw ? 0.07 : 0), a1 = s0 + fi + (kw + 1) * sgW - (kw < nwD - 1 ? 0.07 : 0);
+          HouseKit.quad(pb, P(a0, tF + 0.02, wy0), P(a1, tF + 0.02, wy0), P(a1, tF + 0.02, wy1), P(a0, tF + 0.02, wy1), frameC, nOut);
+          HouseKit.quad(pb, P(a0 + 0.07, tF + 0.03, wy0 + 0.07), P(a1 - 0.07, tF + 0.03, wy0 + 0.07), P(a1 - 0.07, tF + 0.03, wy1 - 0.07), P(a0 + 0.07, tF + 0.03, wy1 - 0.07), glass, nOut);
+        }
         const o = 0.18;
         if (!sattel) {
           const yB = yFT + k * dB;
           HouseKit.rquad(this, rt, P(s0 - o, tF + o, yFT - o * k), P(s1 + o, tF + o, yFT - o * k), P(s1 + o, tF - dB, yB), P(s0 - o, tF - dB, yB), roofCol, [hx, 1.4, hz]);
-          pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dB, yB), wallCol, null, null, null, ...cheekL);
-          pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dB, yB), wallCol, null, null, null, ...cheekR);
+          pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dB, yB), cC, null, null, null, ...cheekL);
+          pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dB, yB), cC, null, null, null, ...cheekR);
         } else if (plan && plan.seg) {
           // Segmentbogengaube: Front mit flachem Bogen, Tonnendach
           const dE = hD / tn;
-          barrel(s0, s1, tF, yFT, w * 0.17, o);
-          pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dE, yFT), wallCol, null, null, null, ...cheekL);
-          pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), wallCol, null, null, null, ...cheekR);
+          barrel(s0, s1, tF, yFT, w * 0.17, o, fC);
+          pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dE, yFT), cC, null, null, null, ...cheekL);
+          pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), cC, null, null, null, ...cheekR);
         } else {
           const dE = hD / tn;
           HouseKit.rquad(this, rt, P(s0 - o, tF + o, yFT - o * 0.9), P(sc0, tF + o, yR), P(sc0, tF - dB, yR), P(s0 - o, tF - dE, yFT - o * 0.9), roofCol, [-ax + hx * 0.3, 1, -az + hz * 0.3]);
           HouseKit.rquad(this, rt, P(s1 + o, tF + o, yFT - o * 0.9), P(sc0, tF + o, yR), P(sc0, tF - dB, yR), P(s1 + o, tF - dE, yFT - o * 0.9), roofCol, [ax + hx * 0.3, 1, az + hz * 0.3]);
-          pb.tri(P(s0, tF, yFT), P(s1, tF, yFT), P(sc0, tF, yR), wallCol, null, null, null, ...nOut);
-          pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dE, yFT), wallCol, null, null, null, ...cheekL);
-          pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), wallCol, null, null, null, ...cheekR);
+          pb.tri(P(s0, tF, yFT), P(s1, tF, yFT), P(sc0, tF, yR), fC, null, null, null, ...nOut);
+          pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dE, yFT), cC, null, null, null, ...cheekL);
+          pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), cC, null, null, null, ...cheekR);
         }
         built++;
         if (plan && plan.house) plan.house._dormers = (plan.house._dormers || 0) + 1;

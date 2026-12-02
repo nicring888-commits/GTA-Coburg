@@ -7548,7 +7548,9 @@
     },
     "gauben": {
      "anzahl": 2,
-     "typ": "schiefer"
+     "typ": "schiefer",
+     "farbe": "#3b3d41",
+     "wangen": "#3b3d41"
     },
     "besonderheiten": [
      "EG mit durchgehendem modernem Schaufensterband",
@@ -9370,7 +9372,9 @@
     },
     "gauben": {
      "anzahl": 2,
-     "typ": "segment"
+     "typ": "segment",
+     "farbe": "#dcd8cf",
+     "wangen": "#4a4846"
     },
     "zwerchhaus": {
      "fenster": 2,
@@ -11427,7 +11431,9 @@
     "gauben": {
      "anzahl": 5,
      "typ": "segment",
-     "reihen": "3 unten, 2 oben"
+     "reihen": "3 unten, 2 oben",
+     "farbe": "#d9d7d1",
+     "wangen": "#d9d7d1"
     },
     "besonderheiten": [
      "Ecklisenen",
@@ -13566,8 +13572,10 @@
      "farbe": "#2f3033"
     },
     "gauben": {
-     "anzahl": 4,
-     "typ": "segment"
+     "anzahl": 3,
+     "typ": "segment",
+     "farbe": "#e6e4de",
+     "wangen": "#3b3d41"
     },
     "besonderheiten": [
      "gequaderte graue Ecklisenen",
