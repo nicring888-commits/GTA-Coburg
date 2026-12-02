@@ -11781,7 +11781,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "umgesetzt",
+   "status": "qa-bestanden",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 4,
@@ -11794,7 +11794,8 @@
     "gesimse": [
      "gurt",
      "gurt",
-     "trauf"
+     "trauf",
+     "gurt-stark"
     ],
     "dach": {
      "form": "sattel",
@@ -11814,7 +11815,10 @@
     "traufeLod2": 12.6,
     "firstLod2": 17.7,
     "egArt": "putz",
-    "egFarbe": "#a99e8b"
+    "egFarbe": "#a99e8b",
+    "faschen": "keine",
+    "fensterAchse": 0.45,
+    "fensterHB": 1.65
    },
    "quellen": [],
    "referenzen": {
@@ -11891,6 +11895,11 @@
      "datum": "2026-12-02",
      "von": "geplant",
      "nach": "umgesetzt"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "umgesetzt",
+     "nach": "qa-bestanden"
     }
    ],
    "umsetzung": {

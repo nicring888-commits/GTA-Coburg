@@ -592,6 +592,24 @@
    "bestanden": false,
    "fehler": "Mittel 3.43 < 4",
    "notiz": "Runde 5 (Bilder cr-p4f-haeuser): Farbe, Walmdach, Gurt; fehlt: Schmalseite nur 2 Achsen (Spiel 4), zurückgesetztes EG mit Glas"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_81.5_-341.5",
+   "adresse": "Steinweg 30",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4g",
+   "bestanden": true,
+   "notiz": "Runde 6 (cr-p4g-haeuser): kräftige Stockwerksgesimse, Fenster ohne Faschen und schmaler, Schindel-Zwerchhaus; Rest: ein großes Schaufenster statt 5 Öffnungen"
   }
  ]
 }

@@ -1829,7 +1829,16 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   jedem höheren Bit fälschlich gesetzt. Messlauf `cr-steinweg-p4e`: 85 s, GPU 4,52 ms, 1.056 Aufrufe – im Budget.
   **QA Runde 4: Nr. 27, 24, 23 bestanden** → zusammen 6 Häuser „qa-bestanden“ (34, 32, 29, 27, 24, 23). Nr. 18 Ø 3,71
   (Greige in der Sonne zu gelb), Nr. 33 scheitert an der LoD2-Dachform.
-- [ ] **Weiter**: Nr. 4, 15-17, 20, 30 bewerten und nachbessern; Nr. 18 Farbe; Nr. 33 Dach – Gaubenzahl, -form und -farbe aus der Recherche (dunkle/weiße statt
+- [x] **Runde 5/6** (02.12.2026): Nr. 4, 15-17, 20, 30 gesichtet. Konsolen größer (bis 0,78 m unter der Traufe, alle 0,62 m,
+  unten verjüngt; Nr. 20), EG-Art Nr. 4 (dunkler Eckpfeiler), 20 und 30 (Putz), Schindel-Zwerchhaus Nr. 30, neue Merkmale
+  `faschen: keine` (Faschen in Wandfarbe) und `gesimse: gurt-stark` (alle Gurtgesimse 0,4 m mit tiefem Schatten).
+  Messläufe `cr-steinweg-p4f` (GPU 4,26 ms) und `cr-steinweg-p4g` (4,38 ms, 968 Aufrufe) im Budget.
+  **Nr. 30 bestanden** → 7 Häuser „qa-bestanden“ (34, 32, 30, 29, 27, 24, 23). Nicht bestanden: Nr. 20 Ø 3,86 (Walmdach
+  über Eck fehlt – LoD2), Nr. 4 Ø 3,43 (Schmalseite 2 Achsen, LoD2-Front mit 4), Nr. 18 Ø 3,71 (Farbe), Nr. 33 (LoD2-Dach).
+  Nr. 15-17 nicht bewertbar: LoD2 fasst das niedrige Nr. 15 (Mansarde) und das hohe Kaufhaus Nr. 17 zu einem Baukörper
+  zusammen – braucht eine Trennung der Geometrie.
+- [ ] **Weiter**: Nr. 18 Farbe, LoD2-Fälle (15-17 trennen, 33/20 Dachform, 4 Achsen der Schmalseite), P5 Premium Nr. 1, 5-7,
+  19, 31 (Status „geplant“), Häuser mit Status „recherchiert“ (nur Nachbarfoto) prüfen – Gaubenzahl, -form und -farbe aus der Recherche (dunkle/weiße statt
   fassadenfarbene Gauben bei Nr. 34, 2 Fenster je Dachhaus bei Nr. 32, Schiefergauben Nr. 18), Dachform Nr. 33
   (Walm statt Giebel, LoD2 prüfen), Nr. 29 Gauben 3+2, Nr. 23 Zwerchhaus in der Flucht; Einzelheiten: Holzverdachungen
   Nr. 27, Säulen/Oberlicht Nr. 32, Gesims über dem EG Nr. 24.

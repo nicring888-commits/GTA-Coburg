@@ -2407,6 +2407,7 @@ class World {
               float gew = 0.0;
               vec3 gewC = winK > 4.5 ? vec3(0.62, 0.2, 0.15) : winK > 1.5 && winK < 2.5 ? wallBase * 1.1 : vec3(0.8, 0.73, 0.6) * sampledDiffuseColor.rgb;
               if (dbH && db3.w > 0.5 && winK > 1.5 && winK < 2.5) gewC = glC;
+              if (dbH && (lisI & 16) != 0) gewC = wallBase;   // Fenster ohne Faschen (Nr. 30)
               bool grz = winK > 2.5 && winK < 3.5;
               float ox0 = 0.3125 * bw, ox1 = 0.6875 * bw, oy0 = 0.297 * fHl, oy1 = 0.836 * fHl;
               bool inOp = loc.x > ox0 && loc.x < ox1 && loc.y > oy0 && loc.y < oy1;
@@ -2597,12 +2598,12 @@ class World {
               if (dbH && hasProf && !shop && glass < 0.5 && frame < 0.5 && reveal < 0.5) {
                 float gurtN = mod(db3.x, 4.0);
                 bool trauf = mod(floor(db3.x / 4.0), 2.0) > 0.5, kons = mod(floor(db3.x / 8.0), 2.0) > 0.5, zahn = mod(floor(db3.x / 16.0), 2.0) > 0.5;
-                bool egStark = db3.x > 31.5;   // kräftiges Gesims über dem Erdgeschoss (Nr. 24)
+                bool egStark = mod(floor(db3.x / 32.0), 2.0) > 0.5, gStark = db3.x > 63.5;   // kräftiges Gesims über dem EG (Nr. 24) bzw. alle Gurtgesimse kräftig (Nr. 30)
                 float lisK = float(lisI & 3), de = eave - vWPos.y, ci = cell.y, shY = 0.05 + 0.1 * max(sunN.y, 0.0);
-                float gH = egStark && ci < 1.5 ? 0.42 : 0.24;
+                float gH = (egStark && ci < 1.5) || gStark ? 0.4 : 0.24;
                 if (altU && gurtN > 0.5) {
                   if (ci > 0.5 && ci < gurtN + 0.5 && fl < gH) { diffuseColor.rgb = glC * (fl > gH - 0.05 ? 1.12 : fl < 0.05 ? 0.8 : fl < gH * 0.5 ? 0.94 : 1.0); relief = 1.0; fFlat = 1.0; }
-                  else if (ci < gurtN - 0.5 && fl > fHl - shY * (egStark && ci < 0.5 ? 2.0 : 1.0)) relief *= egStark && ci < 0.5 ? 0.6 : 0.7;   // Schatten unter dem Band
+                  else if (ci < gurtN - 0.5 && fl > fHl - shY * ((egStark && ci < 0.5) || gStark ? 2.0 : 1.0)) relief *= (egStark && ci < 0.5) || gStark ? 0.6 : 0.7;   // Schatten unter dem Band
                 }
                 if (trauf && de > -0.02 && h > egTop) {
                   if (de < 0.3) { diffuseColor.rgb = glC * (de < 0.07 ? 1.12 : de > 0.25 ? 0.82 : 1.0); relief = 1.0; fFlat = 1.0; }
