@@ -1754,7 +1754,9 @@
     },
     "gauben": {
      "anzahl": 6,
-     "typ": "sattel"
+     "typ": "sattel",
+     "farbe": "#3c3f44",
+     "wangen": "#3c3f44"
     },
     "besonderheiten": [
      "Rundbogenarkade in Sandstein vor dem Café (Mohrenstraße-Seite)",
@@ -1763,7 +1765,11 @@
     ],
     "sicherheit": "foto",
     "traufeLod2": 12.1,
-    "firstLod2": 19.2
+    "firstLod2": 19.2,
+    "egArt": "arkade",
+    "egFarbe": "#b9a888",
+    "fensterAchse": 0.42,
+    "fensterHB": 1.85
    },
    "quellen": [],
    "referenzen": {
@@ -8053,7 +8059,9 @@
     },
     "gauben": {
      "anzahl": 4,
-     "typ": "sattel"
+     "typ": "sattel",
+     "farbe": "#e5e3dd",
+     "wangen": "#3e4044"
     },
     "zwerchhaus": {
      "fenster": 2,
@@ -8061,7 +8069,12 @@
     },
     "sicherheit": "foto",
     "traufeLod2": 13.7,
-    "firstLod2": 17
+    "firstLod2": 17,
+    "egArt": "segment",
+    "egFarbe": "#8b847a",
+    "verdachung": "1. OG gerade",
+    "fensterAchse": 0.5,
+    "fensterHB": 1.75
    },
    "quellen": [],
    "referenzen": {

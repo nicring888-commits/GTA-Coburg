@@ -2517,13 +2517,25 @@ class World {
                 float gx0 = door > 0.5 ? 0.33 : 0.08, gx1 = door > 0.5 ? 0.67 : 0.92, gy0 = door > 0.5 ? 0.02 : 0.5, gy1 = min(dbH ? clamp(egTop - 0.9, 2.55, 3.6) : 2.55, eave - base - 0.4);   // DB: Schaufenster bis unter das Ladenschild
                 float egArt = dbH ? db6.w : 0.0;
                 if (egArt > 1.5 && egArt < 2.5) { gx0 = 0.17; gx1 = 0.83; gy0 = 0.02; }   // Pfeilerhalle: Öffnungen bis zum Boden
+                // P5: Arkade (Rundbögen, Nr. 1) bzw. Segmentbögen (Nr. 19) – Öffnungen bis zum Boden mit gebogenem Sturz;
+                // arcT = Oberkante der Öffnung an dieser Stelle, Bogenlaibung (Archivolte) 0,14 m in hellerem Stein
+                float arcT = gy1;
+                if (egArt > 4.5) {
+                  gx0 = 0.14; gx1 = 0.86; gy0 = 0.02;
+                  float rw = (gx1 - gx0) * 0.5 * bw, xm = (lx - 0.5) * bw;
+                  float rise = egArt > 5.5 ? rw * 0.3 : rw, Rr = (rw * rw + rise * rise) / (2.0 * rise);
+                  gy1 = min(egTop - 0.25, eave - base - 0.4);
+                  arcT = gy1 - rise + (sqrt(max(0.0, Rr * Rr - xm * xm)) - (Rr - rise));
+                }
                 float ex = 0.025;
-                float inG = step(gx0, lx) * step(lx, gx1) * step(gy0, h) * step(h, gy1);
+                float inG = step(gx0, lx) * step(lx, gx1) * step(gy0, h) * step(h, egArt > 4.5 ? arcT : gy1);
                 float inF = step(gx0 - ex, lx) * step(lx, gx1 + ex) * step(gy0 - 0.08, h) * step(h, gy1 + 0.08);
                 glass = inG; frame = inF - inG; relief = 1.0 - 0.35 * inG * smoothstep(gy1 - 0.3, gy1, h); reveal = 0.0;
                 fKeepE = 0.0; fNicheSh = 0.0;   // P2-Fensternische gilt nicht im Schaufenster
                 fFlat = 1.0;
                 frameC = vec3(0.12, 0.12, 0.13);
+                if (egArt > 4.5) inF = step(gx0 - 0.02, lx) * step(lx, gx1 + 0.02) * step(gy0 - 0.05, h) * step(h, arcT + 0.04);
+                if (egArt > 4.5) frame = inF - inG;
                 diffuseColor.rgb *= 1.0 - 0.18 * step(2.65, h);
                 // P4 Teil 3: Ladenzone der DB-Häuser in recherchierter Art und Farbe statt Wandfarbe: Putz glatt, Steinquader
                 // bzw. -platten mit Lager- und Stoßfugen, polierter Granit (glatt, spiegelnd), Fliesen im 25-cm-Raster
@@ -2537,6 +2549,7 @@ class World {
                   else if (egArt > 2.5) { fPol = 1.0; jt = step(fract(uLoc / 1.2), 0.012); }
                   jt = mix(jt, 0.12, smoothstep(0.02, 0.06, fwidth(h)));
                   diffuseColor.rgb = eC * (1.0 - 0.3 * jt) * (0.94 + 0.12 * fh(floor(vec2(uLoc / 0.9, h / 0.42))));
+                  if (egArt > 4.5 && h < arcT + 0.18 && lx > gx0 - 0.06 && lx < gx1 + 0.06) diffuseColor.rgb *= 1.16;   // Bogenlaibung heller
                   relief = 1.0 - 0.2 * jt;
                 }
                 fShop = inG;

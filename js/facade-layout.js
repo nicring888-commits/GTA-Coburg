@@ -26,7 +26,7 @@ const FacadeLayout = {
   tex: null,
   RHYTHM_GAP: 0.8,       // Pause zwischen den Achsgruppen eines Rhythmus „3+3“ in Achsweiten (Nr. 18: breiter Mittelpfeiler)
   TEX_W: 7,              // Texel je Haus in der Datentextur (Shader: realityTex mit x = (k + 0.5) / 7)
-  EG_ART: { putz: 1, quader: 2, granit: 3, fliesen: 4 },
+  EG_ART: { putz: 1, quader: 2, granit: 3, fliesen: 4, arkade: 5, segment: 6 },   // 5 Rundbogenarkade, 6 Segmentbögen (P5)
 
   // Grenzen, in denen DB-Werte übernommen werden; außerhalb gilt die bisherige Rechnung (Daten passen nicht zur Höhe)
   LIM: { geschoss: [2.5, 5.0], eg: [2.8, 5.6], achse: [1.4, 4.8] },
