@@ -313,6 +313,155 @@
    "bestanden": false,
    "fehler": "Kriterium unter 3: dach",
    "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Fensterformat – Dachform weiter falsch (Giebel statt Walm)"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_81.5_-364.6",
+   "adresse": "Steinweg 34",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": true,
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): 3 weiß gefasste Gauben auf dunklem Dach, Gliederung, graue Ladenzone, Fensterformat; Rest: Schlusssteine, Altrosa leicht kräftig"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_80.6_-351.9",
+   "adresse": "Steinweg 32",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": true,
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): 3 Dachhäuser mit je 2 Fenstern, Verdachungen, gequaderte Pfeilerhalle; Rest: Säulen und Gitter-Oberlicht fehlen"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_46.4_-343.1",
+   "adresse": "Steinweg 29",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": true,
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): 3+2 helle Segmentgauben, Granit-Ladenzone, Ecklisenen; Rest: Goldschrift Hofschlachter fehlt"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_40.2_-334.4",
+   "adresse": "Steinweg 27",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): fehlt weiter: dunkle Holzverdachungen im 1. OG"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_33.5_-321.1",
+   "adresse": "Steinweg 23",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.71,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": false,
+   "fehler": "Mittel 3.71 < 4",
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): Zwerchhaus in der Flucht, Gauben, Fensterformat; fehlt: braune Faschen, Ocker noch etwas zu gelb"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_75.1_-317.8",
+   "adresse": "Steinweg 24",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.71,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": false,
+   "fehler": "Mittel 3.71 < 4",
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): fehlt: Zwerchhaus mit Flachdach, kräftiges Gesims über dem EG"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_67.5_-282.6",
+   "adresse": "Steinweg 18",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.43,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": false,
+   "fehler": "Mittel 3.43 < 4",
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): Rhythmus stimmt; fehlt: 2 Schiefergauben (werden nicht gebaut), Greige zu gelb"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33",
+   "werte": {
+    "proportionen": 3,
+    "dach": 2,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: dach",
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): Dachform aus LoD2 falsch (Giebel statt Walm mit zurückgesetztem Zwerchhaus)"
   }
  ]
 }

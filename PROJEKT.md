@@ -1815,9 +1815,12 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   Fassadenflucht + 2 Gauben, Nr. 5-7 8 und Nr. 19 3 Aufbauten (vorher 7 bzw. 2). Prüfhilfe `game.world.dormerDebug`
   (Fläche, Neigung, Höhe je DB-Dachfläche). Bilder: `bench/shots/cr-p4d-dach/` (von oben), `cr-p4d-haeuser/`.
   Offen: Nr. 18 bekommt weiter keine Gauben (Fläche prüfen), Nr. 33 Dachform aus LoD2 (Zwerchhaus fassadenbündig).
-  Messlauf `cr-steinweg-p4d` ungültig: Vorschau war ausgeblendet (245 s statt ≈ 85 s, GPU 10,6 ms) → wiederholen,
-  dann QA Runde 3 eintragen (eigene Sichtung: Nr. 34, 32, 29 erreichen jetzt Ø 4,0; 27 3,86; 23, 24 3,71; 18 3,43;
-  33 scheitert am Dach).
+  Messlauf `cr-steinweg-p4d` war ungültig (Vorschau ausgeblendet: 245 s statt ≈ 85 s, GPU 10,6 ms); wiederholt als
+  `cr-steinweg-p4d2` bei sichtbarer Vorschau: 82,8 s, GPU 4,16 ms, 973 Aufrufe, 5,05 Mio. Dreiecke – im Budget.
+- [x] **P6 QA, Runde 3** (02.12.2026): **Nr. 34, 32, 29 bestanden** (je Ø 4,0, Status „qa-bestanden“, erste Häuser des
+  Pilots). Nicht bestanden: Nr. 27 Ø 3,86 (Holzverdachungen 1. OG), 23 Ø 3,71 (braune Faschen, Ocker), 24 Ø 3,71
+  (Zwerchhaus mit Flachdach, Gesims über dem EG), 18 Ø 3,43 (Schiefergauben werden nicht gebaut, Farbe), 33 (Dachform
+  aus LoD2). Noch nicht bewertet: Nr. 4, 15-17, 20, 30. Stand: `recherche/reality/fortschritt.md`.
 - [ ] **Nächste Lücken (Runde 3)**: Dach je Haus – Gaubenzahl, -form und -farbe aus der Recherche (dunkle/weiße statt
   fassadenfarbene Gauben bei Nr. 34, 2 Fenster je Dachhaus bei Nr. 32, Schiefergauben Nr. 18), Dachform Nr. 33
   (Walm statt Giebel, LoD2 prüfen), Nr. 29 Gauben 3+2, Nr. 23 Zwerchhaus in der Flucht; Einzelheiten: Holzverdachungen
