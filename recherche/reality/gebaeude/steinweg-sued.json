@@ -2365,7 +2365,9 @@
     "traufeLod2": 9.4,
     "firstLod2": 13.9,
     "achsenFoto": 2,
-    "achsenHinweis": "Hauptfassade in LoD2 nicht eindeutig zuzuordnen – Achsen erst nach Prüfung der Kante (merkmale.hauptkante) übernehmen"
+    "achsenHinweis": "Hauptfassade in LoD2 nicht eindeutig zuzuordnen – Achsen erst nach Prüfung der Kante (merkmale.hauptkante) übernehmen",
+    "egArt": "granit",
+    "egFarbe": "#3a3b3e"
    },
    "quellen": [],
    "referenzen": {
@@ -8349,7 +8351,9 @@
     "sicherheit": "foto",
     "traufeLod2": 11.7,
     "firstLod2": 15.6,
-    "lisenen": "glatt"
+    "lisenen": "glatt",
+    "egArt": "putz",
+    "egFarbe": "#a3ab95"
    },
    "quellen": [],
    "referenzen": {
@@ -11800,14 +11804,17 @@
     "zwerchhaus": {
      "fenster": 3,
      "giebel": "dreieck",
-     "verkleidung": "schiefer"
+     "verkleidung": "schiefer",
+     "farbe": "#9a9a96"
     },
     "besonderheiten": [
      "schmales Haus, Haustür links neben dem Laden"
     ],
     "sicherheit": "foto",
     "traufeLod2": 12.6,
-    "firstLod2": 17.7
+    "firstLod2": 17.7,
+    "egArt": "putz",
+    "egFarbe": "#a99e8b"
    },
    "quellen": [],
    "referenzen": {

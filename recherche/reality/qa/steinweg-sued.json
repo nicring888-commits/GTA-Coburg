@@ -535,6 +535,63 @@
    "bestanden": false,
    "fehler": "Mittel 3.71 < 4",
    "notiz": "Runde 4 (Bilder cr-p4e-haeuser): 2 Schiefergauben und Rhythmus 3+3 stimmen; Greige wirkt in der Sonne zu gelb, Putz zu glatt"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_81.5_-341.5",
+   "adresse": "Steinweg 30",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p4f",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "Runde 5 (Bilder cr-p4f-haeuser): Schindel-Zwerchhaus, 2 Gurtgesimse, Farbe; fehlt: kräftigere Stockwerksgesimse, Fenster ohne Faschen, ein großes Schaufenster statt 5"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_68.1_-304.8",
+   "adresse": "Steinweg 20",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p4f",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "Runde 5 (Bilder cr-p4f-haeuser): Konsolgesims, Ecklisenen, EG-Gesims; fehlt: Walmdach über Eck, muschelförmiges Vordach am Eckeingang"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_64.6_-217.3",
+   "adresse": "Steinweg 4",
+   "werte": {
+    "proportionen": 3,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.43,
+   "shots": "cr-steinweg-p4f",
+   "bestanden": false,
+   "fehler": "Mittel 3.43 < 4",
+   "notiz": "Runde 5 (Bilder cr-p4f-haeuser): Farbe, Walmdach, Gurt; fehlt: Schmalseite nur 2 Achsen (Spiel 4), zurückgesetztes EG mit Glas"
   }
  ]
 }

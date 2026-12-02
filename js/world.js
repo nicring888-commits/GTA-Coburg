@@ -2606,13 +2606,13 @@ class World {
                 }
                 if (trauf && de > -0.02 && h > egTop) {
                   if (de < 0.3) { diffuseColor.rgb = glC * (de < 0.07 ? 1.12 : de > 0.25 ? 0.82 : 1.0); relief = 1.0; fFlat = 1.0; }
-                  else if (kons && de < 0.56) {
-                    float kx = fract(uLoc / 0.75);
-                    if (kx < 0.2) { diffuseColor.rgb = glC * mix(0.98, 0.78, (de - 0.3) / 0.26) * (kx > 0.16 ? 0.85 : 1.0); relief = 1.0; fFlat = 1.0; }
-                    else relief *= 0.7;
+                  else if (kons && de < 0.78) {   // Konsolen (QA: Nr. 20 kräftig, ≈ 0,5 m hoch, alle 0,62 m), unten verjüngt
+                    float kx = fract(uLoc / 0.62), kd = (de - 0.3) / 0.48, kw = mix(0.32, 0.16, kd);
+                    if (kx < kw) { diffuseColor.rgb = glC * mix(1.0, 0.76, kd) * (kx > kw - 0.04 ? 0.8 : kx < 0.03 ? 1.1 : 1.0); relief = 1.0; fFlat = 1.0; }
+                    else relief *= mix(0.6, 0.8, kd);
                   } else if (zahn && de < 0.42) {
                     if (fract(uLoc / 0.16) < 0.55) { diffuseColor.rgb = glC * 0.94; relief = 1.0; fFlat = 1.0; } else relief *= 0.68;
-                  } else if (de < (kons ? 0.56 : zahn ? 0.42 : 0.3) + shY) relief *= 0.74;   // Schatten unter dem Gesims
+                  } else if (de < (kons ? 0.78 : zahn ? 0.42 : 0.3) + shY) relief *= 0.74;   // Schatten unter dem Gesims
                 }
                 if (lisK > 0.5 && vBldg.y > 0.5 && h > egTop && de > 0.0) {
                   float lw = min(0.48, bw * 0.24), e = min(uLoc0, W - uLoc0);
