@@ -8,7 +8,8 @@
 // Datentextur: eine Zeile je Haus (Zeile 0 = kein Eintrag), zwei Texel RGBA32F:
 //   Texel 0: Geschosse (0 = wie bisher), EG-Verhältnis (EG-Höhe / OG-Höhe), Laden (0 wie bisher, 1 ja, 2 nein), Fensterart
 //   Texel 1: Zufall 1, Zufall 2 (aus der ID), Fensterfamilie (P2), Nischentiefe in m (P2)
-//   Texel 2: Wandmaterial, Erdgeschossmaterial (P3; 0 = wie bisher, sonst Ebene + 1 in den Material-Arrays), frei, frei
+//   Texel 2: Wandmaterial, Erdgeschossmaterial (P3; 0 = wie bisher, sonst Ebene + 1 in den Material-Arrays),
+//            Dachdeckung (P3: 0 wie bisher, 1 Biberschwanz als Form im Shader, 2 Schiefer, 3 Falzziegel), frei
 // Fensterfamilie: 1 Sprossen, 2 Kreuzstock, 3 modern, 4 Segmentbogen, 5 Rundbogen (0 = wie Sprossen)
 // Debug: window.FacadeLayout.plan(FacadeLayout.house(index), { W, Hs, axes }) bzw. FacadeLayout.rows
 const FacadeLayout = {
@@ -21,6 +22,8 @@ const FacadeLayout = {
   // Materialebenen (P3, assets/materials): 1 Putz, 2 Sandstein, 3 Klinker. Platten, Fliesen, Granit: wie bisher (0)
   MAT: { putz: 1, fachwerk: 1, sandstein: 2, 'sandstein-quader': 2, 'steinplatten-quader': 2, 'klinker-sandstein': 3, klinker: 3 },
   MAT_DIRS: ['putz', 'sandstein', 'klinker'],
+  DECK: { biber: 1, schiefer: 2, falz: 3 },
+  ROOF_DIRS: ['schiefer', 'falzziegel'],   // Ebenen der Dach-Arrays (Deckung 2 → 0, 3 → 1), 512², Kachel 2 m
   MAT_SCALE: [2.2, 3.0, 1.6],          // Kachelgröße in m (Wand-UV in Metern)
   mats: null,
   FAMILY: { sprossen: 1, kreuzstock: 2, modern: 3, band: 3, segmentbogen: 4, rundbogen: 5 },
@@ -53,6 +56,7 @@ const FacadeLayout = {
         depth: this.DEPTH[r.k] || 0.16,
         wallMat: this.MAT[m.material] || 0,
         egMat: this.MAT[m.egMaterial] || 0,
+        deck: (m.dach && this.DECK[m.dach.deckung]) || 0,
         seed: s,
         f: (r.f || []).map(q => { const dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz) || 1; return { a: [q[0], q[1]], b: [q[2], q[3]], t: [dx / L, dz / L], L }; }),
       };
@@ -63,15 +67,19 @@ const FacadeLayout = {
   },
   house(index) { return this.byIndex.get(index) || null; },
 
-  // Fassadenfarbe (P3) aus merkmale.farbe (Fotoeindruck) leicht entsättigt, damit sie in der Bildbearbeitung des Spiels
-  // nicht greller wirkt als die Palette der Altstadt; null = Palette wie bisher
-  color(index) {
-    const info = this.house(index), hex = info && info.m.farbe;
+  // Dachflächen eines DB-Hauses: aBldg (Zeile, 0) und Dachfarbe aus merkmale.dach.farbe – nur bei bekannter Deckung
+  roofAttr(index) { const q = this.house(index); return q && q.deck ? [1000 + q.row, 0] : null; },
+  roofColor(index) { const q = this.house(index); return q && q.deck && q.m.dach && q.m.dach.farbe ? this.tone(q.m.dach.farbe) : null; },
+  tone(hex) {
     if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return null;
     const c = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255);
     const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     return '#' + c.map(v => Math.round(Math.max(0, Math.min(1, l + (v - l) * 0.9)) * 255).toString(16).padStart(2, '0')).join('');
   },
+
+  // Fassadenfarbe (P3) aus merkmale.farbe (Fotoeindruck) leicht entsättigt, damit sie in der Bildbearbeitung des Spiels
+  // nicht greller wirkt als die Palette der Altstadt; null = Palette wie bisher
+  color(index) { const info = this.house(index); return info ? this.tone(info.m.farbe) : null; },
 
   // Straßenfassade der DB zu einer LoD2-Wand (Mitte cx, cz, Richtung tx, tz entlang der Wand): gleiche Richtung und die
   // Wandmitte liegt höchstens 1,5 m neben der Fassadenkante. Liefert den Index in info.f oder −1.
@@ -134,7 +142,7 @@ const FacadeLayout = {
       d[o] = Hs && this.floors(q, Hs) ? q.nF : 0;
       d[o + 1] = q.egRatio; d[o + 2] = q.shop; d[o + 3] = q.winK;
       d[o + 4] = q.seed[0]; d[o + 5] = q.seed[1]; d[o + 6] = q.family; d[o + 7] = q.depth;
-      d[o + 8] = q.wallMat; d[o + 9] = q.egMat;
+      d[o + 8] = q.wallMat; d[o + 9] = q.egMat; d[o + 10] = q.deck;
     }
     const t = new THREE.DataTexture(d, 3, H, THREE.RGBAFormat, THREE.FloatType);
     t.minFilter = t.magFilter = THREE.NearestFilter;
@@ -152,15 +160,16 @@ const FacadeLayout = {
     if (this.mats) return this.mats;
     const N = this.MAT_DIRS.length, S = 1024;
     const on = this.rows.length > 1 && (typeof Mat === 'undefined' || Mat.budget.level === 'voll');   // mobil/leicht: nie
-    const mk = () => { const t = new THREE.DataArrayTexture(new Uint8Array(on ? S * S * 4 * N : 4 * N), on ? S : 1, on ? S : 1, N);
+    const mk = (S = 1024, N = this.MAT_DIRS.length) => { const t = new THREE.DataArrayTexture(new Uint8Array(on ? S * S * 4 * N : 4 * N), on ? S : 1, on ? S : 1, N);
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
       t.generateMipmaps = on; t.anisotropy = 8; return t; };
-    const M = this.mats = { color: mk(), normal: mk(), ready: { value: 0 }, mean: { value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)] }, scale: { value: new THREE.Vector3(...this.MAT_SCALE) } };
-    M.color.colorSpace = THREE.SRGBColorSpace;   // Farbe als sRGB, Mittelwert unten linear
+    const RS = 512, RN = this.ROOF_DIRS.length;
+    const M = this.mats = { color: mk(), normal: mk(), roofColor: mk(RS, RN), roofNormal: mk(RS, RN), roofMean: { value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)] }, ready: { value: 0 }, mean: { value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)] }, scale: { value: new THREE.Vector3(...this.MAT_SCALE) } };
+    M.color.colorSpace = M.roofColor.colorSpace = THREE.SRGBColorSpace;   // Farbe als sRGB, Mittelwert unten linear
     if (!on) return M;
     const lin = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
-    const load = async src => { const r = await fetch(src); if (!r.ok) throw new Error(src + ' ' + r.status); const bm = await createImageBitmap(await r.blob());
-      const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bm, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; };
+    const load = async (src, S2 = S) => { const r = await fetch(src); if (!r.ok) throw new Error(src + ' ' + r.status); const bm = await createImageBitmap(await r.blob());
+      const c = document.createElement('canvas'); c.width = c.height = S2; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bm, 0, 0, S2, S2); return x.getImageData(0, 0, S2, S2).data; };
     (async () => {
       const C = M.color.image.data, Nn = M.normal.image.data, L = S * S * 4;
       for (let k = 0; k < N; k++) {
@@ -175,7 +184,20 @@ const FacadeLayout = {
         const n = L / 4;
         M.mean.value[k].set(sr / n, sg / n, sb / n);
       }
-      M.color.needsUpdate = true; M.normal.needsUpdate = true; M.ready.value = 1;
+      // Dachdeckungen (512²)
+      const RC = M.roofColor.image.data, RNn = M.roofNormal.image.data, RL = RS * RS * 4;
+      for (let k = 0; k < RN; k++) {
+        const dir = 'assets/materials/' + this.ROOF_DIRS[k] + '/';
+        const [col, nor, rgh] = await Promise.all([load(dir + 'color.jpg', RS), load(dir + 'normal.jpg', RS), load(dir + 'rough.jpg', RS)]);
+        let sr = 0, sg = 0, sb = 0;
+        for (let i = 0; i < RL; i += 4) {
+          RC[k * RL + i] = col[i]; RC[k * RL + i + 1] = col[i + 1]; RC[k * RL + i + 2] = col[i + 2]; RC[k * RL + i + 3] = rgh[i];
+          RNn[k * RL + i] = nor[i]; RNn[k * RL + i + 1] = nor[i + 1]; RNn[k * RL + i + 2] = nor[i + 2]; RNn[k * RL + i + 3] = 255;
+          sr += lin[col[i]]; sg += lin[col[i + 1]]; sb += lin[col[i + 2]];
+        }
+        M.roofMean.value[k].set(sr / (RL / 4), sg / (RL / 4), sb / (RL / 4));
+      }
+      M.color.needsUpdate = M.normal.needsUpdate = M.roofColor.needsUpdate = M.roofNormal.needsUpdate = true; M.ready.value = 1;
     })().catch(e => console.warn('Materialtexturen nicht geladen – Fassaden wie ohne Texturen:', e.message));
     return M;
   },

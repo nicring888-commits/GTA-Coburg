@@ -1709,8 +1709,15 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   Relief über die Normal Map der Textur. mobil/leicht laden nichts. Messlauf `cr-steinweg-p3` (144 Bilder) im Budget:
   GPU-Median 3,06 ms, 1.031 Aufrufe, 5,48 Mio. Dreiecke (der niedrigere GPU-Wert gegenüber dem Ist-Lauf ist Messumgebung,
   nicht Verdienst der Änderung).
-- [ ] **P3 Teil 2c – Dächer**: Deckung nach `merkmale.dach.deckung` (Schiefer, Falzziegel; Biberschwanz als Form im
-  Shader), Luftbild nur als Farbton. TSL-Zwilling für Nische und Material.
+- [x] **P3 Teil 2c – Dachdeckung** (02.12.2026, nur DB-Häuser mit bekannter Deckung, geneigte Luftbild-Dachflächen,
+  WebGL): Dachflächen bekommen `aBldg`, `roofShader` liest die Deckung (Texel 2.z). Biberschwanz als Form im Shader
+  (Reihen 16 cm, Breite 18 cm, runde Unterkante, Schatten, Farbschwankung je Ziegel), Schiefer altdeutsch und
+  Falzziegel aus den Dach-Arrays (512², Kachel 2 m, Relief über eigene Tangenten aus der Hangrichtung). Dachfarbe aus
+  `merkmale.dach.farbe` statt Luftbild, gemalter Biber dunkler und gedeckter (Sonne hellt geneigte Flächen stark auf).
+  GPU-Speicher aller Materialtexturen auf „voll“ ca. 37 MB (Budget 40 MB). Messlauf `cr-steinweg-p3c` im Budget:
+  GPU-Median 4,52 ms, 1.124 Aufrufe, 5,62 Mio. Dreiecke (Ist 5,13 ms / 1.162 / 5,48 Mio.; GPU-Werte schwanken je Lauf).
+- [ ] TSL-Zwilling (WebGPU) für Nische, Wandmaterial und Dachdeckung; Feinabstimmung der Putzfarben (Nr. 19 wirkt
+  grauer als das Foto).
 - [ ] P4 Umsetzung im Pilot (u. a. Erdgeschossfenster im Gehweg, Dachdeckung je Haus, Gauben/Zwerchhäuser aus der DB);
   P5 Premium Nr. 1, 5, 19, 31; P6 QA. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der neuen
   `data/reality.js`) bleiben unverändert.

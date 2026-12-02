@@ -869,15 +869,27 @@ class World {
     mat.onBeforeCompile = sh => {
       sh.uniforms.detailMap = { value: detail };
       sh.uniforms.uWet = ATMO.uniforms.uWet;
+      // P3: Dachdeckung der DB-Häuser (Datentextur und Dach-Arrays aus js/facade-layout.js)
+      const FLr = window.FacadeLayout && window.FacadeLayout.rows.length > 1 ? window.FacadeLayout : null;
+      const FLrt = FLr ? FLr.texture(THREE) : null, FLrm = FLr ? FLr.materials(THREE) : null;
+      sh.uniforms.realityTex = { value: FLrt };
+      sh.uniforms.realityRows = { value: FLrt ? FLrt.image.height : 1 };
+      sh.uniforms.roofColor = { value: FLrm ? FLrm.roofColor : null };
+      sh.uniforms.roofNormal = { value: FLrm ? FLrm.roofNormal : null };
+      sh.uniforms.matReady = FLrm ? FLrm.ready : { value: 0 };
+      sh.uniforms.roofMean = FLrm ? FLrm.roofMean : { value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)] };
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vRfP;\nvarying vec3 vRfN;')
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRfP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRfN = normalize(mat3(modelMatrix) * objectNormal);');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vRfP;\nvarying vec3 vRfN;\nattribute vec2 aBldg;\nflat varying vec2 vRfB;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRfP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRfN = normalize(mat3(modelMatrix) * objectNormal);\nvRfB = aBldg;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec3 vRfP; varying vec3 vRfN;
-          uniform sampler2D detailMap;
-          uniform float uWet;
+          varying vec3 vRfP; varying vec3 vRfN; flat varying vec2 vRfB;
+          uniform sampler2D detailMap, realityTex;
+          uniform float uWet, realityRows, matReady;
+          uniform sampler2DArray roofColor, roofNormal;
+          uniform vec3 roofMean[2];
           vec3 rfBumpW = vec3(0.0);
+          vec3 rfMatUv = vec3(0.0); float rfMatOn = 0.0; vec3 rfT = vec3(1.0, 0.0, 0.0), rfB = vec3(0.0, 1.0, 0.0);
           float rfh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           {
@@ -888,7 +900,40 @@ class World {
             #ifdef USE_MAP
               diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(map, vMapUv, 5.0).rgb * diffuse * vColor.rgb, smoothstep(0.55, 0.3, N.y));
             #endif
-            if (sl > 0.22 && N.y > 0.05) {
+            // P3: DB-Haus mit bekannter Deckung (vRfB.x = 1000 + Zeile): Farbe aus der Recherche statt Luftbild,
+            // Schiefer/Falzziegel aus der Textur, Biberschwanz als Form (Reihen 16 cm, Breite 18 cm, runde Unterkante)
+            float rfDeck = 0.0;
+            if (vRfB.x > 999.5 && sl > 0.22 && N.y > 0.05) {
+              rfDeck = texture2D(realityTex, vec2(2.5 / 3.0, (vRfB.x - 1000.0 + 0.5) / realityRows)).z;
+            }
+            if (rfDeck > 0.5) {
+              vec2 dn = N.xz / sl, ac = vec2(-dn.y, dn.x);
+              float sAlong = vRfP.y / sl;                  // Strecke entlang der Neigung (aufwärts)
+              float sAcross = dot(vRfP.xz, ac);
+              // Dachfarbe aus der DB (Vertexfarbe) statt Luftbild; dunkler und gedeckter als der Fotoeindruck, weil Sonne und
+              // Bildbearbeitung geneigte Flächen stark aufhellen (wie bei den Wahrzeichen, v3.31.0)
+              vec3 rc = vColor.rgb * diffuse;
+              diffuseColor.rgb = mix(vec3(dot(rc, vec3(0.2126, 0.7152, 0.0722))), rc, 0.75) * (rfDeck < 1.5 ? 0.68 : 0.9);   // Biber gemalt, Texturen haben eigene Helligkeit
+              if (rfDeck < 1.5) {
+                float r = sAlong / 0.16, row = floor(r), fr = fract(r);
+                float c = sAcross / 0.18 + 0.5 * mod(row, 2.0), cl = floor(c), fc = fract(c);
+                float fw = max(fwidth(r), fwidth(c)), fade = 1.0 - smoothstep(0.3, 0.85, fw);
+                float edge = 0.32 * (1.0 - sqrt(max(0.0, 1.0 - (2.0 * fc - 1.0) * (2.0 * fc - 1.0))));   // runde Unterkante
+                float sh = smoothstep(edge, edge + 0.1, fr);                       // Schatten unter der Kante darüber
+                float joint = smoothstep(0.0, 0.04, fc) * smoothstep(1.0, 0.96, fc);
+                float v = (0.84 + 0.3 * rfh(vec2(row, cl))) * mix(0.55, 1.0, sh) * mix(0.75, 1.0, joint);
+                diffuseColor.rgb *= mix(1.0, v, fade);
+                rfBumpW = vec3(dn.x, 0.0, dn.y) * (1.0 - sh) * 0.4 * fade;
+              } else if (matReady > 0.5) {
+                float li = rfDeck < 2.5 ? 0.0 : 1.0;
+                rfMatUv = vec3(sAcross / 2.0, sAlong / 2.0, li);
+                vec3 mc = texture(roofColor, rfMatUv).rgb, mean = li < 0.5 ? roofMean[0] : roofMean[1];
+                diffuseColor.rgb *= mc / max(mean, vec3(0.02));
+                rfMatOn = 1.0;
+                rfT = vec3(ac.x, 0.0, ac.y); rfB = normalize(vec3(-dn.x * N.y, sl, -dn.y * N.y));   // Tangente quer, Bitangente aufwärts
+              }
+              diffuseColor.rgb *= 0.92 + 0.16 * big;
+            } else if (sl > 0.22 && N.y > 0.05) {
               vec2 dn = N.xz / sl;                       // waagrecht hangabwärts
               vec2 ac = vec2(-dn.y, dn.x);
               float r = vRfP.y / sl / 0.3;               // Reihen alle 30 cm entlang der Dachneigung
@@ -915,7 +960,13 @@ class World {
             diffuseColor.rgb *= 1.0 - 0.3 * uWet;
           }`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          normal = normalize(normal + (viewMatrix * vec4(rfBumpW, 0.0)).xyz);`)
+          normal = normalize(normal + (viewMatrix * vec4(rfBumpW, 0.0)).xyz);
+          if (rfMatOn > 0.5) {   // P3: Relief der Dachtextur (Tangentenraum aus Hangrichtung)
+            vec3 tn = texture(roofNormal, rfMatUv).xyz * 2.0 - 1.0;
+            vec3 Nw = normalize(vRfN);
+            vec3 nw = normalize(rfT * tn.x + rfB * tn.y + Nw * max(tn.z, 0.2));
+            normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz);
+          }`)
         .split('#include <roughnessmap_fragment>').join(`#include <roughnessmap_fragment>
           #ifdef STANDARD
             roughnessFactor = mix(0.72, 0.32, uWet);
@@ -2840,7 +2891,11 @@ class World {
         const above = lm && lm.roofAbove && rings[0].every(i => Y[i] > lm.roofAbove.y);
         if (part || above || (lm && lm.roof)) { col = U.color(part ? part.c : above ? lm.roofAbove.c : lm.roof, 0.03, rnd); target = { b: plain.get(ox, oz) }; }
         const p = i => [X[i], RY[i], Z[i]];
-        this.triPoly(rings, X, RY, Z, n, (i, j, k) => this.roofTri(target, p(i), p(j), p(k), col, n[0], n[1], n[2]));
+        // Gebäudedatenbank (P3): Deckung und Dachfarbe aus der Recherche (nur Luftbild-Dächer; Flachdächer wie bisher)
+        const rbl = FL && rt.uv && target === rt && n[1] < 0.97 ? FL.roofAttr(idx) : null;
+        const rHex = rbl ? FL.roofColor(idx) : null;
+        if (rHex) col = new THREE.Color(rHex);
+        this.triPoly(rings, X, RY, Z, n, (i, j, k) => this.roofTri(target, p(i), p(j), p(k), col, n[0], n[1], n[2], rbl));
         // Gauben auf steilen Dachflächen alter Häuser (Altstadt, Gründerzeit, Denkmäler)
         if (kit && kit.dormers && !lm && maxY < 26) this.dormerCount += this.lodDormers(rings[0], X, RY, Z, n, target, plain.get(ox, oz), wallCol, col, kit);
       }
@@ -3086,9 +3141,9 @@ class World {
   }
 
   // Dreieck für ein Dach; mit Luftbild bekommen die Ecken Fotokoordinaten (Draufsicht)
-  roofTri(rt, a, b, c, col, rx, ry, rz) {
-    if (rt.uv) rt.b.tri(a, b, c, col, rt.uv(a[0], a[2]), rt.uv(b[0], b[2]), rt.uv(c[0], c[2]), rx, ry, rz);
-    else rt.b.tri(a, b, c, col, null, null, null, rx, ry, rz);
+  roofTri(rt, a, b, c, col, rx, ry, rz, bl) {
+    if (rt.uv) rt.b.tri(a, b, c, col, rt.uv(a[0], a[2]), rt.uv(b[0], b[2]), rt.uv(c[0], c[2]), rx, ry, rz, null, bl);
+    else rt.b.tri(a, b, c, col, null, null, null, rx, ry, rz, null, bl);
   }
 
   // Walmdach: Grundriss nach innen versetzen und anheben. Gelingt das nicht sauber, gibt es false zurück.
