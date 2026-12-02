@@ -1774,7 +1774,7 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   Bewertet mit `tools/reality/qa.js` (Notizen je Haus in `recherche/reality/qa/steinweg-sued.json`): Nr. 23 Ø 3,0 ·
   29 Ø 3,29 · 33 Ø 3,14 · 34 Ø 3,43 · 32 Ø 3,29 · 24 Ø 3,29 · 27 Ø 3,29 · 18 Ø 3,0 – **keines bestanden**. Noch nicht
   bewertet: Nr. 4, 15-17, 20, 30 (gleiche Hauptlücken erwartet). Einbindung ins Straßenbild überall 4.
-- [ ] **P4 Teil 3 – Lücken aus der QA**, nach Wirkung sortiert:
+- [x] **P4 Teil 3 – Lücken aus der QA**, nach Wirkung sortiert:
   1. **Fensterformat je Haus** (betrifft fast alle): Glas ist überall ≈ halbe Achse und hoch-schmal; die Fotos zeigen
      oft breite, fast quadratische Fenster (Nr. 23, 27 ≈ 1,1–1,2 × 1,3 m). Neues Merkmal Fensterbreite/-höhe (aus den
      Fotos über die Achsbreite geschätzt), Shader und Nische lesen es statt der festen Regel.
@@ -1788,7 +1788,28 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   5. **Achsrhythmus** aus `merkmale.rhythmus` (Nr. 18: 3+3 mit breitem Mittelabstand statt 7 gleichmäßig).
   6. Befund Engine: diagonale Streifen (Schattenakne) auf Wänden bei streifendem Sonnenlicht in den Weitwinkel-
      Frontalbildern (Nr. 18, 33 um 10/16 Uhr), in den Abschnittsbildern nicht sichtbar.
-- [ ] Danach P6 Runde 2, P5 Premium Nr. 1, 5-7, 19, 31; TSL-Zwilling für Nische, Material, Dachdeckung und Gliederung. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der
+  **Umgesetzt (02.12.2026, Datentextur jetzt 7 Texel je Haus):**
+  - [x] 1. Fensterformat: neue Merkmale `fensterAchse` (Glasbreite / Achsweite) und `fensterHB` (Höhe / Breite), aus den
+    Fotos gemessen für Nr. 18, 23, 24, 27, 29, 32, 33, 34 (Texel 5). Der Shader setzt daraus `sxW`/`syW` (Grenzen 0,9–1,6
+    bzw. 0,55–1,1, oberstes Geschoss × 0,92), Faschen dürfen dann bis 5 cm an die Hauskante. Ergebnis: breite, fast
+    quadratische Fenster bei Nr. 23 und 27. Fehler unterwegs behoben: das Schaufensterraster lief über das gestauchte
+    `gp.x` mit und verlor seine Pfeiler → DB-Läden rechnen mit der echten Lage `uLoc / bw`.
+  - [x] 2. Erdgeschoss je Haus: Merkmale `egArt` (putz, quader, granit, fliesen) und `egFarbe` (Texel 6): Nr. 23 rotbraune
+    Steinpfeiler, 24 helle Steinplatten-Pfeilerhalle, 27 braune Fliesen, 29 schwarzer polierter Granit (Rauheit 0,22),
+    32 gequaderte graue Pfeilerhalle, 34 graue Putz-Ladenzone. Bei Quadern reichen die Öffnungen bis zum Boden.
+  - [x] 3. teilweise: Segmentgauben 1,35 statt 1,1 m breit. Offen: Gaubenzahl/-farbe, Nr. 33 Walmdach, Nr. 23 Zwerchhaus
+    in der Flucht, Nr. 29 steiles Dach mit Gauben 3+2.
+  - [x] 4. Farbe: Entsättigung nach Sättigung (`WALL_SAT` [0,85, 0,35]: Pastell 0,82 … Nr. 23 0,62).
+  - [x] 5. Achsrhythmus „a+b“ (`merkmale.rhythmus`, Pause 0,8 Achsweiten, Hauptfassade trägt dann genau die
+    recherchierten Achsen): Nr. 18 jetzt 3+3 mit Mittelpfeiler.
+  - Messlauf `cr-steinweg-p4c` im Budget: GPU 5,6 ms (Grenze 6,13), 1.157 Aufrufe, 5,55 Mio. Dreiecke.
+- [x] **P6 QA, Runde 2** (Bilder `cr-p4c2-haeuser`, Nahansichten `eg32/eg24/eg34`): Nr. 34, 32, 27 Ø 3,86 · 24 und 29
+  Ø 3,71 · 18 Ø 3,43 · 23 und 33 Ø 3,29 – noch keines bestanden. Nr. 29 und 33 scheitern am Dach (Kriterium 2).
+- [ ] **Nächste Lücken (Runde 3)**: Dach je Haus – Gaubenzahl, -form und -farbe aus der Recherche (dunkle/weiße statt
+  fassadenfarbene Gauben bei Nr. 34, 2 Fenster je Dachhaus bei Nr. 32, Schiefergauben Nr. 18), Dachform Nr. 33
+  (Walm statt Giebel, LoD2 prüfen), Nr. 29 Gauben 3+2, Nr. 23 Zwerchhaus in der Flucht; Einzelheiten: Holzverdachungen
+  Nr. 27, Säulen/Oberlicht Nr. 32, Gesims über dem EG Nr. 24.
+- [ ] Danach P5 Premium Nr. 1, 5-7, 19, 31; TSL-Zwilling für Nische, Material, Dachdeckung, Gliederung, Fenster, EG. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der
   neuen `data/reality.js`) bleiben unverändert.
 
 ### 7.7 Nach v3.34.0 (Straßen und Tutorial)

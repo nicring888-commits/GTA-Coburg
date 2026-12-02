@@ -7556,7 +7556,9 @@
     ],
     "sicherheit": "foto",
     "traufeLod2": 11.1,
-    "firstLod2": 14.6
+    "firstLod2": 14.6,
+    "fensterAchse": 0.55,
+    "fensterHB": 1.6
    },
    "quellen": [],
    "referenzen": {
@@ -9376,7 +9378,11 @@
     },
     "sicherheit": "foto",
     "traufeLod2": 11,
-    "firstLod2": 18.7
+    "firstLod2": 18.7,
+    "fensterAchse": 0.62,
+    "fensterHB": 1.3,
+    "egArt": "quader",
+    "egFarbe": "#7d5a4e"
    },
    "quellen": [],
    "referenzen": {
@@ -9818,7 +9824,11 @@
     ],
     "sicherheit": "foto",
     "traufeLod2": 10.3,
-    "firstLod2": 14.8
+    "firstLod2": 14.8,
+    "fensterAchse": 0.6,
+    "fensterHB": 1.5,
+    "egArt": "quader",
+    "egFarbe": "#c6c0b2"
    },
    "quellen": [],
    "referenzen": {
@@ -10659,7 +10669,11 @@
     ],
     "sicherheit": "foto",
     "traufeLod2": 12.4,
-    "firstLod2": 19.9
+    "firstLod2": 19.9,
+    "fensterAchse": 0.6,
+    "fensterHB": 1.4,
+    "egArt": "fliesen",
+    "egFarbe": "#a2734f"
    },
    "quellen": [],
    "referenzen": {
@@ -11422,7 +11436,11 @@
     "sicherheit": "foto",
     "traufeLod2": 13.2,
     "firstLod2": 19.2,
-    "lisenen": "glatt"
+    "lisenen": "glatt",
+    "fensterAchse": 0.6,
+    "fensterHB": 1.65,
+    "egArt": "granit",
+    "egFarbe": "#1f1e1d"
    },
    "quellen": [],
    "referenzen": {
@@ -12667,7 +12685,11 @@
     ],
     "sicherheit": "foto",
     "traufeLod2": 7.9,
-    "firstLod2": 16.3
+    "firstLod2": 16.3,
+    "fensterAchse": 0.6,
+    "fensterHB": 1.45,
+    "egArt": "quader",
+    "egFarbe": "#a9a69c"
    },
    "quellen": [],
    "referenzen": {
@@ -13102,7 +13124,9 @@
     ],
     "sicherheit": "foto",
     "traufeLod2": 16.2,
-    "firstLod2": 18.9
+    "firstLod2": 18.9,
+    "fensterAchse": 0.48,
+    "fensterHB": 1.9
    },
    "quellen": [],
    "referenzen": {
@@ -13554,7 +13578,11 @@
     "traufeLod2": 11.5,
     "firstLod2": 17.1,
     "lisenen": "gequadert",
-    "bruestung": "feld"
+    "bruestung": "feld",
+    "fensterAchse": 0.6,
+    "fensterHB": 1.6,
+    "egArt": "putz",
+    "egFarbe": "#a9aba3"
    },
    "quellen": [],
    "referenzen": {

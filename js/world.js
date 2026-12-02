@@ -904,7 +904,7 @@ class World {
             // Schiefer/Falzziegel aus der Textur, Biberschwanz als Form (Reihen 16 cm, Breite 18 cm, runde Unterkante)
             float rfDeck = 0.0;
             if (vRfB.x > 999.5 && sl > 0.22 && N.y > 0.05) {
-              rfDeck = texture2D(realityTex, vec2(2.5 / 5.0, (vRfB.x - 1000.0 + 0.5) / realityRows)).z;
+              rfDeck = texture2D(realityTex, vec2(2.5 / 7.0, (vRfB.x - 1000.0 + 0.5) / realityRows)).z;
             }
             if (rfDeck > 0.5) {
               vec2 dn = N.xz / sl, ac = vec2(-dn.y, dn.x);
@@ -1991,6 +1991,7 @@ class World {
           float winDiv(float k) { return k < 2.5 ? 2.0 : k < 4.5 ? 1.0 : k < 5.5 ? 0.0 : k < 6.5 ? 1.0 : 0.0; }
           float fGlass = 0.0, fShop = 0.0, fCurtain = 0.0, fGlassVar = 0.0, fFlat = 0.0, fLit = 0.0, fRural = 0.0;
           float fRough = 0.88; // Rauheit (nur PBR): Putz/Stein rau, Rahmen halbmatt, Glas glatt
+          float fPol = 0.0;    // P4 Teil 3: polierter Stein (Granit-Ladenzone) glatter
           vec2 fUv = vec2(0.0), fUvG = vec2(0.0);
           // Oberkante der Wand an der Stelle u (Linienzug links – First – rechts aus dem Wandprofil)
           float topAt(float u) {
@@ -2006,14 +2007,16 @@ class World {
             // db1 = Zufall aus der ID. vBldg.x = 1000 + Zeile (Versatz, weil ein fehlendes Attribut je nach WebGL-Zustand
             // 0 oder 1 liefert); ohne Eintrag bleibt alles wie bisher.
             bool dbH = vBldg.x > 999.5;
-            vec4 db0 = vec4(0.0), db1 = vec4(0.0), db2 = vec4(0.0), db3 = vec4(0.0), db4 = vec4(0.0);
+            vec4 db0 = vec4(0.0), db1 = vec4(0.0), db2 = vec4(0.0), db3 = vec4(0.0), db4 = vec4(0.0), db5 = vec4(0.0), db6 = vec4(0.0);
             if (dbH) {
               float ty = (vBldg.x - 1000.0 + 0.5) / realityRows;
-              db0 = texture2D(realityTex, vec2(0.5 / 5.0, ty));
-              db1 = texture2D(realityTex, vec2(1.5 / 5.0, ty));
-              db2 = texture2D(realityTex, vec2(2.5 / 5.0, ty));
-              db3 = texture2D(realityTex, vec2(3.5 / 5.0, ty));   // P4 Teil 2: Gesimse, Verdachungen, Lisenen/Felder
-              db4 = texture2D(realityTex, vec2(4.5 / 5.0, ty));   // Farbe der Gliederung (linear)
+              db0 = texture2D(realityTex, vec2(0.5 / 7.0, ty));
+              db1 = texture2D(realityTex, vec2(1.5 / 7.0, ty));
+              db2 = texture2D(realityTex, vec2(2.5 / 7.0, ty));
+              db3 = texture2D(realityTex, vec2(3.5 / 7.0, ty));   // P4 Teil 2: Gesimse, Verdachungen, Lisenen/Felder
+              db4 = texture2D(realityTex, vec2(4.5 / 7.0, ty));   // Farbe der Gliederung (linear)
+              db5 = texture2D(realityTex, vec2(5.5 / 7.0, ty));   // P4 Teil 3: Fensterformat, Achsrhythmus
+              db6 = texture2D(realityTex, vec2(6.5 / 7.0, ty));   // P4 Teil 3: Erdgeschoss (Farbe, Art)
               bh = db1.x; bh2 = db1.y;
             }
             vec2 kk = vec2(bh2 < 0.3 ? 1.1 : bh2 < 0.72 ? 1.0 : 0.89, fract(bh2 * 13.7) < 0.35 ? 1.07 : fract(bh2 * 13.7) < 0.75 ? 1.0 : 0.9);
@@ -2039,6 +2042,16 @@ class World {
             // Achsen und Geschosse an die Wand angepasst: ganze Achsen über die Wandbreite, ganze Geschosse bis zur Traufe
             float bwB = 3.2 / kk.x, fHB = 3.1 / kk.y;
             float bw = hasProf ? (dbH && vBldg.y > 0.5 ? W / vBldg.y : W / max(1.0, floor(W / bwB + 0.5))) : bwB;
+            // P4 Teil 3: Achsrhythmus „a+b“ der Hauptfassade – nach a Achsen eine Pause (db5.w Achsweiten) ohne Fenster;
+            // dahinter läuft das Raster um die Pause verschoben weiter. uLoc0/Weff: Lage und Breite ohne Verschiebung
+            float uLoc0 = uLoc, Weff = W; bool rGap = false;
+            if (dbH && hasProf && db5.z > 0.5 && vBldg.y > db5.z + 0.5) {
+              bw = W / (vBldg.y + db5.w);
+              float r0 = db5.z * bw, r1 = r0 + db5.w * bw;
+              if (uLoc > r0 && uLoc < r1) rGap = true;
+              else if (uLoc >= r1) uLoc -= db5.w * bw;
+              Weff = W - db5.w * bw;
+            }
             float Hs = eave - base;
             float fH = hasProf && Hs > 2.0 ? clamp(Hs / max(1.0, floor(Hs / fHB + 0.5)), 2.6, 4.2) : fHB;
             vec2 gp = vec2(uLoc / bw, h / fH);                  // fortlaufend: Achse, Geschoss
@@ -2349,6 +2362,14 @@ class World {
                 cell = floor(gp);
                 // DB-Häuser: Glas etwa halb so breit wie die Achse, höchstens 1,15 m (Fotos Steinweg); sonst Zufall je Haus
                 sxW = dbH ? clamp(min(1.15, bw * 0.5) / (0.375 * bw), 0.9, 1.45) : mix(0.86, 1.16, fract(bh * 23.7));
+                // P4 Teil 3: Fensterformat aus den Fotos (Breite als Anteil der Achse, Höhe aus dem Seitenverhältnis); das
+                // oberste Geschoss bleibt etwas niedriger. Grenzen: Faschen dürfen sich nicht berühren, Fenster nicht höher
+                // als bisher plus 10 %
+                if (dbH && db5.x > 0.2) {
+                  sxW = clamp(db5.x / 0.375, 0.9, 1.6);
+                  float hWin = 0.375 * sxW * bw * (db5.y > 0.5 ? db5.y : 1.5);
+                  syW = clamp(hWin / (0.539 * fHl), 0.55, 1.1) * (syW < 0.99 ? 0.92 : 1.0);
+                }
                 jxW = dbH && vBldg.y > 0.5 ? 0.0 : (fh(vec2(cell.x * 3.1 + 0.7, bh * 17.0)) - 0.5) * 0.15;   // DB-Achsen: regelmäßig
                 vec2 lf = fract(gp);
                 lf.x = 0.5 + (lf.x - 0.5 - jxW) / sxW;
@@ -2364,7 +2385,8 @@ class World {
                 float wl = (cell.x + 0.5 + jxW - 0.27 * sxW) * bw, wrr = (cell.x + 0.5 + jxW + 0.27 * sxW) * bw;
                 float wt = base + flB + (0.566 + 0.348 * syW) * fHl, wbt = base + flB + (0.566 - 0.312 * syW) * fHl;
                 float tp = min(topAt(vProfA.x + wl), topAt(vProfA.x + wrr));
-                if (W < 1.7 || wl < 0.15 || wrr > W - 0.15 || wt > tp - 0.25 || wbt < vProfC.x + 0.15) winOK = false;
+                float wEdge = dbH && db5.x > 0.2 ? 0.05 : 0.15;   // breite DB-Fenster: Faschen dürfen näher an die Hauskante
+                if (W < 1.7 || rGap || wl < wEdge || wrr > Weff - wEdge || wt > tp - 0.25 || wbt < vProfC.x + 0.15) winOK = false;
                 // Altstadt: blinde Achsen (über dem Erdgeschoss) und vereinzelt zugemauerte Fenster
                 // P4: DB-Häuser mit Laden – das Erdgeschoss ist die Ladenzone, keine Wohnungsfenster darin (sonst ragten
                 // deren obere Hälften über die Schaufenster, als steckten sie im Gehweg)
@@ -2490,8 +2512,10 @@ class World {
               shop = vWPos.x > shopBox.x && vWPos.x < shopBox.z && vWPos.z > shopBox.y && vWPos.z < shopBox.w && (dbH && db0.z > 0.5 ? db0.z < 1.5 : bh < 0.82) && h > -0.3 && h < (dbH ? max(3.1, egTop - 0.1) : 3.1) && W > 2.2;
               if (shop) {
                 float door = step(0.72, fh(cell + bh * 13.0));
-                float lx = fract(gp.x);
+                float lx = dbH ? fract(uLoc / bw) : fract(gp.x);   // DB: echte Lage in der Achse (gp.x ist um das Fensterformat sxW gestaucht)
                 float gx0 = door > 0.5 ? 0.33 : 0.08, gx1 = door > 0.5 ? 0.67 : 0.92, gy0 = door > 0.5 ? 0.02 : 0.5, gy1 = min(dbH ? clamp(egTop - 0.9, 2.55, 3.6) : 2.55, eave - base - 0.4);   // DB: Schaufenster bis unter das Ladenschild
+                float egArt = dbH ? db6.w : 0.0;
+                if (egArt > 1.5 && egArt < 2.5) { gx0 = 0.17; gx1 = 0.83; gy0 = 0.02; }   // Pfeilerhalle: Öffnungen bis zum Boden
                 float ex = 0.025;
                 float inG = step(gx0, lx) * step(lx, gx1) * step(gy0, h) * step(h, gy1);
                 float inF = step(gx0 - ex, lx) * step(lx, gx1 + ex) * step(gy0 - 0.08, h) * step(h, gy1 + 0.08);
@@ -2500,6 +2524,20 @@ class World {
                 fFlat = 1.0;
                 frameC = vec3(0.12, 0.12, 0.13);
                 diffuseColor.rgb *= 1.0 - 0.18 * step(2.65, h);
+                // P4 Teil 3: Ladenzone der DB-Häuser in recherchierter Art und Farbe statt Wandfarbe: Putz glatt, Steinquader
+                // bzw. -platten mit Lager- und Stoßfugen, polierter Granit (glatt, spiegelnd), Fliesen im 25-cm-Raster
+                if (egArt > 0.5 && inF < 0.5) {
+                  vec3 eC = db6.rgb * sampledDiffuseColor.rgb;
+                  float jt = 0.0;
+                  if (egArt > 1.5 && egArt < 2.5) {
+                    float row = floor(h / 0.42);
+                    jt = max(step(fract(h / 0.42), 0.06), step(fract((uLoc + mod(row, 2.0) * 0.45) / 0.9), 0.025));
+                  } else if (egArt > 3.5) jt = max(step(fract(h / 0.25), 0.07), step(fract(uLoc / 0.25), 0.07));
+                  else if (egArt > 2.5) { fPol = 1.0; jt = step(fract(uLoc / 1.2), 0.012); }
+                  jt = mix(jt, 0.12, smoothstep(0.02, 0.06, fwidth(h)));
+                  diffuseColor.rgb = eC * (1.0 - 0.3 * jt) * (0.94 + 0.12 * fh(floor(vec2(uLoc / 0.9, h / 0.42))));
+                  relief = 1.0 - 0.2 * jt;
+                }
                 fShop = inG;
               } else if (h < 0.45 && h > -2.5) {
                 // Sockel aus Stein
@@ -2575,7 +2613,7 @@ class World {
                   } else if (de < (kons ? 0.56 : zahn ? 0.42 : 0.3) + shY) relief *= 0.74;   // Schatten unter dem Gesims
                 }
                 if (lisK > 0.5 && vBldg.y > 0.5 && h > egTop && de > 0.0) {
-                  float lw = min(0.48, bw * 0.24), e = min(uLoc, W - uLoc);
+                  float lw = min(0.48, bw * 0.24), e = min(uLoc0, W - uLoc0);
                   float bi = floor((h - egTop) / 0.36), wq = lisK > 1.5 && mod(bi, 2.0) > 0.5 ? lw * 0.7 : lw;
                   if (e < wq) {
                     diffuseColor.rgb = glC * (lisK > 1.5 ? 1.0 - 0.3 * step(fract((h - egTop) / 0.36), 0.07) : 1.0) * (e > wq - 0.035 ? 0.86 : 1.0);
@@ -2614,6 +2652,7 @@ class World {
             diffuseColor.rgb *= 1.0 - 0.5 * fNicheSh * (1.0 - uNight) * step(0.5, glass + frame);   // P2: Nischenschatten nur auf Glas und Rahmen
             fGlass = glass; fGlassVar = fh(cell * 1.7 + bh * 3.0);
             fRough = mix(mix(0.88, 0.5, frame), 0.07 + 0.08 * fGlassVar, glass) * (1.0 - 0.42 * uWet * (1.0 - glass));
+            fRough = mix(fRough, 0.22, fPol);
             // Putz: großflächige Flecken und senkrechte Schmutzfahnen
             vec2 wp = vec2(vWPos.x + vWPos.z, vWPos.y);
             float big = texture2D(detailMap, wp * 0.045).r;

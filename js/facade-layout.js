@@ -14,13 +14,19 @@
 //            1 = 1. OG), Lisenen/Felder (1 glatte, 2 gequaderte Ecklisenen + 4 Brüstungsfelder + 8 oberste Reihe
 //            Segmentbogen), Gliederung vorhanden (1)
 //   Texel 4: Farbe der Gliederung (Gesimse, Faschen, Lisenen) linear RGB aus merkmale.gliederung
+//   Texel 5 (P4 Teil 3): Fensterformat – Glasbreite / Achsweite (merkmale.fensterAchse), Höhe / Breite (fensterHB); 0 = Regel;
+//            Achsrhythmus „a+b“ (merkmale.rhythmus, a + b = achsen): Achsen vor der Pause, Pausenbreite in Achsweiten
+//   Texel 6 (P4 Teil 3): Erdgeschoss/Ladenzone – Farbe linear (merkmale.egFarbe), Art (egArt: 1 Putz, 2 Steinquader/-platten
+//            mit Pfeilern und Öffnungen bis zum Boden, 3 polierter Granit, 4 Fliesen); 0 = wie bisher (Wandfarbe)
 // Fensterfamilie: 1 Sprossen, 2 Kreuzstock, 3 modern, 4 Segmentbogen, 5 Rundbogen (0 = wie Sprossen)
 // Debug: window.FacadeLayout.plan(FacadeLayout.house(index), { W, Hs, axes }) bzw. FacadeLayout.rows
 const FacadeLayout = {
   rows: [],              // Zeile → Hausdaten (Index 0 leer)
   byIndex: new Map(),    // LoD2-Index → Hausdaten
   tex: null,
-  TEX_W: 5,              // Texel je Haus in der Datentextur (Shader: realityTex mit x = (k + 0.5) / 5)
+  RHYTHM_GAP: 0.8,       // Pause zwischen den Achsgruppen eines Rhythmus „3+3“ in Achsweiten (Nr. 18: breiter Mittelpfeiler)
+  TEX_W: 7,              // Texel je Haus in der Datentextur (Shader: realityTex mit x = (k + 0.5) / 7)
+  EG_ART: { putz: 1, quader: 2, granit: 3, fliesen: 4 },
 
   // Grenzen, in denen DB-Werte übernommen werden; außerhalb gilt die bisherige Rechnung (Daten passen nicht zur Höhe)
   LIM: { geschoss: [2.5, 5.0], eg: [2.8, 5.6], achse: [1.4, 4.8] },
@@ -73,6 +79,7 @@ const FacadeLayout = {
     return this;
   },
   house(index) { return this.byIndex.get(index) || null; },
+  lin(hex) { return [1, 3, 5].map(i => { const c = parseInt(hex.substr(i, 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); },
 
   // Gliederung der Fassade (P4 Teil 2) aus merkmale: gesimse ["gurt", "gurt", "trauf", "konsol", "zahnschnitt"],
   // verdachung "1. OG gerade" / "1. und 2. OG", lisenen glatt|gequadert, bruestung feld, obersteReihe segmentbogen
@@ -90,7 +97,7 @@ const FacadeLayout = {
   // Gauben und Zwerchhaus (P4) für eine Dachfläche mit Normale n eines DB-Hauses (Grundrissmitte cx, cz): nur die
   // Fläche über der Hauptfassade (erste Straßenfassade) bekommt die recherchierten Aufbauten, alle anderen Flächen keine.
   // Liefert { count, sattel, w, rows, zw } für World.lodDormers, null = keine Aufbauten, undefined = kein DB-Haus.
-  GAUBE: { sattel: [true, 1.3], 'sattel-doppel': [true, 2.3], schiefer: [true, 1.3], segment: [true, 1.1], schlepp: [false, 1.6] },
+  GAUBE: { sattel: [true, 1.3], 'sattel-doppel': [true, 2.3], schiefer: [true, 1.3], segment: [true, 1.35], schlepp: [false, 1.6] },
   dormerPlan(index, n, cx, cz) {
     const q = this.house(index);
     if (!q) return undefined;
@@ -133,8 +140,16 @@ const FacadeLayout = {
   // daher 20 % statt 10 % Entsättigung. Eine warme Gegen-Tönung gegen den Blaustich im Schatten wurde verworfen (macht
   // sonnige Wände gelb). Schatten (≈ 35 % Helligkeit, blaugrau) und Nachmittagssonne (orange) sind die Beleuchtung aller
   // Häuser, nicht die Hausfarbe – eigener Befund in PROJEKT.md.
-  WALL_SAT: 0.8,
-  color(index) { const info = this.house(index); return info ? this.tone(info.m.farbe, this.WALL_SAT) : null; },
+  // P4 Teil 3 (QA Runde 1): kräftige Töne kippten in der Sonne trotzdem (Nr. 34 Altrosa → korallenrot, Nr. 23 Ocker →
+  // gelb). Die Entsättigung hängt jetzt von der Sättigung s = (max − min) / max ab: Faktor WALL_SAT[0] − WALL_SAT[1] · s
+  // (Pastell s ≈ 0,1 → 0,82, Nr. 19 s 0,3 → 0,75, Nr. 34 s 0,42 → 0,70, Nr. 23 s 0,66 → 0,62).
+  WALL_SAT: [0.85, 0.35],
+  color(index) {
+    const info = this.house(index), hex = info && info.m.farbe;
+    if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return null;
+    const c = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16)), mx = Math.max(...c), s = mx ? (mx - Math.min(...c)) / mx : 0;
+    return this.tone(hex, this.WALL_SAT[0] - this.WALL_SAT[1] * s);
+  },
 
   // Straßenfassade der DB zu einer LoD2-Wand (Mitte cx, cz, Richtung tx, tz entlang der Wand): gleiche Richtung und die
   // Wandmitte liegt höchstens 1,5 m neben der Fassadenkante. Liefert den Index in info.f oder −1.
@@ -156,7 +171,9 @@ const FacadeLayout = {
     const m = info.m;
     if (k < 0 || !(m.achsen > 0) || !info.f.length) return 0;
     const bwMain = (info.fl || info.f[0].L) / m.achsen;   // fl: ganze Front, auch wenn LoD2 sie in Stücke teilt
-    const ax = Math.max(1, Math.round(W / bwMain));
+    // mit recherchiertem Rhythmus „a+b“ trägt die Hauptfassade genau die recherchierten Achsen (sonst passt die Pause nicht)
+    const rhy = k === 0 && /^\d+\+\d+$/.test(m.rhythmus || '');
+    const ax = rhy ? m.achsen : Math.max(1, Math.round(W / bwMain));
     const bw = W / ax;
     return bw >= this.LIM.achse[0] && bw <= this.LIM.achse[1] ? ax : 0;
   },
@@ -199,6 +216,12 @@ const FacadeLayout = {
       d[o + 8] = q.wallMat; d[o + 9] = q.egMat; d[o + 10] = q.deck;
       d[o + 12] = q.ges3; d[o + 13] = q.ver; d[o + 14] = q.lis; d[o + 15] = q.gl ? 1 : 0;
       if (q.gl) { d[o + 16] = q.gl[0]; d[o + 17] = q.gl[1]; d[o + 18] = q.gl[2]; }
+      d[o + 20] = q.m.fensterAchse > 0.3 && q.m.fensterAchse < 0.8 ? q.m.fensterAchse : 0;
+      d[o + 21] = q.m.fensterHB > 0.8 && q.m.fensterHB < 2.5 ? q.m.fensterHB : 0;
+      const rh = /^(\d+)\+(\d+)$/.exec(q.m.rhythmus || '');
+      if (rh && +rh[1] + +rh[2] === q.m.achsen) { d[o + 22] = +rh[1]; d[o + 23] = this.RHYTHM_GAP; }
+      const egA = this.EG_ART[q.m.egArt] || 0, egC = egA && /^#[0-9a-f]{6}$/i.test(q.m.egFarbe || '') ? this.lin(q.m.egFarbe) : null;
+      if (egC) { d[o + 24] = egC[0]; d[o + 25] = egC[1]; d[o + 26] = egC[2]; d[o + 27] = egA; }
     }
     const t = new THREE.DataTexture(d, TW, H, THREE.RGBAFormat, THREE.FloatType);
     t.minFilter = t.magFilter = THREE.NearestFilter;

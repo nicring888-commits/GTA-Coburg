@@ -161,6 +161,158 @@
    "bestanden": false,
    "fehler": "Kriterium unter 3: referenz",
    "notiz": "Achsen falsch: 7 gleichmäßig statt 3+3 mit Abstand; Greige zu warm-gelb; QA-Punkt schaut durch eine Gasse (28 m)"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_81.5_-364.6",
+   "adresse": "Steinweg 34",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Fenster, Ladenzone grau, Farbe weniger korallenrot – fehlt: Gauben im Foto dunkel/weiß statt rosa, 3 statt 4"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_80.6_-351.9",
+   "adresse": "Steinweg 32",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Pfeilerhalle mit Quadern, Fensterformat – fehlt: Säulen und Gitter-Oberlicht, Dachhäuser mit je 2 Fenstern"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_40.2_-334.4",
+   "adresse": "Steinweg 27",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Fensterformat, Fliesen-Ladenzone – fehlt: dunkle Holzverdachungen im 1. OG"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_75.1_-317.8",
+   "adresse": "Steinweg 24",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.71,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Mittel 3.71 < 4",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Steinplatten-Pfeilerhalle, Fensterformat – fehlt: Zwerchhaus mit Flachdach kaum sichtbar, kräftiges Gesims über dem EG"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_67.5_-282.6",
+   "adresse": "Steinweg 18",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.43,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Mittel 3.43 < 4",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Rhythmus 3+3 stimmt jetzt – fehlt: Greige wirkt in der Sonne zu gelb, Schieferverkleidete Gauben"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_33.5_-321.1",
+   "adresse": "Steinweg 23",
+   "werte": {
+    "proportionen": 3,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Mittel 3.29 < 4",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Fensterformat stimmt – fehlt: Segmentgauben, Zwerchhaus in der Fassadenflucht, Ocker noch zu gelb"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_46.4_-343.1",
+   "adresse": "Steinweg 29",
+   "werte": {
+    "proportionen": 4,
+    "dach": 2,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.71,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: dach",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Granit-Ladenzone, Fensterformat – Dach weiter Hauptlücke (große Segmentgauben 3+2 fehlen, Dach zu flach)"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33",
+   "werte": {
+    "proportionen": 3,
+    "dach": 2,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: dach",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Fensterformat – Dachform weiter falsch (Giebel statt Walm)"
   }
  ]
 }
