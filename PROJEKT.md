@@ -1769,8 +1769,26 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   heller und wärmer (Nr. 34 #5e4c57 → #8f5e5f, Nr. 32 #435661 → #6c7876, Nr. 25 #838484 → #b6ad9e), sonnige praktisch
   gleich (Nr. 19 10 Uhr #d9bd96 → #d7bb93). Messlauf `cr-steinweg-bounce` im Budget: GPU 4,6 ms, 1.068 Aufrufe,
   5,47 Mio. Dreiecke. Nicht enthalten: Häuser im Umland (`region.js`) und Wahrzeichen mit Steintextur (eigene Shader).
-- [ ] P6 QA mit Bewertung (Frontalbilder `cr-p4b-haeuser` + Abschnittslauf), dann P5 Premium Nr. 1, 5-7, 19, 31;
-  TSL-Zwilling für Nische, Material, Dachdeckung und Gliederung. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der
+- [x] **P6 QA, Runde 1** (02.12.2026): Frontalbilder mit Streulicht `bench/shots/cr-p6-haeuser/` (10 und 16 Uhr, je
+  Seite einmal Sonne) gegen die Commons-Fotos (`data/raw/commons/thumbs/`), Abschnittslauf `cr-steinweg-bounce`.
+  Bewertet mit `tools/reality/qa.js` (Notizen je Haus in `recherche/reality/qa/steinweg-sued.json`): Nr. 23 Ø 3,0 ·
+  29 Ø 3,29 · 33 Ø 3,14 · 34 Ø 3,43 · 32 Ø 3,29 · 24 Ø 3,29 · 27 Ø 3,29 · 18 Ø 3,0 – **keines bestanden**. Noch nicht
+  bewertet: Nr. 4, 15-17, 20, 30 (gleiche Hauptlücken erwartet). Einbindung ins Straßenbild überall 4.
+- [ ] **P4 Teil 3 – Lücken aus der QA**, nach Wirkung sortiert:
+  1. **Fensterformat je Haus** (betrifft fast alle): Glas ist überall ≈ halbe Achse und hoch-schmal; die Fotos zeigen
+     oft breite, fast quadratische Fenster (Nr. 23, 27 ≈ 1,1–1,2 × 1,3 m). Neues Merkmal Fensterbreite/-höhe (aus den
+     Fotos über die Achsbreite geschätzt), Shader und Nische lesen es statt der festen Regel.
+  2. **Erdgeschoss je Haus**: Pfeilerhalle mit Steinplatten/Säulen (Nr. 24, 32), schwarzer Granit mit Goldschrift
+     (Nr. 29), graue Putz-Ladenzone (Nr. 34) – bisher überall Wandfarbe mit dunklen Öffnungen.
+  3. **Dach**: Gauben auf steilen Dächern zu klein (Nr. 29: 5 große Segmentgauben in 2 Reihen), fehlende Segmentgauben
+     (Nr. 23), Zwerchhaus in der Fassadenflucht statt hinter der Traufe (Nr. 23), Nr. 33 Walmdach mit umlaufendem
+     Gesims statt Straßengiebel (LoD2-Dachform prüfen).
+  4. **Farbe satter Töne in der Sonne** (Nr. 34 Altrosa → korallenrot, Nr. 23 Ocker → gelb): Entsättigung abhängig
+     von der Sättigung statt fest 20 %.
+  5. **Achsrhythmus** aus `merkmale.rhythmus` (Nr. 18: 3+3 mit breitem Mittelabstand statt 7 gleichmäßig).
+  6. Befund Engine: diagonale Streifen (Schattenakne) auf Wänden bei streifendem Sonnenlicht in den Weitwinkel-
+     Frontalbildern (Nr. 18, 33 um 10/16 Uhr), in den Abschnittsbildern nicht sichtbar.
+- [ ] Danach P6 Runde 2, P5 Premium Nr. 1, 5-7, 19, 31; TSL-Zwilling für Nische, Material, Dachdeckung und Gliederung. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der
   neuen `data/reality.js`) bleiben unverändert.
 
 ### 7.7 Nach v3.34.0 (Straßen und Tutorial)

@@ -1,0 +1,166 @@
+{
+ "abschnitt": "steinweg-sued",
+ "kriterien": [
+  "proportionen",
+  "dach",
+  "fassade",
+  "fenster",
+  "material",
+  "referenz",
+  "einbindung"
+ ],
+ "pruefungen": [
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_33.5_-321.1",
+   "adresse": "Steinweg 23",
+   "werte": {
+    "proportionen": 3,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 2,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: fenster",
+   "notiz": "Fenster schmal-hoch statt breit (Kreuzstock ~1,2 m); 2 Segmentgauben fehlen; Ocker zu gelb; Zwerchhaus zu klein, sitzt hinter der Traufe statt in der Flucht"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_46.4_-343.1",
+   "adresse": "Steinweg 29",
+   "werte": {
+    "proportionen": 4,
+    "dach": 2,
+    "fassade": 4,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: dach",
+   "notiz": "Farbe, 6 Achsen, Ecklisenen gut; Gauben winzig statt 5 großer Segmentgauben (3+2) auf steilem Biberdach; Ladenzone grau statt schwarzer Granit mit Goldschrift; Fenster zu schmal"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33",
+   "werte": {
+    "proportionen": 3,
+    "dach": 2,
+    "fassade": 4,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.14,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: dach",
+   "notiz": "Gliederung (Zahnschnitt, Faschen) gut; Dach falsch: Giebel zur Straße statt Walmdach mit umlaufendem Gesims und zurückgesetztem Zwerchhaus; Verdachung 1. OG kaum sichtbar"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_81.5_-364.6",
+   "adresse": "Steinweg 34",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 4,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.43,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Mittel 3.43 < 4",
+   "notiz": "Lisenen, Brüstungsfelder, Verdachungen, Segmentbögen gut; Altrosa in der Sonne zu satt-korallenrot; Ladenzone im Foto grauer Putz, im Spiel rote Wand mit schwarzen Fenstern"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_80.6_-351.9",
+   "adresse": "Steinweg 32",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Mittel 3.29 < 4",
+   "notiz": "Verdachungen 1. OG, graue Faschen gut; Pfeilerhalle mit Säulen im EG nur angedeutet; Fenster zu schmal; Dachhäuser mit je einem statt zwei Fenstern"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_75.1_-317.8",
+   "adresse": "Steinweg 24",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Mittel 3.29 < 4",
+   "notiz": "Farbe und 5 Achsen gut; EG-Pfeilerhalle mit Steinplatten fehlt (nur dunkle Öffnung); Fenster zu schmal; Zwerchhaus kaum sichtbar"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_40.2_-334.4",
+   "adresse": "Steinweg 27",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 2,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: fenster",
+   "notiz": "Farbe, 6 Achsen, dunkle Gewände, Zwerchhaus gut; Fenster schmal-hoch statt breit fast quadratisch; Holzverdachungen 1. OG fehlen"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_67.5_-282.6",
+   "adresse": "Steinweg 18",
+   "werte": {
+    "proportionen": 3,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 2,
+    "einbindung": 4
+   },
+   "mittel": 3,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: referenz",
+   "notiz": "Achsen falsch: 7 gleichmäßig statt 3+3 mit Abstand; Greige zu warm-gelb; QA-Punkt schaut durch eine Gasse (28 m)"
+  }
+ ]
+}
