@@ -2311,6 +2311,7 @@ class World {
               // etwas niedriger, Fenster je Haus schmaler oder breiter, je Achse leicht versetzt, im obersten Geschoss
               // kleiner, einzelne blinde Achsen. fHl/flB: Höhe und Unterkante des Geschosses an dieser Stelle
               float fHl = fH, flB = cell.y * fH, sxW = 1.0, syW = 1.0, jxW = 0.0;
+              float egTop = fH;   // P4: Oberkante des Erdgeschosses (Ladenzone der DB-Häuser reicht bis dorthin)
               bool altU = hasProf && vWPos.x > shopBox.x && vWPos.x < shopBox.z && vWPos.z > shopBox.y && vWPos.z < shopBox.w;
               if (altU) {
                 float nF = max(1.0, floor(Hs / fHB + 0.5));
@@ -2335,7 +2336,7 @@ class World {
                       bot += fk; ci += 1.0; fk = fu * (1.0 - dk * (ci - 1.0));
                     }
                   }
-                  fHl = fk; flB = bot;
+                  fHl = fk; flB = bot; egTop = eg;
                   gp.y = h < 0.0 ? h / eg : ci + clamp((h - bot) / fk, 0.0, 0.9999);
                   syW = ci > 1.5 && ci >= nF - 1.0 ? 0.84 : 1.0;   // oberstes Geschoss: kleinere Fenster
                 }
@@ -2359,6 +2360,9 @@ class World {
                 float tp = min(topAt(vProfA.x + wl), topAt(vProfA.x + wrr));
                 if (W < 1.7 || wl < 0.15 || wrr > W - 0.15 || wt > tp - 0.25 || wbt < vProfC.x + 0.15) winOK = false;
                 // Altstadt: blinde Achsen (über dem Erdgeschoss) und vereinzelt zugemauerte Fenster
+                // P4: DB-Häuser mit Laden – das Erdgeschoss ist die Ladenzone, keine Wohnungsfenster darin (sonst ragten
+                // deren obere Hälften über die Schaufenster, als steckten sie im Gehweg)
+                if (dbH && db0.z > 0.5 && db0.z < 1.5 && cell.y < 0.5) winOK = false;
                 if (altU && !dbH && cell.y > 0.5 && (fh(vec2(cell.x * 1.7 + 11.0, bh * 5.0)) < 0.09 || fh(cell * 2.3 + bh * 9.0) < 0.04)) winOK = false;
               }
               if (!winOK) { glass = 0.0; frame = 0.0; relief = 1.0; fFlat = 1.0; }
@@ -2461,11 +2465,11 @@ class World {
                 }
               }
               // Schaufenster im Erdgeschoss der Altstadt
-              shop = vWPos.x > shopBox.x && vWPos.x < shopBox.z && vWPos.z > shopBox.y && vWPos.z < shopBox.w && (dbH && db0.z > 0.5 ? db0.z < 1.5 : bh < 0.82) && h > -0.3 && h < 3.1 && W > 2.2;
+              shop = vWPos.x > shopBox.x && vWPos.x < shopBox.z && vWPos.z > shopBox.y && vWPos.z < shopBox.w && (dbH && db0.z > 0.5 ? db0.z < 1.5 : bh < 0.82) && h > -0.3 && h < (dbH ? max(3.1, egTop - 0.1) : 3.1) && W > 2.2;
               if (shop) {
                 float door = step(0.72, fh(cell + bh * 13.0));
                 float lx = fract(gp.x);
-                float gx0 = door > 0.5 ? 0.33 : 0.08, gx1 = door > 0.5 ? 0.67 : 0.92, gy0 = door > 0.5 ? 0.02 : 0.5, gy1 = min(2.55, eave - base - 0.4);
+                float gx0 = door > 0.5 ? 0.33 : 0.08, gx1 = door > 0.5 ? 0.67 : 0.92, gy0 = door > 0.5 ? 0.02 : 0.5, gy1 = min(dbH ? clamp(egTop - 0.9, 2.55, 3.6) : 2.55, eave - base - 0.4);   // DB: Schaufenster bis unter das Ladenschild
                 float ex = 0.025;
                 float inG = step(gx0, lx) * step(lx, gx1) * step(gy0, h) * step(h, gy1);
                 float inF = step(gx0 - ex, lx) * step(lx, gx1 + ex) * step(gy0 - 0.08, h) * step(h, gy1 + 0.08);
@@ -2881,6 +2885,9 @@ class World {
       }
       // Dächer: Luftbild von oben (oder Ziegel- bzw. Flachdachfarbe ohne Luftbild)
       const rt = roofTarget(ox, oz);
+      // Grundrissmitte (für die Lage der Dachflächen zur Hauptfassade, P4)
+      let cxF = 0, czF = 0;
+      { const o0 = foot[0][0], m0 = o0.length / 2; for (let i = 0; i < o0.length; i += 2) { cxF += o0[i]; czF += o0[i + 1]; } cxF /= m0; czF /= m0; }
       for (const poly of b.r) {
         const rings = this.lodRings(poly);
         const n = this.newell(rings[0], X, RY, Z);
@@ -2897,7 +2904,14 @@ class World {
         if (rHex) col = new THREE.Color(rHex);
         this.triPoly(rings, X, RY, Z, n, (i, j, k) => this.roofTri(target, p(i), p(j), p(k), col, n[0], n[1], n[2], rbl));
         // Gauben auf steilen Dachflächen alter Häuser (Altstadt, Gründerzeit, Denkmäler)
-        if (kit && kit.dormers && !lm && maxY < 26) this.dormerCount += this.lodDormers(rings[0], X, RY, Z, n, target, plain.get(ox, oz), wallCol, col, kit);
+        // Gebäudedatenbank (P4): Gauben und Zwerchhaus laut Recherche statt Zufall (nur über der Hauptfassade)
+        const dPlan = FL && !lm && maxY < 26 ? FL.dormerPlan(idx, n, cxF, czF) : undefined;
+        if (dPlan !== undefined) {
+          const built = dPlan ? this.lodDormers(rings[0], X, RY, Z, n, target, plain.get(ox, oz), wallCol, col, kit || { rnd: () => 0.5, win: 0 }, dPlan) : 0;
+          this.dormerCount += built;
+          if (dPlan) { const ad = FL.house(idx).adr; (this.realityDormers || (this.realityDormers = {}))[ad] = ((this.realityDormers[ad]) || 0) + built; }   // Prüfung: game.world.realityDormers
+        }
+        else if (kit && kit.dormers && !lm && maxY < 26) this.dormerCount += this.lodDormers(rings[0], X, RY, Z, n, target, plain.get(ox, oz), wallCol, col, kit);
       }
       // Kollision und Abfragen
       for (const rings of foot) {
@@ -3004,9 +3018,10 @@ class World {
   // Gauben auf einer steilen LoD2-Dachfläche (seit v3.8.0): Fläche 35–65° geneigt, ≥ 6 m lang, ≥ 3 m hoch; eine Reihe
   // Schlepp- bzw. Satteldachgauben (bei hohen Dächern eine zweite, kleinere), nur wo die Gaube ganz auf der Fläche liegt.
   // Front mit Fenster und Wangen in der Wandfarbe, Dach mit Luftbild. Gibt die Zahl der Gauben zurück.
-  lodDormers(ring, X, RY, Z, n, rt, pb, wallCol, roofCol, kit) {
+  // plan (optional, Gebäudedatenbank P4): { count, sattel, w, rows, zw } statt Zufall; auch auf steilen Mansardflächen
+  lodDormers(ring, X, RY, Z, n, rt, pb, wallCol, roofCol, kit, plan) {
     const r = kit.rnd;
-    if (r() > kit.dormers || n[1] < 0.42 || n[1] > 0.82) return 0;
+    if (plan ? n[1] < 0.18 || n[1] > 0.94 : r() > kit.dormers || n[1] < 0.42 || n[1] > 0.82) return 0;
     let hx = n[0], hz = n[2];
     const hl = Math.hypot(hx, hz), tn = hl / n[1];
     hx /= hl; hz /= hl;
@@ -3019,26 +3034,54 @@ class World {
       yEave = Math.min(yEave, Yv[k]);
     }
     const rise = yTop - yEave, len = sMax - sMin;
-    if (rise < 3 || len < 6) return 0;
+    if (plan ? rise < 1.8 || len < 4 : rise < 3 || len < 6) return 0;
     const poly = []; for (let k = 0; k < ring.length; k++) poly.push(S[k], T[k]);
     const inside = (s, t) => U.pointInPoly(s, t, poly);
     const P = (s, t, y) => [ax * s + hx * t, y, az * s + hz * t];
     const tAt = y => tTop + (yTop - y) / tn;
-    const sattel = kit.win === 3 || r() < 0.35, frameC = new THREE.Color('#ece9e2'), glass = new THREE.Color('#1c2228');
+    const sattel = plan ? plan.sattel : kit.win === 3 || r() < 0.35, frameC = new THREE.Color('#ece9e2'), glass = new THREE.Color('#1c2228');
     const nOut = [hx, 0, hz];
     const cheekL = [-ax, 0, -az], cheekR = [ax, 0, az];
     let built = 0;
-    const rows = rise > 7 && r() < 0.45 ? [[0.28, 1.0], [0.62, 0.75]] : [[0.3, 1.0]];
-    for (const [fr, sc] of rows) {
-      const yF = yEave + fr * rise, hD = Math.min(1.45, 0.42 * rise) * sc, w = (sattel ? 1.3 : 1.6) * sc;
+    // Zwerchhaus (Plan): Wand der Fassade läuft über die Traufe hoch, Satteldach quer zum Hauptdach, Fenster nebeneinander
+    const sMid = (sMin + sMax) / 2;
+    let zwW = 0;
+    if (plan && plan.zw) {
+      zwW = Math.min(Math.max(plan.zw.fenster * 1.25 + 0.9, 2.2), len * 0.5);
+      const hZ = Math.min(2.7, 0.62 * rise), yF = yEave, tF = tAt(yF) + 0.05, yFT = yF + hZ, yR = yFT + (plan.zw.dreieck ? zwW * 0.42 : 0.35);
+      const s0 = sMid - zwW / 2, s1 = sMid + zwW / 2, dB = (yR - yF) / tn, dE = hZ / tn;
+      if (inside(s0, tF - dB) && inside(s1, tF - dB)) {
+        HouseKit.quad(pb, P(s0, tF, yF - 0.2), P(s1, tF, yF - 0.2), P(s1, tF, yFT), P(s0, tF, yFT), wallCol, nOut);
+        pb.tri(P(s0, tF, yFT), P(s1, tF, yFT), P(sMid, tF, yR), wallCol, null, null, null, ...nOut);
+        const nw = plan.zw.fenster, ww = Math.min(0.9, (zwW - 0.6) / nw - 0.35);
+        for (let k = 0; k < nw; k++) {
+          const c = s0 + (k + 0.5) * zwW / nw, wy0 = yF + 0.45, wy1 = Math.min(yFT - 0.2, wy0 + 1.35);
+          HouseKit.quad(pb, P(c - ww / 2, tF + 0.02, wy0), P(c + ww / 2, tF + 0.02, wy0), P(c + ww / 2, tF + 0.02, wy1), P(c - ww / 2, tF + 0.02, wy1), frameC, nOut);
+          HouseKit.quad(pb, P(c - ww / 2 + 0.07, tF + 0.03, wy0 + 0.07), P(c + ww / 2 - 0.07, tF + 0.03, wy0 + 0.07), P(c + ww / 2 - 0.07, tF + 0.03, wy1 - 0.07), P(c - ww / 2 + 0.07, tF + 0.03, wy1 - 0.07), glass, nOut);
+        }
+        const o = 0.2;
+        HouseKit.rquad(this, rt, P(s0 - o, tF + o, yFT - o * 0.8), P(sMid, tF + o, yR), P(sMid, tF - dB, yR), P(s0 - o, tF - dE, yFT - o * 0.8), roofCol, [-ax + hx * 0.3, 1, -az + hz * 0.3]);
+        HouseKit.rquad(this, rt, P(s1 + o, tF + o, yFT - o * 0.8), P(sMid, tF + o, yR), P(sMid, tF - dB, yR), P(s1 + o, tF - dE, yFT - o * 0.8), roofCol, [ax + hx * 0.3, 1, az + hz * 0.3]);
+        pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dE, yFT), wallCol, null, null, null, ...cheekL);
+        pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), wallCol, null, null, null, ...cheekR);
+        built++;
+        if (plan.house) plan.house._zw = true;
+      } else zwW = 0;
+    }
+    const rows = plan ? (plan.rows || [[0.3, 1.0, plan.count]]) : rise > 7 && r() < 0.45 ? [[0.28, 1.0], [0.62, 0.75]] : [[0.3, 1.0]];
+    for (const [fr, sc, want] of rows) {
+      const yF = yEave + fr * rise, hD = Math.min(1.45, 0.42 * rise) * sc, w = (plan ? plan.w : sattel ? 1.3 : 1.6) * sc;
       if (hD < 0.9) continue;
       const tF = tAt(yF), yFT = yF + hD;
-      const cnt = U.clamp(Math.floor((len - 2) / 3.4 * (sc < 1 ? 0.6 : 1)), 1, 4), sp = Math.min(3.4, (len - 2) / cnt), sMid = (sMin + sMax) / 2;
+      const cnt = plan ? Math.min(want || 0, Math.floor((len - zwW - 1) / (w + 0.9))) : U.clamp(Math.floor((len - 2) / 3.4 * (sc < 1 ? 0.6 : 1)), 1, 4);
+      if (cnt < 1) continue;
+      const sp = plan ? Math.min(3.4, (len - zwW - 1) / cnt) : Math.min(3.4, (len - 2) / cnt);
       // Tiefe bis zum Hauptdach: Schleppdach 0,27 geneigt, Satteldachgaube bis zum First der Gaube
       const k = 0.27, yR = yFT + w / 2 * 0.9;
       const dB = sattel ? (yR - yF) / tn : hD / Math.max(tn - k, 0.15);
       for (let c = 0; c < cnt; c++) {
-        const sc0 = sMid + (c - (cnt - 1) / 2) * sp, s0 = sc0 - w / 2, s1 = sc0 + w / 2;
+        // mit Zwerchhaus: Gauben links und rechts davon (Mitte frei)
+        const off = (c - (cnt - 1) / 2) * sp, sc0 = sMid + off + (zwW && plan ? Math.sign(off || (c < cnt / 2 ? -1 : 1)) * zwW / 2 : 0), s0 = sc0 - w / 2, s1 = sc0 + w / 2;
         if (!inside(s0 - 0.5, tF + 0.3) || !inside(s1 + 0.5, tF + 0.3) || !inside(s0 - 0.5, tF - dB - 0.3) || !inside(s1 + 0.5, tF - dB - 0.3)) continue;
         // Front mit Fenster (Rahmen und Glas leicht davor)
         HouseKit.quad(pb, P(s0, tF, yF - 0.1), P(s1, tF, yF - 0.1), P(s1, tF, yFT), P(s0, tF, yFT), wallCol, nOut);
@@ -3060,6 +3103,7 @@ class World {
           pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), wallCol, null, null, null, ...cheekR);
         }
         built++;
+        if (plan && plan.house) plan.house._dormers = (plan.house._dormers || 0) + 1;
       }
     }
     return built;

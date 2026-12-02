@@ -58,6 +58,7 @@ const FacadeLayout = {
         egMat: this.MAT[m.egMaterial] || 0,
         deck: (m.dach && this.DECK[m.dach.deckung]) || 0,
         seed: s,
+        fl: r.fl || 0,
         f: (r.f || []).map(q => { const dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz) || 1; return { a: [q[0], q[1]], b: [q[2], q[3]], t: [dx / L, dz / L], L }; }),
       };
       this.rows.push(info);
@@ -66,6 +67,35 @@ const FacadeLayout = {
     return this;
   },
   house(index) { return this.byIndex.get(index) || null; },
+
+  // Gauben und Zwerchhaus (P4) für eine Dachfläche mit Normale n eines DB-Hauses (Grundrissmitte cx, cz): nur die
+  // Fläche über der Hauptfassade (erste Straßenfassade) bekommt die recherchierten Aufbauten, alle anderen Flächen keine.
+  // Liefert { count, sattel, w, rows, zw } für World.lodDormers, null = keine Aufbauten, undefined = kein DB-Haus.
+  GAUBE: { sattel: [true, 1.3], 'sattel-doppel': [true, 2.3], schiefer: [true, 1.3], segment: [true, 1.1], schlepp: [false, 1.6] },
+  dormerPlan(index, n, cx, cz) {
+    const q = this.house(index);
+    if (!q) return undefined;
+    const m = q.m, f = q.f[0];
+    if (!f || (!m.gauben && !m.zwerchhaus)) return null;
+    const hl = Math.hypot(n[0], n[2]);
+    if (hl < 0.2) return null;
+    let nx = f.t[1], nz = -f.t[0];
+    const mx = (f.a[0] + f.b[0]) / 2, mz = (f.a[1] + f.b[1]) / 2;
+    if (nx * (mx - cx) + nz * (mz - cz) < 0) { nx = -nx; nz = -nz; }
+    if ((n[0] * nx + n[2] * nz) / hl < 0.8) return null;
+    const g = m.gauben || {}, t = this.GAUBE[g.typ] || this.GAUBE.sattel, z = m.zwerchhaus;
+    // mehrere Dachhäuser nebeneinander (z. B. Nr. 32) = breite Satteldachgauben statt eines Zwerchhauses
+    // je Haus nur so viele Aufbauten wie recherchiert, auch wenn mehrere Dachflächen (Mansarde) zur Front zeigen
+    const done = q._dormers || 0;
+    if (z && z.anzahl > 1) return z.anzahl - done > 0 ? { count: z.anzahl - done, sattel: true, w: Math.min(2.6, (z.fenster || 2) * 1.0 + 0.5), rows: null, zw: null, house: q } : null;
+    const left = Math.max(0, (g.anzahl || 0) - done), zwLeft = z && !q._zw;
+    if (!left && !zwLeft) return null;
+    return {
+      count: left, sattel: t[0], w: t[1], house: q,
+      rows: g.reihen && !done ? [[0.28, 1.0, 3], [0.62, 0.75, 2]] : null,
+      zw: zwLeft ? { fenster: z.fenster || 2, dreieck: z.giebel !== 'schiefer-flach' } : null,
+    };
+  },
 
   // Dachflächen eines DB-Hauses: aBldg (Zeile, 0) und Dachfarbe aus merkmale.dach.farbe – nur bei bekannter Deckung
   roofAttr(index) { const q = this.house(index); return q && q.deck ? [1000 + q.row, 0] : null; },
@@ -100,7 +130,7 @@ const FacadeLayout = {
   axesFor(info, k, W) {
     const m = info.m;
     if (k < 0 || !(m.achsen > 0) || !info.f.length) return 0;
-    const bwMain = info.f[0].L / m.achsen;
+    const bwMain = (info.fl || info.f[0].L) / m.achsen;   // fl: ganze Front, auch wenn LoD2 sie in Stücke teilt
     const ax = Math.max(1, Math.round(W / bwMain));
     const bw = W / ax;
     return bw >= this.LIM.achse[0] && bw <= this.LIM.achse[1] ? ax : 0;
