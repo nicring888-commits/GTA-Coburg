@@ -3060,7 +3060,8 @@
     ],
     "sicherheit": "foto",
     "traufeLod2": 15.8,
-    "firstLod2": 23.7
+    "firstLod2": 23.7,
+    "lisenen": "glatt"
    },
    "quellen": [],
    "referenzen": {
@@ -5911,7 +5912,8 @@
     ],
     "sicherheit": "nachbarfoto",
     "traufeLod2": 18.1,
-    "firstLod2": 22.4
+    "firstLod2": 22.4,
+    "lisenen": "glatt"
    },
    "quellen": [
     {
@@ -8342,7 +8344,8 @@
     ],
     "sicherheit": "foto",
     "traufeLod2": 11.7,
-    "firstLod2": 15.6
+    "firstLod2": 15.6,
+    "lisenen": "glatt"
    },
    "quellen": [],
    "referenzen": {
@@ -11418,7 +11421,8 @@
     ],
     "sicherheit": "foto",
     "traufeLod2": 13.2,
-    "firstLod2": 19.2
+    "firstLod2": 19.2,
+    "lisenen": "glatt"
    },
    "quellen": [],
    "referenzen": {
@@ -13548,7 +13552,9 @@
     ],
     "sicherheit": "foto",
     "traufeLod2": 11.5,
-    "firstLod2": 17.1
+    "firstLod2": 17.1,
+    "lisenen": "gequadert",
+    "bruestung": "feld"
    },
    "quellen": [],
    "referenzen": {

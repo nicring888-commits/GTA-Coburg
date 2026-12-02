@@ -10,12 +10,17 @@
 //   Texel 1: Zufall 1, Zufall 2 (aus der ID), Fensterfamilie (P2), Nischentiefe in m (P2)
 //   Texel 2: Wandmaterial, Erdgeschossmaterial (P3; 0 = wie bisher, sonst Ebene + 1 in den Material-Arrays),
 //            Dachdeckung (P3: 0 wie bisher, 1 Biberschwanz als Form im Shader, 2 Schiefer, 3 Falzziegel), frei
+//   Texel 3 (P4 Teil 2): Gesimse (Gurtgesimse 0–3 + 4 Traufgesims + 8 Konsolen + 16 Zahnschnitt), Verdachungen (Bit je OG,
+//            1 = 1. OG), Lisenen/Felder (1 glatte, 2 gequaderte Ecklisenen + 4 Brüstungsfelder + 8 oberste Reihe
+//            Segmentbogen), Gliederung vorhanden (1)
+//   Texel 4: Farbe der Gliederung (Gesimse, Faschen, Lisenen) linear RGB aus merkmale.gliederung
 // Fensterfamilie: 1 Sprossen, 2 Kreuzstock, 3 modern, 4 Segmentbogen, 5 Rundbogen (0 = wie Sprossen)
 // Debug: window.FacadeLayout.plan(FacadeLayout.house(index), { W, Hs, axes }) bzw. FacadeLayout.rows
 const FacadeLayout = {
   rows: [],              // Zeile → Hausdaten (Index 0 leer)
   byIndex: new Map(),    // LoD2-Index → Hausdaten
   tex: null,
+  TEX_W: 5,              // Texel je Haus in der Datentextur (Shader: realityTex mit x = (k + 0.5) / 5)
 
   // Grenzen, in denen DB-Werte übernommen werden; außerhalb gilt die bisherige Rechnung (Daten passen nicht zur Höhe)
   LIM: { geschoss: [2.5, 5.0], eg: [2.8, 5.6], achse: [1.4, 4.8] },
@@ -57,6 +62,7 @@ const FacadeLayout = {
         wallMat: this.MAT[m.material] || 0,
         egMat: this.MAT[m.egMaterial] || 0,
         deck: (m.dach && this.DECK[m.dach.deckung]) || 0,
+        ...this.ornament(m),
         seed: s,
         fl: r.fl || 0,
         f: (r.f || []).map(q => { const dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz) || 1; return { a: [q[0], q[1]], b: [q[2], q[3]], t: [dx / L, dz / L], L }; }),
@@ -67,6 +73,19 @@ const FacadeLayout = {
     return this;
   },
   house(index) { return this.byIndex.get(index) || null; },
+
+  // Gliederung der Fassade (P4 Teil 2) aus merkmale: gesimse ["gurt", "gurt", "trauf", "konsol", "zahnschnitt"],
+  // verdachung "1. OG gerade" / "1. und 2. OG", lisenen glatt|gequadert, bruestung feld, obersteReihe segmentbogen
+  ornament(m) {
+    const ges = Array.isArray(m.gesimse) ? m.gesimse : [];
+    const gurt = Math.min(3, ges.filter(x => x === 'gurt').length);
+    const ges3 = gurt + (ges.includes('trauf') || ges.includes('konsol') || ges.includes('zahnschnitt') ? 4 : 0) + (ges.includes('konsol') ? 8 : 0) + (ges.includes('zahnschnitt') ? 16 : 0);
+    let ver = 0;
+    if (typeof m.verdachung === 'string') for (const k of m.verdachung.matchAll(/(\d)\./g)) ver |= 1 << (+k[1] - 1);
+    const lis = (m.lisenen === 'gequadert' ? 2 : m.lisenen ? 1 : 0) + (m.bruestung ? 4 : 0) + (m.obersteReihe === 'segmentbogen' ? 8 : 0);
+    const gl = this.tone(m.gliederung);
+    return { ges3, ver, lis, gl: gl ? [1, 3, 5].map(i => { const c = parseInt(gl.substr(i, 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }) : null };
+  },
 
   // Gauben und Zwerchhaus (P4) für eine Dachfläche mit Normale n eines DB-Hauses (Grundrissmitte cx, cz): nur die
   // Fläche über der Hauptfassade (erste Straßenfassade) bekommt die recherchierten Aufbauten, alle anderen Flächen keine.
@@ -91,25 +110,31 @@ const FacadeLayout = {
     const left = Math.max(0, (g.anzahl || 0) - done), zwLeft = z && !q._zw;
     if (!left && !zwLeft) return null;
     return {
-      count: left, sattel: t[0], w: t[1], house: q,
+      count: left, sattel: t[0], w: t[1], house: q, seg: g.typ === 'segment',
       rows: g.reihen && !done ? [[0.28, 1.0, 3], [0.62, 0.75, 2]] : null,
-      zw: zwLeft ? { fenster: z.fenster || 2, dreieck: z.giebel !== 'schiefer-flach' } : null,
+      zw: zwLeft ? { fenster: z.fenster || 2, dreieck: z.giebel !== 'schiefer-flach', seg: /segment/.test(z.giebel || '') } : null,
     };
   },
 
   // Dachflächen eines DB-Hauses: aBldg (Zeile, 0) und Dachfarbe aus merkmale.dach.farbe – nur bei bekannter Deckung
   roofAttr(index) { const q = this.house(index); return q && q.deck ? [1000 + q.row, 0] : null; },
   roofColor(index) { const q = this.house(index); return q && q.deck && q.m.dach && q.m.dach.farbe ? this.tone(q.m.dach.farbe) : null; },
-  tone(hex) {
+  tone(hex, sat = 0.9) {
     if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return null;
     const c = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255);
     const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-    return '#' + c.map(v => Math.round(Math.max(0, Math.min(1, l + (v - l) * 0.9)) * 255).toString(16).padStart(2, '0')).join('');
+    return '#' + c.map(v => Math.round(Math.max(0, Math.min(1, l + (v - l) * sat)) * 255).toString(16).padStart(2, '0')).join('');
   },
 
   // Fassadenfarbe (P3) aus merkmale.farbe (Fotoeindruck) leicht entsättigt, damit sie in der Bildbearbeitung des Spiels
   // nicht greller wirkt als die Palette der Altstadt; null = Palette wie bisher
-  color(index) { const info = this.house(index); return info ? this.tone(info.m.farbe) : null; },
+  // P4 Teil 2 – Farbkalibrierung, gemessen mit bench/reality-houses.js (RH.measure, Median der Wandpixel, 02.12.2026):
+  // in der Vormittagssonne kommt die Farbe in der richtigen Helligkeit, aber satter an (Nr. 19 Soll #e9c8a4 → #ddb883),
+  // daher 20 % statt 10 % Entsättigung. Eine warme Gegen-Tönung gegen den Blaustich im Schatten wurde verworfen (macht
+  // sonnige Wände gelb). Schatten (≈ 35 % Helligkeit, blaugrau) und Nachmittagssonne (orange) sind die Beleuchtung aller
+  // Häuser, nicht die Hausfarbe – eigener Befund in PROJEKT.md.
+  WALL_SAT: 0.8,
+  color(index) { const info = this.house(index); return info ? this.tone(info.m.farbe, this.WALL_SAT) : null; },
 
   // Straßenfassade der DB zu einer LoD2-Wand (Mitte cx, cz, Richtung tx, tz entlang der Wand): gleiche Richtung und die
   // Wandmitte liegt höchstens 1,5 m neben der Fassadenkante. Liefert den Index in info.f oder −1.
@@ -165,15 +190,17 @@ const FacadeLayout = {
   // dieselben Grenzen zusätzlich je Wand (Hs der Wand), wie FacadeLayout.floors.
   texture(THREE) {
     if (this.tex) return this.tex;
-    const H = Math.max(1, this.rows.length), d = new Float32Array(3 * H * 4);
+    const TW = this.TEX_W, H = Math.max(1, this.rows.length), d = new Float32Array(TW * H * 4);
     for (let r = 1; r < this.rows.length; r++) {
-      const q = this.rows[r], o = r * 12;
+      const q = this.rows[r], o = r * TW * 4;
       d[o] = q.nF;   // Grenzen prüft der Shader je Wand (Traufe der Wand), wie FacadeLayout.floors
       d[o + 1] = q.egRatio; d[o + 2] = q.shop; d[o + 3] = q.winK;
       d[o + 4] = q.seed[0]; d[o + 5] = q.seed[1]; d[o + 6] = q.family; d[o + 7] = q.depth;
       d[o + 8] = q.wallMat; d[o + 9] = q.egMat; d[o + 10] = q.deck;
+      d[o + 12] = q.ges3; d[o + 13] = q.ver; d[o + 14] = q.lis; d[o + 15] = q.gl ? 1 : 0;
+      if (q.gl) { d[o + 16] = q.gl[0]; d[o + 17] = q.gl[1]; d[o + 18] = q.gl[2]; }
     }
-    const t = new THREE.DataTexture(d, 3, H, THREE.RGBAFormat, THREE.FloatType);
+    const t = new THREE.DataTexture(d, TW, H, THREE.RGBAFormat, THREE.FloatType);
     t.minFilter = t.magFilter = THREE.NearestFilter;
     t.generateMipmaps = false;
     t.needsUpdate = true;

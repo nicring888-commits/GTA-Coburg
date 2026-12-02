@@ -1,0 +1,366 @@
+{
+ "abschnitt": "steinweg-sued",
+ "hinweis": "Frontale QA-Ansichten je DB-Haus (bench/reality-houses.js, RH.point): Blick senkrecht auf die Hauptfassade, Abstand bis zum Gegenüber, fov passend, clean = Passanten, Autos und Stadtmöbel ausgeblendet.",
+ "points": [
+  {
+   "id": "h1",
+   "name": "Steinweg 1 frontal",
+   "at": [
+    28.7,
+    -195
+   ],
+   "yaw": 268.7,
+   "dist": 12.8,
+   "h": 4.5,
+   "lookH": 10.6,
+   "fov": 84,
+   "row": 1,
+   "clean": true
+  },
+  {
+   "id": "h5-7",
+   "name": "Steinweg 5-7 frontal",
+   "at": [
+    31.6,
+    -229.15
+   ],
+   "yaw": 273.5,
+   "dist": 14.3,
+   "h": 4.5,
+   "lookH": 13,
+   "fov": 89,
+   "row": 2,
+   "clean": true
+  },
+  {
+   "id": "h13",
+   "name": "Steinweg 13 frontal",
+   "at": [
+    35.95,
+    -256.8
+   ],
+   "yaw": 279.5,
+   "dist": 13.3,
+   "h": 4.5,
+   "lookH": 12.3,
+   "fov": 90,
+   "row": 3,
+   "clean": true
+  },
+  {
+   "id": "h15-17",
+   "name": "Steinweg 15-17 frontal",
+   "at": [
+    41.2,
+    -276.35
+   ],
+   "yaw": 282.5,
+   "dist": 10.8,
+   "h": 4.5,
+   "lookH": 12.2,
+   "fov": 95,
+   "row": 4,
+   "clean": true
+  },
+  {
+   "id": "h19",
+   "name": "Steinweg 19 frontal",
+   "at": [
+    45.8,
+    -295.85
+   ],
+   "yaw": 280,
+   "dist": 28.3,
+   "h": 4.5,
+   "lookH": 9.4,
+   "fov": 50,
+   "row": 5,
+   "clean": true
+  },
+  {
+   "id": "h21",
+   "name": "Steinweg 21 frontal",
+   "at": [
+    47.9,
+    -308.4
+   ],
+   "yaw": 279,
+   "dist": 8.8,
+   "h": 4.5,
+   "lookH": 9.4,
+   "fov": 95,
+   "row": 6,
+   "clean": true
+  },
+  {
+   "id": "h23",
+   "name": "Steinweg 23 frontal",
+   "at": [
+    49.7,
+    -318.3
+   ],
+   "yaw": 279.5,
+   "dist": 8.8,
+   "h": 4.5,
+   "lookH": 10.3,
+   "fov": 95,
+   "row": 7,
+   "clean": true
+  },
+  {
+   "id": "h26",
+   "name": "Steinweg 26 frontal",
+   "at": [
+    63.05,
+    -329
+   ],
+   "yaw": 104.7,
+   "dist": 9.3,
+   "h": 4.5,
+   "lookH": 8.3,
+   "fov": 90,
+   "row": 8,
+   "clean": true
+  },
+  {
+   "id": "h24",
+   "name": "Steinweg 24 frontal",
+   "at": [
+    60.9,
+    -321.05
+   ],
+   "yaw": 104.6,
+   "dist": 8.8,
+   "h": 4.4,
+   "lookH": 8.1,
+   "fov": 92,
+   "row": 9,
+   "clean": true
+  },
+  {
+   "id": "h22",
+   "name": "Steinweg 22 frontal",
+   "at": [
+    59.2,
+    -312.65
+   ],
+   "yaw": 98.4,
+   "dist": 8.8,
+   "h": 4.5,
+   "lookH": 8.6,
+   "fov": 95,
+   "row": 10,
+   "clean": true
+  },
+  {
+   "id": "h18",
+   "name": "Steinweg 18 frontal",
+   "at": [
+    55.5,
+    -284.8
+   ],
+   "yaw": 99.9,
+   "dist": 28.3,
+   "h": 4.4,
+   "lookH": 8,
+   "fov": 50,
+   "row": 11,
+   "clean": true
+  },
+  {
+   "id": "h16",
+   "name": "Steinweg 16 frontal",
+   "at": [
+    53.3,
+    -273.7
+   ],
+   "yaw": 101.1,
+   "dist": 10.8,
+   "h": 4.5,
+   "lookH": 9.7,
+   "fov": 89,
+   "row": 12,
+   "clean": true
+  },
+  {
+   "id": "h6",
+   "name": "Steinweg 6 frontal",
+   "at": [
+    47.2,
+    -227
+   ],
+   "yaw": 94.6,
+   "dist": 14.3,
+   "h": 4.5,
+   "lookH": 10.2,
+   "fov": 76,
+   "row": 13,
+   "clean": true
+  },
+  {
+   "id": "h4",
+   "name": "Steinweg 4 frontal",
+   "at": [
+    46.3,
+    -215.8
+   ],
+   "yaw": 94.6,
+   "dist": 14.3,
+   "h": 4.2,
+   "lookH": 7.6,
+   "fov": 62,
+   "row": 14,
+   "clean": true
+  },
+  {
+   "id": "h29",
+   "name": "Steinweg 29 frontal",
+   "at": [
+    54.75,
+    -342.2
+   ],
+   "yaw": 278.5,
+   "dist": 9.8,
+   "h": 4.5,
+   "lookH": 10.6,
+   "fov": 95,
+   "row": 15,
+   "clean": true
+  },
+  {
+   "id": "h31",
+   "name": "Steinweg 31 frontal",
+   "at": [
+    56.25,
+    -350.7
+   ],
+   "yaw": 284.4,
+   "dist": 10.8,
+   "h": 4.5,
+   "lookH": 12,
+   "fov": 95,
+   "row": 16,
+   "clean": true
+  },
+  {
+   "id": "h33",
+   "name": "Steinweg 33 frontal",
+   "at": [
+    60.5,
+    -365.9
+   ],
+   "yaw": 286.7,
+   "dist": 10.3,
+   "h": 4.5,
+   "lookH": 10.4,
+   "fov": 95,
+   "row": 17,
+   "clean": true
+  },
+  {
+   "id": "h34",
+   "name": "Steinweg 34 frontal",
+   "at": [
+    72.55,
+    -365.65
+   ],
+   "yaw": 107.5,
+   "dist": 10.3,
+   "h": 4.5,
+   "lookH": 9.4,
+   "fov": 91,
+   "row": 18,
+   "clean": true
+  },
+  {
+   "id": "h32",
+   "name": "Steinweg 32 frontal",
+   "at": [
+    68.75,
+    -351.05
+   ],
+   "yaw": 102.7,
+   "dist": 10.8,
+   "h": 4.5,
+   "lookH": 9,
+   "fov": 85,
+   "row": 19,
+   "clean": true
+  },
+  {
+   "id": "h25",
+   "name": "Steinweg 25 frontal",
+   "at": [
+    51,
+    -324.35
+   ],
+   "yaw": 284.3,
+   "dist": 8.8,
+   "h": 4.5,
+   "lookH": 9.2,
+   "fov": 95,
+   "row": 20,
+   "clean": true
+  },
+  {
+   "id": "h27",
+   "name": "Steinweg 27 frontal",
+   "at": [
+    53.05,
+    -332.9
+   ],
+   "yaw": 282.5,
+   "dist": 9.3,
+   "h": 4.5,
+   "lookH": 10.9,
+   "fov": 95,
+   "row": 21,
+   "clean": true
+  },
+  {
+   "id": "h30",
+   "name": "Steinweg 30 frontal",
+   "at": [
+    67.05,
+    -344.35
+   ],
+   "yaw": 104.5,
+   "dist": 10.8,
+   "h": 4.5,
+   "lookH": 9.7,
+   "fov": 90,
+   "row": 22,
+   "clean": true
+  },
+  {
+   "id": "h28",
+   "name": "Steinweg 28 frontal",
+   "at": [
+    65.05,
+    -336.7
+   ],
+   "yaw": 104.8,
+   "dist": 9.8,
+   "h": 4.5,
+   "lookH": 8.4,
+   "fov": 88,
+   "row": 23,
+   "clean": true
+  },
+  {
+   "id": "h20",
+   "name": "Steinweg 20 frontal",
+   "at": [
+    58.2,
+    -306.35
+   ],
+   "yaw": 99.6,
+   "dist": 8.8,
+   "h": 4.5,
+   "lookH": 8.6,
+   "fov": 95,
+   "row": 24,
+   "clean": true
+  }
+ ]
+}

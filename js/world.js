@@ -904,7 +904,7 @@ class World {
             // Schiefer/Falzziegel aus der Textur, Biberschwanz als Form (Reihen 16 cm, Breite 18 cm, runde Unterkante)
             float rfDeck = 0.0;
             if (vRfB.x > 999.5 && sl > 0.22 && N.y > 0.05) {
-              rfDeck = texture2D(realityTex, vec2(2.5 / 3.0, (vRfB.x - 1000.0 + 0.5) / realityRows)).z;
+              rfDeck = texture2D(realityTex, vec2(2.5 / 5.0, (vRfB.x - 1000.0 + 0.5) / realityRows)).z;
             }
             if (rfDeck > 0.5) {
               vec2 dn = N.xz / sl, ac = vec2(-dn.y, dn.x);
@@ -2006,12 +2006,14 @@ class World {
             // db1 = Zufall aus der ID. vBldg.x = 1000 + Zeile (Versatz, weil ein fehlendes Attribut je nach WebGL-Zustand
             // 0 oder 1 liefert); ohne Eintrag bleibt alles wie bisher.
             bool dbH = vBldg.x > 999.5;
-            vec4 db0 = vec4(0.0), db1 = vec4(0.0), db2 = vec4(0.0);
+            vec4 db0 = vec4(0.0), db1 = vec4(0.0), db2 = vec4(0.0), db3 = vec4(0.0), db4 = vec4(0.0);
             if (dbH) {
               float ty = (vBldg.x - 1000.0 + 0.5) / realityRows;
-              db0 = texture2D(realityTex, vec2(0.5 / 3.0, ty));
-              db1 = texture2D(realityTex, vec2(1.5 / 3.0, ty));
-              db2 = texture2D(realityTex, vec2(2.5 / 3.0, ty));
+              db0 = texture2D(realityTex, vec2(0.5 / 5.0, ty));
+              db1 = texture2D(realityTex, vec2(1.5 / 5.0, ty));
+              db2 = texture2D(realityTex, vec2(2.5 / 5.0, ty));
+              db3 = texture2D(realityTex, vec2(3.5 / 5.0, ty));   // P4 Teil 2: Gesimse, Verdachungen, Lisenen/Felder
+              db4 = texture2D(realityTex, vec2(4.5 / 5.0, ty));   // Farbe der Gliederung (linear)
               bh = db1.x; bh2 = db1.y;
             }
             vec2 kk = vec2(bh2 < 0.3 ? 1.1 : bh2 < 0.72 ? 1.0 : 0.89, fract(bh2 * 13.7) < 0.35 ? 1.07 : fract(bh2 * 13.7) < 0.75 ? 1.0 : 0.9);
@@ -2045,6 +2047,10 @@ class World {
             vec2 loc = fract(gp) * vec2(bw, fH);              // Lage in der Achse (m)
             vec3 frameC = bh < 0.5 ? vec3(0.86, 0.84, 0.79) : bh < 0.78 ? vec3(0.56, 0.45, 0.33) : vec3(0.5, 0.5, 0.49);
             vec3 wallBase = diffuseColor.rgb;
+            // P4 Teil 2: Farbe der Gliederung (Gesimse, Faschen, Lisenen, Verdachungen) aus merkmale.gliederung
+            vec3 glC = dbH && db3.w > 0.5 ? db4.rgb * sampledDiffuseColor.rgb : wallBase * 1.12;
+            int lisI = int(db3.z + 0.5), verI = int(db3.y + 0.5);
+            vec3 sunN = normalize(uHorSun.xyz + 1e-5);
             float glass = 0.0, frame = 0.0, relief = 1.0, reveal = 0.0;
             vec3 Vw = normalize(cameraPosition - vWPos), Nw = normalize(vWNor);
             vec3 Tw = normalize(vec3(Nw.z, 0.0, -Nw.x) + 1e-5);
@@ -2378,6 +2384,7 @@ class World {
               // kräftige Gesimse), 4 Barock/Denkmal (Sandstein-Gewände, Läden, Eckquader), 5 ochsenblutrote Gewände (Stadthaus)
               float gew = 0.0;
               vec3 gewC = winK > 4.5 ? vec3(0.62, 0.2, 0.15) : winK > 1.5 && winK < 2.5 ? wallBase * 1.1 : vec3(0.8, 0.73, 0.6) * sampledDiffuseColor.rgb;
+              if (dbH && db3.w > 0.5 && winK > 1.5 && winK < 2.5) gewC = glC;
               bool grz = winK > 2.5 && winK < 3.5;
               float ox0 = 0.3125 * bw, ox1 = 0.6875 * bw, oy0 = 0.297 * fHl, oy1 = 0.836 * fHl;
               bool inOp = loc.x > ox0 && loc.x < ox1 && loc.y > oy0 && loc.y < oy1;
@@ -2408,6 +2415,7 @@ class World {
               // schattiert, Schlagschatten von Sturz und Laibung auf Glas und Laibung, Fensterbank, Fensterfamilie aus der DB
               if (dbH && winOK && hasProf) {
                 float fam = db1.z, dN = db1.w > 0.01 ? db1.w : 0.16;
+                if ((lisI & 8) != 0 && cell.y > 0.5 && cell.y > db0.x - 1.5) fam = 4.0;   // P4 Teil 2: oberste Reihe Segmentbogen
                 float hwN = 0.1875 * bw * sxW, cxN = (cell.x + 0.5 + jxW) * bw;
                 vec2 wsz = vec2(2.0 * hwN, 0.539 * syW * fHl);
                 vec2 q = vec2(uLoc - (cxN - hwN), h - (flB + (0.566 - 0.269 * syW) * fHl));
@@ -2462,6 +2470,20 @@ class World {
                   glass = 0.0; frame = 0.0; reveal = 0.0; relief = 1.0; fFlat = 1.0;
                 } else if (q.y <= -0.075 && q.y > -0.075 - 0.14 * max(sT.y, 0.0) && q.x > -0.07 && q.x < wsz.x + 0.07 && sT.z > 0.0) {
                   relief *= 0.8;   // Schatten der Fensterbank auf der Wand
+                }
+                // P4 Teil 2: gerade Verdachung (Gesims über dem Fenster) in den recherchierten Obergeschossen, mit
+                // heller Oberkante, dunkler Unterkante und Schlagschatten auf die Wand
+                bool verOn = cell.y > 0.5 && ((verI >> int(cell.y - 0.5)) & 1) == 1;
+                float hy = q.y - wsz.y;
+                if (verOn && !inRect && q.x > -0.27 && q.x < wsz.x + 0.27) {
+                  if (hy > 0.17 && hy < 0.33) { diffuseColor.rgb = glC * (hy > 0.29 ? 1.15 : hy < 0.2 ? 0.72 : 1.0); glass = 0.0; frame = 0.0; reveal = 0.0; relief = 1.0; fFlat = 1.0; }
+                  else if (hy > 0.1 - 0.12 * max(sT.y, 0.0) && hy <= 0.17 && sT.z > 0.0) relief *= 0.72;
+                }
+                // Brüstungsfeld unter dem Fenster (Obergeschosse), hell mit feiner Kante
+                if ((lisI & 4) != 0 && cell.y > 0.5 && q.y < -0.14 && q.y > -0.8 && q.x > 0.0 && q.x < wsz.x) {
+                  float e = min(min(q.x, wsz.x - q.x), min(q.y + 0.8, -0.14 - q.y));
+                  diffuseColor.rgb = vec3(0.9, 0.89, 0.86) * sampledDiffuseColor.rgb * (e < 0.035 ? 0.84 : 1.0);
+                  glass = 0.0; frame = 0.0; reveal = 0.0; relief = 1.0; fFlat = 1.0;
                 }
               }
               // Schaufenster im Erdgeschoss der Altstadt
@@ -2527,10 +2549,39 @@ class World {
                 relief *= 1.0 - 0.35 * (step(0.26, fl) * (1.0 - smoothstep(0.26, 0.4, fl)) + step(eave - 0.75, vWPos.y) * step(vWPos.y, eave - 0.55));
               }
               // Geschossgesims (an etwa zwei Dritteln der Häuser), nur unterhalb der Traufe
-              else if (bh > 0.33 && h > 2.0 && !shop && vWPos.y < eave - 0.2) {
+              else if (!(dbH && db3.x > 0.5) && bh > 0.33 && h > 2.0 && !shop && vWPos.y < eave - 0.2) {
                 float band = step(0.02, fl) * step(fl, 0.16);
                 diffuseColor.rgb = mix(diffuseColor.rgb, frameC * 1.05, band * 0.85);
                 relief *= 1.0 - 0.3 * step(0.16, fl) * (1.0 - smoothstep(0.16, 0.3, fl));
+              }
+              // ----- P4 Teil 2 (PROJECT COBURG REALITY): Gliederung der DB-Häuser aus merkmale – Gurtgesimse über den
+              // untersten Geschossen, Traufgesims (mit Konsolen bzw. Zahnschnitt), Ecklisenen glatt oder gequadert
+              if (dbH && hasProf && !shop && glass < 0.5 && frame < 0.5 && reveal < 0.5) {
+                float gurtN = mod(db3.x, 4.0);
+                bool trauf = mod(floor(db3.x / 4.0), 2.0) > 0.5, kons = mod(floor(db3.x / 8.0), 2.0) > 0.5, zahn = db3.x > 15.5;
+                float lisK = float(lisI & 3), de = eave - vWPos.y, ci = cell.y, shY = 0.05 + 0.1 * max(sunN.y, 0.0);
+                if (altU && gurtN > 0.5) {
+                  if (ci > 0.5 && ci < gurtN + 0.5 && fl < 0.24) { diffuseColor.rgb = glC * (fl > 0.19 ? 1.1 : fl < 0.04 ? 0.84 : 1.0); relief = 1.0; fFlat = 1.0; }
+                  else if (ci < gurtN - 0.5 && fl > fHl - shY) relief *= 0.7;   // Schatten unter dem Band
+                }
+                if (trauf && de > -0.02 && h > egTop) {
+                  if (de < 0.3) { diffuseColor.rgb = glC * (de < 0.07 ? 1.12 : de > 0.25 ? 0.82 : 1.0); relief = 1.0; fFlat = 1.0; }
+                  else if (kons && de < 0.56) {
+                    float kx = fract(uLoc / 0.75);
+                    if (kx < 0.2) { diffuseColor.rgb = glC * mix(0.98, 0.78, (de - 0.3) / 0.26) * (kx > 0.16 ? 0.85 : 1.0); relief = 1.0; fFlat = 1.0; }
+                    else relief *= 0.7;
+                  } else if (zahn && de < 0.42) {
+                    if (fract(uLoc / 0.16) < 0.55) { diffuseColor.rgb = glC * 0.94; relief = 1.0; fFlat = 1.0; } else relief *= 0.68;
+                  } else if (de < (kons ? 0.56 : zahn ? 0.42 : 0.3) + shY) relief *= 0.74;   // Schatten unter dem Gesims
+                }
+                if (lisK > 0.5 && vBldg.y > 0.5 && h > egTop && de > 0.0) {
+                  float lw = min(0.48, bw * 0.24), e = min(uLoc, W - uLoc);
+                  float bi = floor((h - egTop) / 0.36), wq = lisK > 1.5 && mod(bi, 2.0) > 0.5 ? lw * 0.7 : lw;
+                  if (e < wq) {
+                    diffuseColor.rgb = glC * (lisK > 1.5 ? 1.0 - 0.3 * step(fract((h - egTop) / 0.36), 0.07) : 1.0) * (e > wq - 0.035 ? 0.86 : 1.0);
+                    relief = 1.0; fFlat = 1.0;
+                  }
+                }
               }
             }
             // ----- P3 (PROJECT COBURG REALITY): Materialtextur der Wand (nur DB-Häuser, Stufe „voll“). Die Textur liefert
@@ -3043,6 +3094,20 @@ class World {
     const nOut = [hx, 0, hz];
     const cheekL = [-ax, 0, -az], cheekR = [ax, 0, az];
     let built = 0;
+    // Segmentbogen (P4 Teil 2, Gauben und Zwerchhäuser mit Segmentgiebel): Front über yB als Bogen mit Stich sR, Dach als
+    // Tonne in N Streifen waagrecht nach hinten bis ins Hauptdach (Tiefe aus der Höhe jedes Streifens), Überstand o
+    const barrel = (s0, s1, tF, yB, sR, o) => {
+      const N = 6, w = s1 - s0, Rr = (w * w / 4 + sR * sR) / (2 * sR);
+      const yA = x => yB + sR - Rr + Math.sqrt(Math.max(0, Rr * Rr - (x - (s0 + s1) / 2) ** 2));
+      for (let j = 0; j < N; j++) {
+        const a = s0 + w * j / N, b = s0 + w * (j + 1) / N, ya = yA(a), yb = yA(b);
+        HouseKit.quad(pb, P(a, tF, yB), P(b, tF, yB), P(b, tF, yb), P(a, tF, ya), wallCol, nOut);
+        // Dachstreifen mit Überstand an den Enden; Normale aus der Bogenneigung
+        const ae = j === 0 ? a - o : a, be = j === N - 1 ? b + o : b, yae = j === 0 ? ya - o * 0.6 : ya, ybe = j === N - 1 ? yb - o * 0.6 : yb;
+        const sl = (yb - ya) / (b - a), nl = Math.hypot(sl, 1);
+        HouseKit.rquad(this, rt, P(ae, tF + o, yae), P(be, tF + o, ybe), P(be, tAt(ybe), ybe), P(ae, tAt(yae), yae), roofCol, [(-sl * ax) / nl + hx * 0.2, 1 / nl, (-sl * az) / nl + hz * 0.2]);
+      }
+    };
     // Zwerchhaus (Plan): Wand der Fassade läuft über die Traufe hoch, Satteldach quer zum Hauptdach, Fenster nebeneinander
     const sMid = (sMin + sMax) / 2;
     let zwW = 0;
@@ -3052,7 +3117,7 @@ class World {
       const s0 = sMid - zwW / 2, s1 = sMid + zwW / 2, dB = (yR - yF) / tn, dE = hZ / tn;
       if (inside(s0, tF - dB) && inside(s1, tF - dB)) {
         HouseKit.quad(pb, P(s0, tF, yF - 0.2), P(s1, tF, yF - 0.2), P(s1, tF, yFT), P(s0, tF, yFT), wallCol, nOut);
-        pb.tri(P(s0, tF, yFT), P(s1, tF, yFT), P(sMid, tF, yR), wallCol, null, null, null, ...nOut);
+        if (!plan.zw.seg) pb.tri(P(s0, tF, yFT), P(s1, tF, yFT), P(sMid, tF, yR), wallCol, null, null, null, ...nOut);
         const nw = plan.zw.fenster, ww = Math.min(0.9, (zwW - 0.6) / nw - 0.35);
         for (let k = 0; k < nw; k++) {
           const c = s0 + (k + 0.5) * zwW / nw, wy0 = yF + 0.45, wy1 = Math.min(yFT - 0.2, wy0 + 1.35);
@@ -3060,8 +3125,11 @@ class World {
           HouseKit.quad(pb, P(c - ww / 2 + 0.07, tF + 0.03, wy0 + 0.07), P(c + ww / 2 - 0.07, tF + 0.03, wy0 + 0.07), P(c + ww / 2 - 0.07, tF + 0.03, wy1 - 0.07), P(c - ww / 2 + 0.07, tF + 0.03, wy1 - 0.07), glass, nOut);
         }
         const o = 0.2;
-        HouseKit.rquad(this, rt, P(s0 - o, tF + o, yFT - o * 0.8), P(sMid, tF + o, yR), P(sMid, tF - dB, yR), P(s0 - o, tF - dE, yFT - o * 0.8), roofCol, [-ax + hx * 0.3, 1, -az + hz * 0.3]);
-        HouseKit.rquad(this, rt, P(s1 + o, tF + o, yFT - o * 0.8), P(sMid, tF + o, yR), P(sMid, tF - dB, yR), P(s1 + o, tF - dE, yFT - o * 0.8), roofCol, [ax + hx * 0.3, 1, az + hz * 0.3]);
+        if (plan.zw.seg) barrel(s0, s1, tF, yFT, zwW * 0.22, o);   // geschweifter Segmentgiebel (Nr. 23)
+        else {
+          HouseKit.rquad(this, rt, P(s0 - o, tF + o, yFT - o * 0.8), P(sMid, tF + o, yR), P(sMid, tF - dB, yR), P(s0 - o, tF - dE, yFT - o * 0.8), roofCol, [-ax + hx * 0.3, 1, -az + hz * 0.3]);
+          HouseKit.rquad(this, rt, P(s1 + o, tF + o, yFT - o * 0.8), P(sMid, tF + o, yR), P(sMid, tF - dB, yR), P(s1 + o, tF - dE, yFT - o * 0.8), roofCol, [ax + hx * 0.3, 1, az + hz * 0.3]);
+        }
         pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dE, yFT), wallCol, null, null, null, ...cheekL);
         pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), wallCol, null, null, null, ...cheekR);
         built++;
@@ -3094,6 +3162,12 @@ class World {
           HouseKit.rquad(this, rt, P(s0 - o, tF + o, yFT - o * k), P(s1 + o, tF + o, yFT - o * k), P(s1 + o, tF - dB, yB), P(s0 - o, tF - dB, yB), roofCol, [hx, 1.4, hz]);
           pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dB, yB), wallCol, null, null, null, ...cheekL);
           pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dB, yB), wallCol, null, null, null, ...cheekR);
+        } else if (plan && plan.seg) {
+          // Segmentbogengaube: Front mit flachem Bogen, Tonnendach
+          const dE = hD / tn;
+          barrel(s0, s1, tF, yFT, w * 0.17, o);
+          pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dE, yFT), wallCol, null, null, null, ...cheekL);
+          pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), wallCol, null, null, null, ...cheekR);
         } else {
           const dE = hD / tn;
           HouseKit.rquad(this, rt, P(s0 - o, tF + o, yFT - o * 0.9), P(sc0, tF + o, yR), P(sc0, tF - dB, yR), P(s0 - o, tF - dE, yFT - o * 0.9), roofCol, [-ax + hx * 0.3, 1, -az + hz * 0.3]);

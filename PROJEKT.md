@@ -3,7 +3,7 @@
 > Lebendes Projektdokument. Wird bei jeder Arbeitssitzung aktualisiert:
 > Stand, Änderungen und **nächste Schritte** stehen immer hier.
 
-**Version:** 3.34.0 „Tutorial“ (01.12.2026, Branch `fix/strassen-gelaende-tutorial`; zuletzt auf `main`: 3.33.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 01.12.2026
+**Version:** 3.34.0 „Tutorial“ (01.12.2026, Branch `fix/strassen-gelaende-tutorial`; zuletzt auf `main`: 3.33.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 02.12.2026
 
 ---
 
@@ -210,7 +210,7 @@ und müssen dort bleiben.
 | `css/story.css` | Kinobalken, Dialogfenster, Untertitel, Missions-HUD, Handy, Titelkarten, Ergebnis, Dokument, Tagebuch (seit v3.22.0) |
 | `js/heli.js` | Helikopter (seit v3.20.0): `Helicopter` (prozedurales Modell, Flugmodell `update`, Boden/Dach `floorAt`, Gebäude `blocked`, Rotor mit unscharfer Scheibe in `sync`), `HeliPads` (Landeplätze `HELIPADS`, Platz suchen und bauen ab 900 m, bereitstehende Hubschrauber, `take`/`park`/`remove`, `mapPlaces`, `worldWithPads`); in `game.js` Modus `fly` (`enterHeli`, `exitHeli`, Kamera, Hinweise); `?heli=0` |
 | `js/reality.js` | PROJECT COBURG REALITY (seit 01.12.2026): Gebäudedatenbank aus `data/reality.js` mit Prüfung gegen `data/lod2.js` (`Reality.get(index)`, `byId`, `stats`); Werkzeuge in `tools/reality/`, Daten in `recherche/reality/` (siehe 7.8) |
-| `js/facade-layout.js` | PROJECT COBURG REALITY P1: Fassadenplan je DB-Haus (Geschosse, EG, Achsen je Wand, Laden, Zufall aus der ID) → Vertex-Attribut `aBldg` + Datentextur für `facadeShader`; ohne Eintrag unverändert |
+| `js/facade-layout.js` | PROJECT COBURG REALITY P1: Fassadenplan je DB-Haus (Geschosse, EG, Achsen je Wand, Laden, Zufall aus der ID) → Vertex-Attribut `aBldg` + Datentextur (5 Texel je Haus: Fenster, Material, Deckung, Gliederung) für `facadeShader`; Gauben-Plan, Wand-/Dachfarbe; ohne Eintrag unverändert. Prüfbilder je Haus: `bench/reality-houses.js` |
 | `data/coburg.js` | **Erzeugt** von `tools/convert.js`: kompakte Spielwelt als `window.COBURG` (≈ 1,4 MB) |
 | `data/lod2.js` | **Erzeugt** von `tools/convert-lod2.js`: Gebäudeflächen als `window.COBURG_LOD2` (≈ 5,9 MB) |
 | `data/facades.js` | **Erzeugt** von `tools/convert-facades.js` (seit v3.8.0): je LoD2-Haus Denkmal, Baustoff und Geschosse aus OSM als `window.COBURG_FACADES` (23 KB; fehlt sie, gibt es keine Denkmal-Fassaden) |
@@ -1731,15 +1731,42 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
     Nr. 18 keine (Dach zu flach für die Regel).
   - 12 Häuser mit Fotobeleg und Qualität 1 auf „umgesetzt“ (`umsetzung.commit`); Premium Nr. 1, 5-7, 19 bleiben
     „geplant“ bis P5. Messlauf `cr-steinweg-p4` im Budget (GPU 4,48 ms, 1.056 Aufrufe, 5,51 Mio. Dreiecke).
-- [ ] **QA-Vorbefund** (eigene Sichtung, Frontalbilder `bench/shots/cr-p4-haeuser/`): noch kein Haus würde ehrlich mit
+- [x] **QA-Vorbefund** (eigene Sichtung, Frontalbilder `bench/shots/cr-p4-haeuser/`): noch kein Haus würde ehrlich mit
   Mittel ≥ 4 bestehen. Häufigste Lücken: Fassadenfarben teils zu dunkel/satt (Nr. 34 Altrosa wirkt rotbraun, Nr. 19
   grau statt apricot); Verdachungen und Konsol-/Zahnschnittgesimse fehlen (Nr. 32, 33, 20); Segmentbogen-Gauben werden
   als Satteldachgauben gebaut (Nr. 23, 29, 34); oberste Fensterreihe mit Segmentbogen fehlt (Nr. 30, 34); Ecklisenen
   fehlen (Nr. 29, 34). Für die QA fehlen außerdem freie Kamerapunkte je Haus (bei 9–17 m verdecken Markisen,
   Sonnenschirme und Passanten oft die Fassade).
-- [ ] P4 Teil 2: diese Lücken schließen (Gesimse/Verdachungen/Lisenen im Shader aus `merkmale`, Segmentgauben,
-  Farbkalibrierung), QA-Kamerapunkte je Haus; dann P6 QA mit Bewertung; P5 Premium Nr. 1, 5-7, 19, 31. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der neuen
-  `data/reality.js`) bleiben unverändert.
+- [x] **P4 Teil 2** (02.12.2026, nur DB-Häuser, WebGL):
+  - **Gliederung aus `merkmale`** (Datentextur jetzt 5 Texel je Haus: Texel 3 Flags, Texel 4 Gliederungsfarbe linear):
+    Gurtgesimse über den untersten Geschossen (Anzahl wie recherchiert, Nr. 30 zwei), Traufgesims mit Schattenkante,
+    Konsolgesims (Nr. 19, 20, 32) und Zahnschnitt (Nr. 33) unter der Traufe, gerade Verdachungen in den recherchierten
+    Obergeschossen (`verdachung` „1. OG“ Nr. 32/33, „1. und 2. OG“ Nr. 34) mit Schlagschatten, Ecklisenen glatt
+    (Nr. 5-7, 13, 20, 29) bzw. gequadert (Nr. 34), Brüstungsfelder (Nr. 34), oberste Fensterreihe mit Segmentbogen
+    (`obersteReihe`, Nr. 30, 34). Faschen der DB-Häuser in der Gliederungsfarbe statt Wandfarbe × 1,1. Das zufällige
+    Geschossgesims entfällt bei DB-Häusern mit recherchierten Gesimsen. Neue Merkmale `lisenen`, `bruestung` in
+    `steinweg-sued.json` (aus den schon gesichteten Fotos/Besonderheiten).
+  - **Segmentbogen-Aufbauten** (`World.lodDormers`, `barrel`): Gauben vom Typ `segment` (Nr. 23, 29, 34) mit
+    Bogenfront und Tonnendach bis ins Hauptdach; Zwerchhaus mit Segmentgiebel (Nr. 23 „geschweift-segment“).
+  - **Farbkalibrierung** gemessen (`RH.measure`: Median der Wandpixel der Hauptfassade im Bild gegen `merkmale.farbe`,
+    8/13/17 bzw. 10/13/16 Uhr): Vormittagssonne trifft die Helligkeit, aber satter (Nr. 19 #e9c8a4 → #ddb883) →
+    DB-Wände jetzt 20 % statt 10 % entsättigt (`FacadeLayout.WALL_SAT`). Eine warme Gegen-Tönung wurde getestet und
+    verworfen (sonnige Wände wurden gelb). **Befund (alle Häuser, nicht DB):** Wände im Schatten erscheinen nur mit
+    ≈ 35 % Helligkeit und blaugrau (#e6dcc6 → #5a5f64), Nachmittagssonne orange – es fehlt warmes Streulicht vom
+    sonnigen Gegenüber/Boden. Daher wirkten Nr. 19 grau und Nr. 34 rotbraun. → eigener Punkt unten.
+  - **QA-Kamerapunkte je Haus**: `bench/reality-houses.js` (`RH.point`, `RH.shots`, `RH.measure`, `RH.writePoints`)
+    rechnet je DB-Haus eine Frontalansicht (Mitte der Hauptfassade, Abstand bis zum Gegenüber, Sichtfeld passend zu Front
+    und Dach) und blendet Spieler, Passanten, Autos und Stadtmöbel kurz vor dem Bild aus. Punkte in
+    `bench/sections/steinweg-sued-haeuser.json` (24 Häuser), Bilder `bench/shots/cr-p4b-haeuser/`.
+  - Messlauf `cr-steinweg-p4b2` (144 Bilder, frischer Tab) im Budget: GPU-Median 4,96 ms, 1.127 Aufrufe, 5,53 Mio.
+    Dreiecke (Basis `cr-steinweg-ist2` 5,13 ms / 1.162 / 5,48 Mio.). Der erste Lauf `cr-steinweg-p4b` (10,5 ms) war gestört:
+    207 s statt ≈ 100 s Laufzeit, im selben Tab liefen vorher Aufnahmen – GPU-Werte nur aus frisch geladenen Tabs nehmen.
+- [ ] **Beleuchtung im Schatten** (alle Fassaden, nicht nur DB): warmes Streulicht vom sonnigen Gegenüber und vom
+  Boden in engen Straßen, damit Schattenfassaden nicht blaugrau absaufen. Betrifft alle Häuser → vorher Vorher/Nachher
+  zeigen und freigeben lassen.
+- [ ] P6 QA mit Bewertung (Frontalbilder `cr-p4b-haeuser` + Abschnittslauf), dann P5 Premium Nr. 1, 5-7, 19, 31;
+  TSL-Zwilling für Nische, Material, Dachdeckung und Gliederung. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der
+  neuen `data/reality.js`) bleiben unverändert.
 
 ### 7.7 Nach v3.34.0 (Straßen und Tutorial)
 
