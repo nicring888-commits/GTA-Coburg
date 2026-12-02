@@ -2337,7 +2337,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "stellung": "eck",
     "geschosse": 3,
@@ -2646,8 +2646,26 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "40a1f25",
+    "commits": [
+     "2d6102c P1 Fassadenplan",
+     "2ede8bf P2 Fensternische",
+     "7493670 P3 Farben",
+     "83edf74 P3 Wandtexturen",
+     "e97e2b3 P3 Dachdeckung",
+     "40a1f25 P4 Ladenzone, Gauben, Zwerchhaus"
+    ],
+    "stand": "2026-12-02",
+    "offen": "nur WebGL/Stufe voll; WebGPU-Zwilling fehlt"
+   }
   },
   {
    "id": "L2_11.2_-229.0",
@@ -6662,7 +6680,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 3,
@@ -6747,8 +6765,26 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "40a1f25",
+    "commits": [
+     "2d6102c P1 Fassadenplan",
+     "2ede8bf P2 Fensternische",
+     "7493670 P3 Farben",
+     "83edf74 P3 Wandtexturen",
+     "e97e2b3 P3 Dachdeckung",
+     "40a1f25 P4 Ladenzone, Gauben, Zwerchhaus"
+    ],
+    "stand": "2026-12-02",
+    "offen": "nur WebGL/Stufe voll; WebGPU-Zwilling fehlt"
+   }
   },
   {
    "id": "L2_76.0_-271.3",
@@ -7487,7 +7523,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 3,
@@ -7603,8 +7639,26 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "40a1f25",
+    "commits": [
+     "2d6102c P1 Fassadenplan",
+     "2ede8bf P2 Fensternische",
+     "7493670 P3 Farben",
+     "83edf74 P3 Wandtexturen",
+     "e97e2b3 P3 Dachdeckung",
+     "40a1f25 P4 Ladenzone, Gauben, Zwerchhaus"
+    ],
+    "stand": "2026-12-02",
+    "offen": "nur WebGL/Stufe voll; WebGPU-Zwilling fehlt"
+   }
   },
   {
    "id": "L2_29.8_-299.9",
@@ -8261,7 +8315,7 @@
    "imAbschnitt": true,
    "klasse": "gruenderzeit",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "stellung": "eck",
     "geschosse": 3,
@@ -8376,8 +8430,26 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "40a1f25",
+    "commits": [
+     "2d6102c P1 Fassadenplan",
+     "2ede8bf P2 Fensternische",
+     "7493670 P3 Farben",
+     "83edf74 P3 Wandtexturen",
+     "e97e2b3 P3 Dachdeckung",
+     "40a1f25 P4 Ladenzone, Gauben, Zwerchhaus"
+    ],
+    "stand": "2026-12-02",
+    "offen": "nur WebGL/Stufe voll; WebGPU-Zwilling fehlt"
+   }
   },
   {
    "id": "L2_36.8_-310.6",
@@ -9271,7 +9343,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 3,
@@ -9353,8 +9425,26 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "40a1f25",
+    "commits": [
+     "2d6102c P1 Fassadenplan",
+     "2ede8bf P2 Fensternische",
+     "7493670 P3 Farben",
+     "83edf74 P3 Wandtexturen",
+     "e97e2b3 P3 Dachdeckung",
+     "40a1f25 P4 Ladenzone, Gauben, Zwerchhaus"
+    ],
+    "stand": "2026-12-02",
+    "offen": "nur WebGL/Stufe voll; WebGPU-Zwilling fehlt"
+   }
   },
   {
    "id": "L2_75.1_-317.8",
@@ -9695,7 +9785,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 3,
@@ -9797,8 +9887,26 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "40a1f25",
+    "commits": [
+     "2d6102c P1 Fassadenplan",
+     "2ede8bf P2 Fensternische",
+     "7493670 P3 Farben",
+     "83edf74 P3 Wandtexturen",
+     "e97e2b3 P3 Dachdeckung",
+     "40a1f25 P4 Ladenzone, Gauben, Zwerchhaus"
+    ],
+    "stand": "2026-12-02",
+    "offen": "nur WebGL/Stufe voll; WebGPU-Zwilling fehlt"
+   }
   },
   {
    "id": "L2_45.0_-327.3",
@@ -10515,7 +10623,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 3,
@@ -10623,8 +10731,26 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "40a1f25",
+    "commits": [
+     "2d6102c P1 Fassadenplan",
+     "2ede8bf P2 Fensternische",
+     "7493670 P3 Farben",
+     "83edf74 P3 Wandtexturen",
+     "e97e2b3 P3 Dachdeckung",
+     "40a1f25 P4 Ladenzone, Gauben, Zwerchhaus"
+    ],
+    "stand": "2026-12-02",
+    "offen": "nur WebGL/Stufe voll; WebGPU-Zwilling fehlt"
+   }
   },
   {
    "id": "L2_80.3_-333.8",
@@ -11261,7 +11387,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 3,
@@ -11352,8 +11478,26 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "40a1f25",
+    "commits": [
+     "2d6102c P1 Fassadenplan",
+     "2ede8bf P2 Fensternische",
+     "7493670 P3 Farben",
+     "83edf74 P3 Wandtexturen",
+     "e97e2b3 P3 Dachdeckung",
+     "40a1f25 P4 Ladenzone, Gauben, Zwerchhaus"
+    ],
+    "stand": "2026-12-02",
+    "offen": "nur WebGL/Stufe voll; WebGPU-Zwilling fehlt"
+   }
   },
   {
    "id": "L2_81.5_-341.5",
@@ -11582,7 +11726,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 4,
@@ -11684,8 +11828,26 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "40a1f25",
+    "commits": [
+     "2d6102c P1 Fassadenplan",
+     "2ede8bf P2 Fensternische",
+     "7493670 P3 Farben",
+     "83edf74 P3 Wandtexturen",
+     "e97e2b3 P3 Dachdeckung",
+     "40a1f25 P4 Ladenzone, Gauben, Zwerchhaus"
+    ],
+    "stand": "2026-12-02",
+    "offen": "nur WebGL/Stufe voll; WebGPU-Zwilling fehlt"
+   }
   },
   {
    "id": "L2_39.5_-357.1",
@@ -12468,7 +12630,7 @@
    "imAbschnitt": true,
    "klasse": "klassizismus",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 3,
@@ -12578,8 +12740,26 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "40a1f25",
+    "commits": [
+     "2d6102c P1 Fassadenplan",
+     "2ede8bf P2 Fensternische",
+     "7493670 P3 Farben",
+     "83edf74 P3 Wandtexturen",
+     "e97e2b3 P3 Dachdeckung",
+     "40a1f25 P4 Ladenzone, Gauben, Zwerchhaus"
+    ],
+    "stand": "2026-12-02",
+    "offen": "nur WebGL/Stufe voll; WebGPU-Zwilling fehlt"
+   }
   },
   {
    "id": "L2_36.3_-371.5",
@@ -12885,7 +13065,7 @@
    "imAbschnitt": true,
    "klasse": "klassizismus",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "stellung": "eck",
     "geschosse": 3,
@@ -12994,8 +13174,26 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "40a1f25",
+    "commits": [
+     "2d6102c P1 Fassadenplan",
+     "2ede8bf P2 Fensternische",
+     "7493670 P3 Farben",
+     "83edf74 P3 Wandtexturen",
+     "e97e2b3 P3 Dachdeckung",
+     "40a1f25 P4 Ladenzone, Gauben, Zwerchhaus"
+    ],
+    "stand": "2026-12-02",
+    "offen": "nur WebGL/Stufe voll; WebGPU-Zwilling fehlt"
+   }
   },
   {
    "id": "L2_81.5_-364.6",
@@ -13317,7 +13515,7 @@
    "imAbschnitt": true,
    "klasse": "gruenderzeit",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 4,
@@ -13422,8 +13620,26 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "40a1f25",
+    "commits": [
+     "2d6102c P1 Fassadenplan",
+     "2ede8bf P2 Fensternische",
+     "7493670 P3 Farben",
+     "83edf74 P3 Wandtexturen",
+     "e97e2b3 P3 Dachdeckung",
+     "40a1f25 P4 Ladenzone, Gauben, Zwerchhaus"
+    ],
+    "stand": "2026-12-02",
+    "offen": "nur WebGL/Stufe voll; WebGPU-Zwilling fehlt"
+   }
   },
   {
    "id": "L2_53.0_-375.4",

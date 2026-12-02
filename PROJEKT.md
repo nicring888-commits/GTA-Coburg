@@ -1718,8 +1718,27 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   GPU-Median 4,52 ms, 1.124 Aufrufe, 5,62 Mio. Dreiecke (Ist 5,13 ms / 1.162 / 5,48 Mio.; GPU-Werte schwanken je Lauf).
 - [ ] TSL-Zwilling (WebGPU) für Nische, Wandmaterial und Dachdeckung; Feinabstimmung der Putzfarben (Nr. 19 wirkt
   grauer als das Foto).
-- [ ] P4 Umsetzung im Pilot (u. a. Erdgeschossfenster im Gehweg, Dachdeckung je Haus, Gauben/Zwerchhäuser aus der DB);
-  P5 Premium Nr. 1, 5, 19, 31; P6 QA. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der neuen
+- [x] **P4 Umsetzung im Pilot, Teil 1** (02.12.2026):
+  - „Fenster im Gehweg“: Ursache war die feste Ladenzone (3,1 m) bei höherem recherchiertem Erdgeschoss – die oberen
+    Hälften der Erdgeschossfenster ragten darüber. DB-Läden reichen jetzt bis zur EG-Oberkante, ohne Wohnfenster darin.
+  - Hauptfassade = parallel zur Straße (Hauptachse der Häuserreihe des Abschnitts), Front aus mehreren LoD2-Stücken
+    zusammengezählt (`fl`). Vorher nahmen Nr. 23, 27, 32 die Seitenwand – auch für die Achsen aus P1.
+  - Geschosszahl: Vorprüfung mit der niedrigsten Traufe aller Straßenfassaden entfernt (verwarf z. B. bei Nr. 32 die
+    recherchierten 3 Geschosse); der Shader prüft je Wand.
+  - Gauben und Zwerchhaus laut Recherche nur über der Hauptfassade, je Haus höchstens die recherchierte Zahl, auch auf
+    steilen Mansardflächen; mehrere Dachhäuser (Nr. 32) als breite Satteldachgauben. Gebaut (game.world.realityDormers):
+    Nr. 1 4/6, 5-7 7/8, 15-17 2/2, 19 2/4+ZW, 23 2/2+ZW, 24 ZW, 27 2+ZW, 29 3/5, 30 ZW, 32 3/3, 33 ZW, 34 4/4;
+    Nr. 18 keine (Dach zu flach für die Regel).
+  - 12 Häuser mit Fotobeleg und Qualität 1 auf „umgesetzt“ (`umsetzung.commit`); Premium Nr. 1, 5-7, 19 bleiben
+    „geplant“ bis P5. Messlauf `cr-steinweg-p4` im Budget (GPU 4,48 ms, 1.056 Aufrufe, 5,51 Mio. Dreiecke).
+- [ ] **QA-Vorbefund** (eigene Sichtung, Frontalbilder `bench/shots/cr-p4-haeuser/`): noch kein Haus würde ehrlich mit
+  Mittel ≥ 4 bestehen. Häufigste Lücken: Fassadenfarben teils zu dunkel/satt (Nr. 34 Altrosa wirkt rotbraun, Nr. 19
+  grau statt apricot); Verdachungen und Konsol-/Zahnschnittgesimse fehlen (Nr. 32, 33, 20); Segmentbogen-Gauben werden
+  als Satteldachgauben gebaut (Nr. 23, 29, 34); oberste Fensterreihe mit Segmentbogen fehlt (Nr. 30, 34); Ecklisenen
+  fehlen (Nr. 29, 34). Für die QA fehlen außerdem freie Kamerapunkte je Haus (bei 9–17 m verdecken Markisen,
+  Sonnenschirme und Passanten oft die Fassade).
+- [ ] P4 Teil 2: diese Lücken schließen (Gesimse/Verdachungen/Lisenen im Shader aus `merkmale`, Segmentgauben,
+  Farbkalibrierung), QA-Kamerapunkte je Haus; dann P6 QA mit Bewertung; P5 Premium Nr. 1, 5-7, 19, 31. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der neuen
   `data/reality.js`) bleiben unverändert.
 
 ### 7.7 Nach v3.34.0 (Straßen und Tutorial)

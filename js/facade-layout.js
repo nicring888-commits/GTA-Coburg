@@ -168,8 +168,7 @@ const FacadeLayout = {
     const H = Math.max(1, this.rows.length), d = new Float32Array(3 * H * 4);
     for (let r = 1; r < this.rows.length; r++) {
       const q = this.rows[r], o = r * 12;
-      const Hs = q.m.traufeLod2 || 0;
-      d[o] = Hs && this.floors(q, Hs) ? q.nF : 0;
+      d[o] = q.nF;   // Grenzen prüft der Shader je Wand (Traufe der Wand), wie FacadeLayout.floors
       d[o + 1] = q.egRatio; d[o + 2] = q.shop; d[o + 3] = q.winK;
       d[o + 4] = q.seed[0]; d[o + 5] = q.seed[1]; d[o + 6] = q.family; d[o + 7] = q.depth;
       d[o + 8] = q.wallMat; d[o + 9] = q.egMat; d[o + 10] = q.deck;
