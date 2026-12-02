@@ -1696,9 +1696,12 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
 - [x] **P3 Teil 1 – Fassadenfarben** (01.12.2026, ohne Download): DB-Häuser bekommen `merkmale.farbe`
   (Fotoeindruck, um 10 % entsättigt, `FacadeLayout.color`) statt der Zufallspalette. Der Zufall der Palette wird
   weiter gezogen, damit alle anderen Häuser ihre Farben und Dächer behalten (im Drohnenbild geprüft).
-- [ ] **P3 Teil 2 – Materialtexturen (CC0)**: Kandidatenliste vorgelegt (ambientCG, Poly Haven), Download erst nach
-  Freigabe je Datei. Biberschwanz: kein passendes CC0-Set gefunden → Form im Shader (wie Schieferschuppen), nur
-  Oberfläche aus Textur.
+- [x] **P3 Teil 2a – Materialtexturen geladen** (Freigabe 01.12.2026, alle CC0): Putz (ambientCG Plaster002), Sandstein
+  (Poly Haven large_sandstone_blocks), Klinker (Bricks085), Schiefer altdeutsch (RoofingTiles001), Falzziegel
+  (RoofingTiles012A). Rohdateien 2K in `data/raw/textures/` (nicht im Git), Spielfassungen 1K in `assets/materials/`
+  (3,5 MB), Quellen und Lizenz in `assets/materials/LIZENZEN.md`. Biberschwanz: kein passendes CC0-Set → Form im Shader.
+- [ ] **P3 Teil 2b – Texturen im Shader**: Wandoberfläche je DB-Haus nach `merkmale.material` (Putz/Sandstein/Klinker)
+  mit Meter-UV, Dachdeckung nach `merkmale.dach.deckung` mit Luftbild nur als Farbton; WebGL zuerst, mobil/leicht unverändert.
 - [ ] P4 Umsetzung im Pilot (u. a. Erdgeschossfenster im Gehweg, Dachdeckung je Haus, Gauben/Zwerchhäuser aus der DB);
   P5 Premium Nr. 1, 5, 19, 31; P6 QA. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der neuen
   `data/reality.js`) bleiben unverändert.
