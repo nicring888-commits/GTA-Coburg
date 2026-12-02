@@ -610,6 +610,42 @@
    "shots": "cr-steinweg-p4g",
    "bestanden": true,
    "notiz": "Runde 6 (cr-p4g-haeuser): kräftige Stockwerksgesimse, Fenster ohne Faschen und schmaler, Schindel-Zwerchhaus; Rest: ein großes Schaufenster statt 5 Öffnungen"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_23.7_-188.6",
+   "adresse": "Steinweg 1",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p5",
+   "bestanden": true,
+   "notiz": "P5 (Bilder cr-p5-haeuser, d19): Sandstein-Rundbogenarkade, 7 Achsen, Sandsteingewände, Schiefer-Walmdach mit dunklen Gauben; Rest: Freitreppe, Glasvorbau des Cafés"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_29.8_-299.9",
+   "adresse": "Steinweg 19",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p5",
+   "bestanden": true,
+   "notiz": "P5 (Bilder cr-p5-haeuser, d19): Verdachungen 1. OG, graue Faschen, Konsolgesims, graue Segmentbogen-Ladenzone, Mansarde mit Zwerchhaus und weißen Gauben; Rest: ornamentierte Konsolen unter den Sohlbänken"
   }
  ]
 }

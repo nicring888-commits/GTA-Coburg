@@ -1837,7 +1837,12 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   über Eck fehlt – LoD2), Nr. 4 Ø 3,43 (Schmalseite 2 Achsen, LoD2-Front mit 4), Nr. 18 Ø 3,71 (Farbe), Nr. 33 (LoD2-Dach).
   Nr. 15-17 nicht bewertbar: LoD2 fasst das niedrige Nr. 15 (Mansarde) und das hohe Kaufhaus Nr. 17 zu einem Baukörper
   zusammen – braucht eine Trennung der Geometrie.
-- [ ] **Weiter**: Nr. 18 Farbe, LoD2-Fälle (15-17 trennen, 33/20 Dachform, 4 Achsen der Schmalseite), P5 Premium Nr. 1, 5-7,
+- [x] **P5 Premium, Teil 1** (02.12.2026): neue EG-Arten `arkade` (Rundbögen bis zum Boden, hellere Bogenlaibung) und
+  `segment` (Segmentbögen) – Nr. 1 Sandstein-Rundbogenarkade + Schiefergauben + schmale hohe Fenster, Nr. 19 graue
+  Segmentbogen-Ladenzone + Verdachungen 1. OG + weiße Gauben mit Schieferwangen (Code `ed4d9a2`, Status über
+  `umsetzung.commit` auf „umgesetzt“). Messlauf `cr-steinweg-p5`: 84 s, GPU 4,52 ms, 1.058 Aufrufe – im Budget.
+  **Nr. 1 und 19 bestanden → 9 von 30 Häusern „qa-bestanden“** (1, 19, 23, 24, 27, 29, 30, 32, 34).
+- [ ] **Weiter**: P5 Nr. 5-7 (Sandstein-Geschäftshaus mit Eckerker) und 31 (Klinker/Sandstein), Nr. 18 Farbe, LoD2-Fälle (15-17 trennen, 33/20 Dachform, 4 Achsen der Schmalseite), P5 Premium Nr. 1, 5-7,
   19, 31 (Status „geplant“), Häuser mit Status „recherchiert“ (nur Nachbarfoto) prüfen – Gaubenzahl, -form und -farbe aus der Recherche (dunkle/weiße statt
   fassadenfarbene Gauben bei Nr. 34, 2 Fenster je Dachhaus bei Nr. 32, Schiefergauben Nr. 18), Dachform Nr. 33
   (Walm statt Giebel, LoD2 prüfen), Nr. 29 Gauben 3+2, Nr. 23 Zwerchhaus in der Flucht; Einzelheiten: Holzverdachungen

@@ -1731,7 +1731,7 @@
    "imAbschnitt": true,
    "klasse": "klassizismus",
    "qualitaet": 2,
-   "status": "geplant",
+   "status": "qa-bestanden",
    "merkmale": {
     "stellung": "eck",
     "geschosse": 3,
@@ -1885,8 +1885,23 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "umgesetzt",
+     "nach": "qa-bestanden"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "ed4d9a2",
+    "datum": "2026-12-02",
+    "hinweis": "P5: Erdgeschoss-Arkade/Segmentbögen, Gaubenfarben, Fensterformat, Verdachung (19)"
+   }
   },
   {
    "id": "L2_47.9_-182.8",
@@ -8037,7 +8052,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 2,
-   "status": "geplant",
+   "status": "qa-bestanden",
    "merkmale": {
     "stellung": "eck",
     "geschosse": 3,
@@ -8126,8 +8141,23 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "geplant",
+     "nach": "umgesetzt"
+    },
+    {
+     "datum": "2026-12-02",
+     "von": "umgesetzt",
+     "nach": "qa-bestanden"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "ed4d9a2",
+    "datum": "2026-12-02",
+    "hinweis": "P5: Erdgeschoss-Arkade/Segmentbögen, Gaubenfarben, Fensterformat, Verdachung (19)"
+   }
   },
   {
    "id": "L2_68.1_-304.8",
