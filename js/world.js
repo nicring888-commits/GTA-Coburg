@@ -1955,7 +1955,7 @@ class World {
           flat varying vec4 vProfA, vProfB; flat varying vec2 vProfC; flat varying vec2 vBldg;
           uniform sampler2D facadeMask, detailMap, facadeDepth, realityTex;
           uniform float realityRows;
-          uniform vec4 uHorSun;
+          uniform vec4 uHorSun, uBounce;
           uniform sampler2DArray matColor, matNormal;
           uniform float matReady;
           uniform vec3 matMean[3];
@@ -2668,7 +2668,17 @@ class World {
         .split('#include <lights_fragment_maps>').join(`#include <lights_fragment_maps>
           #ifdef STANDARD
             iblIrradiance = vec3(0.0); // Himmelslicht kommt aus LightProbe/Halbkugel, nicht doppelt aus dem Umgebungsbild
-          #endif`);
+          #endif
+          {
+            // Rückstrahlung (P4 Teil 2b): Die Lichtsonde kennt nur Himmel und einen grauen Boden. In der Stadt bekommt eine
+            // Wand im Schatten aber warmes Licht vom sonnigen Pflaster (je höher die Sonne, desto mehr) und vom Gegenüber,
+            // wenn dieses zur Sonne zeigt. Nur senkrechte Flächen, nicht auf Glas; Anteil des Sonnenlichts (Albedo ×
+            // Sichtfaktor): Boden 0,11 × Sonnenhöhe, Gegenüber bis 0,09. Gemessen vorher: Schattenwände ≈ 35 % hell, blaugrau.
+            vec3 Nb = normalize(vWNor), sdB = normalize(uHorSun.xyz + 1e-5);
+            float vert = 1.0 - abs(Nb.y), up = max(sdB.y, 0.0);
+            float opp = max(-dot(normalize(Nb.xz + 1e-5), normalize(sdB.xz + 1e-5)), 0.0) * smoothstep(0.0, 0.2, up);
+            irradiance += uBounce.rgb * uBounce.w * (1.0 - uNight) * vert * (0.11 * up + 0.09 * opp) * (1.0 - fGlass);
+          }`);
     };
     mat.customProgramCacheKey = () => 'facade';
   }

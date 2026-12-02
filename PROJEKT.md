@@ -1761,9 +1761,14 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   - Messlauf `cr-steinweg-p4b2` (144 Bilder, frischer Tab) im Budget: GPU-Median 4,96 ms, 1.127 Aufrufe, 5,53 Mio.
     Dreiecke (Basis `cr-steinweg-ist2` 5,13 ms / 1.162 / 5,48 Mio.). Der erste Lauf `cr-steinweg-p4b` (10,5 ms) war gestört:
     207 s statt ≈ 100 s Laufzeit, im selben Tab liefen vorher Aufnahmen – GPU-Werte nur aus frisch geladenen Tabs nehmen.
-- [ ] **Beleuchtung im Schatten** (alle Fassaden, nicht nur DB): warmes Streulicht vom sonnigen Gegenüber und vom
-  Boden in engen Straßen, damit Schattenfassaden nicht blaugrau absaufen. Betrifft alle Häuser → vorher Vorher/Nachher
-  zeigen und freigeben lassen.
+- [x] **Beleuchtung im Schatten** (alle Fassaden der Stadt, nicht nur DB) – umgesetzt und **freigegeben**
+  (02.12.2026): `facadeShader` bekommt nach `lights_fragment_maps` eine Rückstrahlung für
+  senkrechte Flächen (nicht auf Glas): Anteil des Sonnenlichts 0,11 × Sonnenhöhe (Pflaster) + bis 0,09, wenn das
+  Gegenüber zur Sonne zeigt. Sonnenlicht als `ATMO.uniforms.uBounce` (Farbe × Stärke, nachts 0); `?bounce=0` schaltet
+  ab. Vorher/Nachher in derselben Szene: `bench/shots/cr-bounce-ab/index.html`. Gemessen (Wandmedian): Schattenwände
+  heller und wärmer (Nr. 34 #5e4c57 → #8f5e5f, Nr. 32 #435661 → #6c7876, Nr. 25 #838484 → #b6ad9e), sonnige praktisch
+  gleich (Nr. 19 10 Uhr #d9bd96 → #d7bb93). Messlauf `cr-steinweg-bounce` im Budget: GPU 4,6 ms, 1.068 Aufrufe,
+  5,47 Mio. Dreiecke. Nicht enthalten: Häuser im Umland (`region.js`) und Wahrzeichen mit Steintextur (eigene Shader).
 - [ ] P6 QA mit Bewertung (Frontalbilder `cr-p4b-haeuser` + Abschnittslauf), dann P5 Premium Nr. 1, 5-7, 19, 31;
   TSL-Zwilling für Nische, Material, Dachdeckung und Gliederung. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der
   neuen `data/reality.js`) bleiben unverändert.
