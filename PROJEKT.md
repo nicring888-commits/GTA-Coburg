@@ -1700,8 +1700,17 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   (Poly Haven large_sandstone_blocks), Klinker (Bricks085), Schiefer altdeutsch (RoofingTiles001), Falzziegel
   (RoofingTiles012A). Rohdateien 2K in `data/raw/textures/` (nicht im Git), Spielfassungen 1K in `assets/materials/`
   (3,5 MB), Quellen und Lizenz in `assets/materials/LIZENZEN.md`. Biberschwanz: kein passendes CC0-Set → Form im Shader.
-- [ ] **P3 Teil 2b – Texturen im Shader**: Wandoberfläche je DB-Haus nach `merkmale.material` (Putz/Sandstein/Klinker)
-  mit Meter-UV, Dachdeckung nach `merkmale.dach.deckung` mit Luftbild nur als Farbton; WebGL zuerst, mobil/leicht unverändert.
+- [x] **P3 Teil 2b – Wandtexturen im Shader** (02.12.2026, nur DB-Häuser, nur Stufe „voll“, WebGL):
+  `FacadeLayout.materials` lädt Putz/Sandstein/Klinker in zwei Textur-Arrays (Farbe sRGB + Rauheit, Normale; 1024²,
+  je 3 Ebenen, ca. 32 MB GPU mit Mipmaps) und schaltet sie erst nach dem Laden zu (`matReady`). Datentextur jetzt 3 Texel
+  je Haus (Texel 2: Wand- und EG-Material aus `merkmale.material`/`egMaterial`). Putz: Struktur gedämpft auf der
+  Hausfarbe; Sandstein: Quader voll (Ausschnitt aus zwei Lagen, Gesimsband der Vorlage abgeschnitten); Klinker: echte
+  Ziegel- und Fugenfarbe, Gewände in Sandstein; Erdgeschoss in Sandstein (Nr. 1, 24, 32) bzw. Klinker (Nr. 23) laut Recherche.
+  Relief über die Normal Map der Textur. mobil/leicht laden nichts. Messlauf `cr-steinweg-p3` (144 Bilder) im Budget:
+  GPU-Median 3,06 ms, 1.031 Aufrufe, 5,48 Mio. Dreiecke (der niedrigere GPU-Wert gegenüber dem Ist-Lauf ist Messumgebung,
+  nicht Verdienst der Änderung).
+- [ ] **P3 Teil 2c – Dächer**: Deckung nach `merkmale.dach.deckung` (Schiefer, Falzziegel; Biberschwanz als Form im
+  Shader), Luftbild nur als Farbton. TSL-Zwilling für Nische und Material.
 - [ ] P4 Umsetzung im Pilot (u. a. Erdgeschossfenster im Gehweg, Dachdeckung je Haus, Gauben/Zwerchhäuser aus der DB);
   P5 Premium Nr. 1, 5, 19, 31; P6 QA. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der neuen
   `data/reality.js`) bleiben unverändert.

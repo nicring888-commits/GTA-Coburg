@@ -54,8 +54,8 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
     if (FLt) {
       const ty = aBl.x.sub(999.5).div(FLt.image.height);
       If(dbH, () => {
-        db0.assign(texture(FLt, vec2(0.25, ty)));
-        const db1 = texture(FLt, vec2(0.75, ty));
+        db0.assign(texture(FLt, vec2(0.5 / 3, ty)));
+        const db1 = texture(FLt, vec2(1.5 / 3, ty));
         bh.assign(db1.x); bh2.assign(db1.y);
       });
     }

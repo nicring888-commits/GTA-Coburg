@@ -8,6 +8,7 @@
 // Datentextur: eine Zeile je Haus (Zeile 0 = kein Eintrag), zwei Texel RGBA32F:
 //   Texel 0: Geschosse (0 = wie bisher), EG-Verhältnis (EG-Höhe / OG-Höhe), Laden (0 wie bisher, 1 ja, 2 nein), Fensterart
 //   Texel 1: Zufall 1, Zufall 2 (aus der ID), Fensterfamilie (P2), Nischentiefe in m (P2)
+//   Texel 2: Wandmaterial, Erdgeschossmaterial (P3; 0 = wie bisher, sonst Ebene + 1 in den Material-Arrays), frei, frei
 // Fensterfamilie: 1 Sprossen, 2 Kreuzstock, 3 modern, 4 Segmentbogen, 5 Rundbogen (0 = wie Sprossen)
 // Debug: window.FacadeLayout.plan(FacadeLayout.house(index), { W, Hs, axes }) bzw. FacadeLayout.rows
 const FacadeLayout = {
@@ -17,6 +18,11 @@ const FacadeLayout = {
 
   // Grenzen, in denen DB-Werte übernommen werden; außerhalb gilt die bisherige Rechnung (Daten passen nicht zur Höhe)
   LIM: { geschoss: [2.5, 5.0], eg: [2.8, 5.6], achse: [1.4, 4.8] },
+  // Materialebenen (P3, assets/materials): 1 Putz, 2 Sandstein, 3 Klinker. Platten, Fliesen, Granit: wie bisher (0)
+  MAT: { putz: 1, fachwerk: 1, sandstein: 2, 'sandstein-quader': 2, 'steinplatten-quader': 2, 'klinker-sandstein': 3, klinker: 3 },
+  MAT_DIRS: ['putz', 'sandstein', 'klinker'],
+  MAT_SCALE: [2.2, 3.0, 1.6],          // Kachelgröße in m (Wand-UV in Metern)
+  mats: null,
   FAMILY: { sprossen: 1, kreuzstock: 2, modern: 3, band: 3, segmentbogen: 4, rundbogen: 5 },
   // Nischentiefe (Mauerstärke bis zur Glasebene): Nachkrieg/Neubau flach, Gründerzeit/Klassizismus tief
   DEPTH: { nachkrieg: 0.09, neubau: 0.08, zwischenkrieg: 0.13, gruenderzeit: 0.2, klassizismus: 0.19, 'geschaeftshaus-historismus': 0.22 },
@@ -42,9 +48,11 @@ const FacadeLayout = {
         nF: m.geschosse > 0 ? m.geschosse : 0,
         egRatio: this.EG_RATIO[m.eg] || 1.25,
         shop: !m.eg ? 0 : m.eg === 'wohnen' ? 2 : 1,
-        winK: m.faschen === 'sandstein' ? 1 : 2,   // 1 Sandsteingewände, 2 Putzfaschen (Klappläden für DB-Häuser im Shader aus)
+        winK: m.faschen === 'sandstein' || m.material === 'klinker-sandstein' ? 1 : 2,   // 1 Sandsteingewände, 2 Putzfaschen (Klappläden für DB-Häuser im Shader aus)
         family: this.FAMILY[m.fenster] || 0,
         depth: this.DEPTH[r.k] || 0.16,
+        wallMat: this.MAT[m.material] || 0,
+        egMat: this.MAT[m.egMaterial] || 0,
         seed: s,
         f: (r.f || []).map(q => { const dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz) || 1; return { a: [q[0], q[1]], b: [q[2], q[3]], t: [dx / L, dz / L], L }; }),
       };
@@ -119,20 +127,57 @@ const FacadeLayout = {
   // dieselben Grenzen zusätzlich je Wand (Hs der Wand), wie FacadeLayout.floors.
   texture(THREE) {
     if (this.tex) return this.tex;
-    const H = Math.max(1, this.rows.length), d = new Float32Array(2 * H * 4);
+    const H = Math.max(1, this.rows.length), d = new Float32Array(3 * H * 4);
     for (let r = 1; r < this.rows.length; r++) {
-      const q = this.rows[r], o = r * 8;
+      const q = this.rows[r], o = r * 12;
       const Hs = q.m.traufeLod2 || 0;
       d[o] = Hs && this.floors(q, Hs) ? q.nF : 0;
       d[o + 1] = q.egRatio; d[o + 2] = q.shop; d[o + 3] = q.winK;
       d[o + 4] = q.seed[0]; d[o + 5] = q.seed[1]; d[o + 6] = q.family; d[o + 7] = q.depth;
+      d[o + 8] = q.wallMat; d[o + 9] = q.egMat;
     }
-    const t = new THREE.DataTexture(d, 2, H, THREE.RGBAFormat, THREE.FloatType);
+    const t = new THREE.DataTexture(d, 3, H, THREE.RGBAFormat, THREE.FloatType);
     t.minFilter = t.magFilter = THREE.NearestFilter;
     t.generateMipmaps = false;
     t.needsUpdate = true;
     this.tex = t;
     return t;
+  },
+
+  // Materialtexturen (P3, nur Stufe „voll“): zwei Textur-Arrays mit je einer Ebene pro Material – Farbe + Rauheit (A)
+  // und Normale (OpenGL). Sie werden gleich angelegt (leer) und nachgeladen; bis dahin ist ready = 0 und der Shader
+  // rechnet wie ohne Texturen. mean: mittlere Farbe je Ebene, damit die Textur nur Struktur liefert und die Hausfarbe
+  // aus der Recherche bleibt.
+  materials(THREE) {
+    if (this.mats) return this.mats;
+    const N = this.MAT_DIRS.length, S = 1024;
+    const on = this.rows.length > 1 && (typeof Mat === 'undefined' || Mat.budget.level === 'voll');   // mobil/leicht: nie
+    const mk = () => { const t = new THREE.DataArrayTexture(new Uint8Array(on ? S * S * 4 * N : 4 * N), on ? S : 1, on ? S : 1, N);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+      t.generateMipmaps = on; t.anisotropy = 8; return t; };
+    const M = this.mats = { color: mk(), normal: mk(), ready: { value: 0 }, mean: { value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)] }, scale: { value: new THREE.Vector3(...this.MAT_SCALE) } };
+    M.color.colorSpace = THREE.SRGBColorSpace;   // Farbe als sRGB, Mittelwert unten linear
+    if (!on) return M;
+    const lin = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+    const load = async src => { const r = await fetch(src); if (!r.ok) throw new Error(src + ' ' + r.status); const bm = await createImageBitmap(await r.blob());
+      const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bm, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; };
+    (async () => {
+      const C = M.color.image.data, Nn = M.normal.image.data, L = S * S * 4;
+      for (let k = 0; k < N; k++) {
+        const dir = 'assets/materials/' + this.MAT_DIRS[k] + '/', arm = this.MAT_DIRS[k] === 'sandstein';
+        const [col, nor, rgh] = await Promise.all([load(dir + 'color.jpg'), load(dir + 'normal.jpg'), load(dir + (arm ? 'arm.jpg' : 'rough.jpg'))]);
+        let sr = 0, sg = 0, sb = 0;
+        for (let i = 0; i < L; i += 4) {
+          C[k * L + i] = col[i]; C[k * L + i + 1] = col[i + 1]; C[k * L + i + 2] = col[i + 2]; C[k * L + i + 3] = arm ? rgh[i + 1] : rgh[i];
+          Nn[k * L + i] = nor[i]; Nn[k * L + i + 1] = nor[i + 1]; Nn[k * L + i + 2] = nor[i + 2]; Nn[k * L + i + 3] = 255;
+          sr += lin[col[i]]; sg += lin[col[i + 1]]; sb += lin[col[i + 2]];
+        }
+        const n = L / 4;
+        M.mean.value[k].set(sr / n, sg / n, sb / n);
+      }
+      M.color.needsUpdate = true; M.normal.needsUpdate = true; M.ready.value = 1;
+    })().catch(e => console.warn('Materialtexturen nicht geladen – Fassaden wie ohne Texturen:', e.message));
+    return M;
   },
 };
 window.FacadeLayout = FacadeLayout;

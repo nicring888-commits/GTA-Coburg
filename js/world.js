@@ -1882,6 +1882,13 @@ class World {
       const FLt = window.FacadeLayout ? window.FacadeLayout.texture(THREE) : null;
       sh.uniforms.realityTex = { value: FLt };
       sh.uniforms.realityRows = { value: FLt ? FLt.image.height : 1 };
+      // P3: Materialtexturen (Textur-Arrays Putz/Sandstein/Klinker, nur Stufe „voll“, nachgeladen)
+      const FLm = window.FacadeLayout ? window.FacadeLayout.materials(THREE) : null;
+      sh.uniforms.matColor = { value: FLm ? FLm.color : null };
+      sh.uniforms.matNormal = { value: FLm ? FLm.normal : null };
+      sh.uniforms.matReady = FLm ? FLm.ready : { value: 0 };
+      sh.uniforms.matMean = FLm ? FLm.mean : { value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)] };
+      sh.uniforms.matScale = FLm ? FLm.scale : { value: new THREE.Vector3(2, 3, 1.6) };
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
           varying vec3 vWPos; varying vec3 vWNor;
@@ -1898,6 +1905,11 @@ class World {
           uniform sampler2D facadeMask, detailMap, facadeDepth, realityTex;
           uniform float realityRows;
           uniform vec4 uHorSun;
+          uniform sampler2DArray matColor, matNormal;
+          uniform float matReady;
+          uniform vec3 matMean[3];
+          uniform vec3 matScale;
+          vec3 fMatUv = vec3(0.0); float fMatOn = 0.0;   // P3: Material-UV (Meter / Kachel, Ebene) für die Normal Map
           float fNicheSh = 0.0, fKeepE = 0.0;   // P2: Schatten in der Fensternische, Nachtlicht trotz flacher Normale
           // P2: Oberkante der Öffnung an der Stelle x (Familie 4 Segmentbogen, 5 Rundbogen, sonst gerade)
           float nTop(float x, vec2 wsz, float fam) {
@@ -1943,11 +1955,12 @@ class World {
             // db1 = Zufall aus der ID. vBldg.x = 1000 + Zeile (Versatz, weil ein fehlendes Attribut je nach WebGL-Zustand
             // 0 oder 1 liefert); ohne Eintrag bleibt alles wie bisher.
             bool dbH = vBldg.x > 999.5;
-            vec4 db0 = vec4(0.0), db1 = vec4(0.0);
+            vec4 db0 = vec4(0.0), db1 = vec4(0.0), db2 = vec4(0.0);
             if (dbH) {
               float ty = (vBldg.x - 1000.0 + 0.5) / realityRows;
-              db0 = texture2D(realityTex, vec2(0.25, ty));
-              db1 = texture2D(realityTex, vec2(0.75, ty));
+              db0 = texture2D(realityTex, vec2(0.5 / 3.0, ty));
+              db1 = texture2D(realityTex, vec2(1.5 / 3.0, ty));
+              db2 = texture2D(realityTex, vec2(2.5 / 3.0, ty));
               bh = db1.x; bh2 = db1.y;
             }
             vec2 kk = vec2(bh2 < 0.3 ? 1.1 : bh2 < 0.72 ? 1.0 : 0.89, fract(bh2 * 13.7) < 0.35 ? 1.07 : fract(bh2 * 13.7) < 0.75 ? 1.0 : 0.9);
@@ -2465,6 +2478,27 @@ class World {
                 relief *= 1.0 - 0.3 * step(0.16, fl) * (1.0 - smoothstep(0.16, 0.3, fl));
               }
             }
+            // ----- P3 (PROJECT COBURG REALITY): Materialtextur der Wand (nur DB-Häuser, Stufe „voll“). Die Textur liefert
+            // Struktur, Fugen und Relief (Farbe / Mittelwert der Textur); die Farbe bleibt die aus der Recherche. Erdgeschoss
+            // mit eigenem Material (Sandstein, Klinker) in dessen Grundfarbe.
+            if (dbH && matReady > 0.5 && hasProf && glass < 0.5 && frame < 0.5 && !shop && (db2.x > 0.5 || db2.y > 0.5)) {
+              bool egM = db2.y > 0.5 && cell.y < 0.5;   // Zeile 0 des Geschossrasters = Erdgeschoss
+              float ml = egM ? db2.y : db2.x;
+              if (ml > 0.5) {
+                int li = int(ml - 0.5);
+                float sc = li == 0 ? matScale.x : li == 1 ? matScale.y : matScale.z;
+                vec3 mean = li == 0 ? matMean[0] : li == 1 ? matMean[1] : matMean[2];
+                // Sandstein: Ausschnitt aus zwei Quaderlagen (1,82 m hoch bei 3 m Breite), senkrecht gestreckt
+                fMatUv = vec3(uLoc / sc, h / (li == 1 ? sc * 0.605 : sc), float(li));
+                vec3 mc = texture(matColor, fMatUv).rgb, tx = mc / max(mean, vec3(0.02));
+                if (li == 2) diffuseColor.rgb = mc * sampledDiffuseColor.rgb;   // Klinker: echte Ziegel- und Fugenfarbe
+                else {
+                  if (egM) diffuseColor.rgb = vec3(0.8, 0.73, 0.6) * sampledDiffuseColor.rgb;   // Sandstein-Erdgeschoss
+                  diffuseColor.rgb *= mix(vec3(1.0), tx, li == 0 ? 0.6 : 1.0);   // Putz gedämpft, Sandstein voll
+                }
+                fMatOn = 1.0;
+              }
+            }
             // Glas: dunkel, je Fenster etwas anders; manche mit hellem Vorhang
             vec3 glassC = mix(vec3(0.035, 0.045, 0.055), vec3(0.07, 0.075, 0.07), wr);
             fCurtain = step(0.62, wr) * (shop ? 0.0 : 1.0);
@@ -2512,6 +2546,7 @@ class World {
         .replace('#include <normal_fragment_maps>', `
           #ifdef USE_NORMALMAP_TANGENTSPACE
             vec3 mapN = texture2D(normalMap, fUv).xyz * 2.0 - 1.0;
+            if (fMatOn > 0.5) mapN = texture(matNormal, fMatUv).xyz * 2.0 - 1.0;   // P3: Relief der Materialtextur
             mapN.xy *= normalScale;
             normal = normalize(tbn * mapN);
             normal = normalize(mix(normal, nonPerturbedNormal, fFlat));
