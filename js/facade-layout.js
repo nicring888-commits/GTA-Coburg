@@ -172,6 +172,8 @@ const FacadeLayout = {
   // weitere Straßenfassaden im selben Achsmaß, übrige Wände 0 (= Shader rechnet wie bisher)
   axesFor(info, k, W) {
     const m = info.m;
+    // achsenJe: recherchierte Achsen je Straßenfassade (Reihenfolge wie info.f), anteilig bei geteilten Stücken
+    if (k >= 0 && Array.isArray(m.achsenJe) && m.achsenJe[k] > 0) { const ax = Math.max(1, Math.round(m.achsenJe[k] * W / info.f[k].L)), bw = W / ax; return bw >= this.LIM.achse[0] && bw <= this.LIM.achse[1] ? ax : 0; }
     if (k < 0 || !(m.achsen > 0) || !info.f.length) return 0;
     const bwMain = (info.fl || info.f[0].L) / m.achsen;   // fl: ganze Front, auch wenn LoD2 sie in Stücke teilt
     // mit recherchiertem Rhythmus „a+b“ trägt die Hauptfassade genau die recherchierten Achsen (sonst passt die Pause nicht)
@@ -219,7 +221,7 @@ const FacadeLayout = {
       d[o + 8] = q.wallMat; d[o + 9] = q.egMat; d[o + 10] = q.deck; d[o + 11] = ({ braun: 1, dunkel: 2 })[q.m.rahmen] || 0;   // Fensterrahmen (P5): 0 weiß, 1 Holz braun, 2 dunkel
       d[o + 12] = q.ges3; d[o + 13] = q.ver; d[o + 14] = q.lis; d[o + 15] = q.gl ? 1 : 0;
       if (q.gl) { d[o + 16] = q.gl[0]; d[o + 17] = q.gl[1]; d[o + 18] = q.gl[2]; }
-      d[o + 20] = q.m.fensterAchse > 0.3 && q.m.fensterAchse < 0.8 ? q.m.fensterAchse : 0;
+      d[o + 20] = q.m.fensterAchse > 0.2 && q.m.fensterAchse < 0.8 ? q.m.fensterAchse : 0;
       d[o + 21] = q.m.fensterHB > 0.8 && q.m.fensterHB < 2.5 ? q.m.fensterHB : 0;
       const rh = /^(\d+)\+(\d+)$/.exec(q.m.rhythmus || '');
       if (rh && +rh[1] + +rh[2] === q.m.achsen) { d[o + 22] = +rh[1]; d[o + 23] = this.RHYTHM_GAP; }

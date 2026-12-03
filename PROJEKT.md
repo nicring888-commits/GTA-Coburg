@@ -1867,6 +1867,10 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   (eigene Lösung nötig: Fenster je Giebelfläche).
 - [x] **Nr. 18** (03.12.2026): Farbe oliv-greige (#b3b19b statt #bfb59a) und hellere EG-Putzzone nach dem Foto; Messlauf
   `cr-steinweg-p5e` (83 s, im Budget) → **bestanden**.
+- [x] **Nr. 4 versucht** (03.12.2026): neue Merkmal-Option `achsenJe` (Achsen je Straßenfassade) und weitere Fensterformat-
+  Grenzen (Glas ab 20 % der Achse). Bei Nr. 4 ohne Wirkung: die in der QA-Ansicht sichtbare Wand wird keiner recherchierten
+  Fassadenkante zugeordnet (`matchWall` > 1,5 m daneben) und läuft im Zufallsraster – Datenänderung zurückgenommen.
+  Nötig: Fassadenkanten von Nr. 4 in `steinweg-sued.json` gegen die LoD2-Wände prüfen.
 - [ ] **Stand Pilot Steinweg Süd (03.12.2026)**: **12 von 30 Häusern „qa-bestanden“** (1, 18, 19, 21, 23, 24, 27, 29, 30, 31,
   32, 34), 6 umgesetzt ohne Bestehen (4, 5-7, 15-17, 20, 22, 33), 6 recherchiert (6, 13, 16, 25, 26, 28 – ohne eigenes
   Commons-Foto), 6 offen (8–14 ohne jedes Foto).

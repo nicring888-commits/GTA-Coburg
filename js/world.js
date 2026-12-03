@@ -2366,7 +2366,7 @@ class World {
                 // oberste Geschoss bleibt etwas niedriger. Grenzen: Faschen dürfen sich nicht berühren, Fenster nicht höher
                 // als bisher plus 10 %
                 if (dbH && db5.x > 0.2) {
-                  sxW = clamp(db5.x / 0.375, 0.9, 1.6);
+                  sxW = clamp(db5.x / 0.375, 0.55, 1.6);
                   float hWin = 0.375 * sxW * bw * (db5.y > 0.5 ? db5.y : 1.5);
                   syW = clamp(hWin / (0.539 * fHl), 0.55, 1.1) * (syW < 0.99 ? 0.92 : 1.0);
                 }
