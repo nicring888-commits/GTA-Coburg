@@ -811,6 +811,62 @@
    "shots": "cr-steinweg-p6c",
    "bestanden": true,
    "notiz": "(cr-p6b-haeuser h5-7, erker57c; Referenz Coburg-Steinweg5): Eckerker über drei Geschosse mit welscher Haube, paarweise Achsen mit Lisenen, Rundbogen-EG, dunkle Mansardgauben, Sandstein; Rest: Bossenquader-Sockel, Ornamentreliefs"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_68.1_-304.8",
+   "adresse": "Steinweg 20",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p6d",
+   "bestanden": true,
+   "notiz": "(cr-p6d-haeuser h20, roof20; Referenz Coburg-Steinweg20): Walmdach über Eck per Dachersatz, Konsolgesims, Ecklisenen, graugrün; Rest: muschelförmiges Vordach am Eckeingang"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p6d",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "(cr-p6d-haeuser h33, roof33b; Referenz Coburg-Steinweg33): Walmdach mit Zwerchhaus per Dachersatz, Zahnschnitt, Verdachungen 1. OG, blassgrün; Zwerchhaus im Foto mit Dreiecksgiebel breiter, Gaststätten-EG mit Holztür"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_13.9_-274.6",
+   "adresse": "Steinweg 15-17",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p6d",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "(cr-p6d-haeuser h15-17, roof15; Referenz Coburg-Steinweg15): Nr. 15 per Dachersatz als eigenes 3-geschossiges Haus mit Mansarde und 2 Gauben, Abschlusswand zum höheren Kaufhaus Nr. 17; Nr. 17 selbst nicht recherchiert"
   }
  ]
 }

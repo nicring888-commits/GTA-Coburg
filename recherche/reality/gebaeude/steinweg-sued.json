@@ -8415,7 +8415,7 @@
    "imAbschnitt": true,
    "klasse": "gruenderzeit",
    "qualitaet": 1,
-   "status": "umgesetzt",
+   "status": "qa-bestanden",
    "merkmale": {
     "stellung": "eck",
     "geschosse": 3,
@@ -8548,6 +8548,11 @@
      "datum": "2026-12-02",
      "von": "geplant",
      "nach": "umgesetzt"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "umgesetzt",
+     "nach": "qa-bestanden"
     }
    ],
    "umsetzung": {
@@ -13411,7 +13416,7 @@
      "farbe": "#4f5257"
     },
     "zwerchhaus": {
-     "fenster": 2,
+     "fenster": 3,
      "giebel": "dreieck"
     },
     "besonderheiten": [
@@ -13433,7 +13438,9 @@
       true
      ],
      "hinweis": "LoD2: Giebel zur Straße im großen Baukörper; Foto: Walmdach über Eck, zum Nachbarn Giebelwand"
-    }
+    },
+    "egArt": "putz",
+    "egFarbe": "#d9dccb"
    },
    "quellen": [],
    "referenzen": {
