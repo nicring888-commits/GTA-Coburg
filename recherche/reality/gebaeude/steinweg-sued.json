@@ -13393,7 +13393,7 @@
    "imAbschnitt": true,
    "klasse": "klassizismus",
    "qualitaet": 1,
-   "status": "umgesetzt",
+   "status": "qa-bestanden",
    "merkmale": {
     "stellung": "eck",
     "geschosse": 3,
@@ -13521,6 +13521,11 @@
      "datum": "2026-12-02",
      "von": "geplant",
      "nach": "umgesetzt"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "umgesetzt",
+     "nach": "qa-bestanden"
     }
    ],
    "umsetzung": {

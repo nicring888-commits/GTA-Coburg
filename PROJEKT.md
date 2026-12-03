@@ -1883,11 +1883,21 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
     `game.world.realityErker`. Dazu Lisenen-Variante `paarweise` (zwischen je zwei Achsen). → **bestanden**.
   - Prüfhilfe `game.world.realityWalls` (je DB-Haus: Wandmitte, Richtung, Breite, zugeordnete Kante, Achsen).
   - Messläufe `cr-steinweg-p6b`/`p6c`: ≈ 84 s, GPU 4,59/4,28 ms, ≈ 1.050 Aufrufe – im Budget.
-- [ ] **Stand Pilot Steinweg Süd (03.12.2026)**: **15 von 30 Häusern „qa-bestanden“** (1, 4, 5-7, 18, 19, 21, 22, 23, 24,
-  27, 29, 30, 31, 32, 34). Offen:
-  - **blockiert durch LoD2** (Regel: `data/lod2.js` bleibt unverändert): Nr. 15-17 (zwei Häuser in einem Baukörper),
-    Nr. 20 (Walmdach über Eck fehlt, Ø 3,86), Nr. 33 (Giebel statt Walm mit Zwerchhaus). Lösung entweder Freigabe für eine
-    Korrektur der LoD2-Geometrie oder ersetzte Dachflächen/Teilung im Code.
+- [x] **Dachersatz im Code** (03.12.2026, Freigabe der Nutzerin: „Dächer im Code ersetzen wie beim Erker“, `data/lod2.js`
+  bleibt unverändert): `merkmale.dachErsatz { kante, tiefe, form: walm|sattel|mansard, giebel: [Ende0, Ende1], traufe, first,
+  wandHoch }` beschreibt ein Rechteck hinter der Straßenfassade; `FacadeLayout.roofZone` liefert es, `World.dbRoof` baut dort
+  das Dach (First entlang der längeren Seite, Walmflächen, Giebelwände zum Nachbarn, Mansarde mit Knick bei 70 %,
+  Abschlusswand zum höheren Nachbarbau, Überstand 0,3 m, Deckung/Farbe wie die übrigen DB-Dächer, Gauben/Zwerchhaus über
+  `lodDormers`). LoD2-Dachflächen, deren Mitte in der Zone liegt, entfallen; Wände in der Zone werden auf die Traufe gekappt.
+  Prüfhilfe `game.world.realityRoofs`. Lehre: Flächen, die nur in die Zone hineinragen, nicht entfernen – das riss beim
+  zusammengefassten Baukörper Nr. 15-17 ein Loch in das Dach des Nachbarbaus.
+  - Nr. 20: Walmdach über Eck → **bestanden**. Nr. 33: Walmdach, Giebelwand zum Nachbarn, Zwerchhaus mit 3 Fenstern →
+    **bestanden**. Nr. 15: eigenes Mansarddach mit 2 Gauben und Abschlusswand zum Kaufhaus Nr. 17 → Ø 3,86, nicht
+    bestanden (Nr. 17 selbst ist nicht recherchiert; LoD2 behandelt beide als ein Haus).
+  - Messläufe `cr-steinweg-p6d`/`p6e`: ≈ 85 s, GPU 4,58/4,43 ms – im Budget.
+- [ ] **Stand Pilot Steinweg Süd (03.12.2026)**: **17 von 30 Häusern „qa-bestanden“** (1, 4, 5-7, 18, 19, 20, 21, 22, 23,
+  24, 27, 29, 30, 31, 32, 33, 34), 1 umgesetzt ohne Bestehen (15-17, braucht eine Recherche zu Nr. 17 als eigenem Haus).
+  Offen:
   - **ohne eigenes Foto**: Nr. 6, 13, 16, 25, 26, 28 (nur Nachbarfoto), Nr. 8–14 (kein Foto). Commons und Mapillary sind
     ausgeschöpft – neue Fotos nötig.
   - TSL-Zwilling (WebGPU) für alle P2–P5-Merkmale.

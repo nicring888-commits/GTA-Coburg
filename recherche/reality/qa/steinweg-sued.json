@@ -867,6 +867,24 @@
    "bestanden": false,
    "fehler": "Mittel 3.86 < 4",
    "notiz": "(cr-p6d-haeuser h15-17, roof15; Referenz Coburg-Steinweg15): Nr. 15 per Dachersatz als eigenes 3-geschossiges Haus mit Mansarde und 2 Gauben, Abschlusswand zum höheren Kaufhaus Nr. 17; Nr. 17 selbst nicht recherchiert"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p6e",
+   "bestanden": true,
+   "notiz": "(cr-p6d-haeuser c33, roof33b): Walmdach mit Zwerchhaus (3 Fenster wie Foto) per Dachersatz, Zahnschnitt, Verdachungen 1. OG, blassgrün, Putz-EG; Rest: Holztür im Steingewände"
   }
  ]
 }
