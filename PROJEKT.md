@@ -1865,8 +1865,10 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   zwei Giebelfenster fehlen. Versuch, Fensterreihen über der Traufe zuzulassen, wirkungslos und zurückgenommen – der Giebel
   ist in LoD2 eine eigene Wandfläche oberhalb der Traufe, das Geschossraster der Hauptwand reicht nicht hinein
   (eigene Lösung nötig: Fenster je Giebelfläche).
-- [ ] **Stand Pilot Steinweg Süd (03.12.2026)**: **11 von 30 Häusern „qa-bestanden“** (1, 19, 21, 23, 24, 27, 29, 30, 31, 32,
-  34), 7 umgesetzt ohne Bestehen (4, 5-7, 15-17, 18, 20, 22, 33), 6 recherchiert (6, 13, 16, 25, 26, 28 – ohne eigenes
+- [x] **Nr. 18** (03.12.2026): Farbe oliv-greige (#b3b19b statt #bfb59a) und hellere EG-Putzzone nach dem Foto; Messlauf
+  `cr-steinweg-p5e` (83 s, im Budget) → **bestanden**.
+- [ ] **Stand Pilot Steinweg Süd (03.12.2026)**: **12 von 30 Häusern „qa-bestanden“** (1, 18, 19, 21, 23, 24, 27, 29, 30, 31,
+  32, 34), 6 umgesetzt ohne Bestehen (4, 5-7, 15-17, 20, 22, 33), 6 recherchiert (6, 13, 16, 25, 26, 28 – ohne eigenes
   Commons-Foto), 6 offen (8–14 ohne jedes Foto).
 - [ ] **Weiter, nach Wirkung**: (1) Eckerker-Geometrie für Nr. 5-7 (polygonaler Erker + welsche Haube), (2) LoD2-Fälle
   Nr. 15-17 trennen, Nr. 33/20 Dachform, Nr. 4 Achsen der Schmalseite, (3) Fenster in eigenen Giebelflächen (Nr. 22),

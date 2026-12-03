@@ -720,6 +720,24 @@
    "bestanden": false,
    "fehler": "Mittel 3.71 < 4",
    "notiz": "(cr-p5c-haeuser): Referenz Coburg-Steinweg-22: Giebel aus LoD2, Farbe, gelbe Putz-Ladenzone, braune Rahmen; fehlt: 2 Fenster im Giebel (Raster endet an der Traufe), ein großes Schaufenster statt 3 Öffnungen"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_67.5_-282.6",
+   "adresse": "Steinweg 18",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p5e",
+   "bestanden": true,
+   "notiz": "(n18, Referenz Coburg-Steinweg18): oliv-greige wie Foto, Rhythmus 3+3, helle breite Faschen, Gurt, 2 Schiefergauben; Rest: EG im Foto ein durchgehendes Schaufensterband mit heller Putzzone darüber"
   }
  ]
 }

@@ -7564,7 +7564,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "umgesetzt",
+   "status": "qa-bestanden",
    "merkmale": {
     "stellung": "traufständig",
     "geschosse": 3,
@@ -7691,6 +7691,11 @@
      "datum": "2026-12-02",
      "von": "geplant",
      "nach": "umgesetzt"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "umgesetzt",
+     "nach": "qa-bestanden"
     }
    ],
    "umsetzung": {
