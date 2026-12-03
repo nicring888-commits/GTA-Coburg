@@ -3031,6 +3031,8 @@ class World {
         }
         else if (kit && kit.dormers && !lm && maxY < 26) this.dormerCount += this.lodDormers(rings[0], X, RY, Z, n, target, plain.get(ox, oz), wallCol, col, kit);
       }
+      // P5: Eckerker der Gebäudedatenbank (merkmale.erker, z. B. Nr. 5-7) als eigene Geometrie an der Straßenecke
+      if (FL && !lm) { const eq = FL.house(idx); if (eq && eq.m.erker) this.dbErker(eq, y0, plain.get(ox, oz), wallCol); }
       // Kollision und Abfragen
       for (const rings of foot) {
         if (bridge) continue;
@@ -3137,6 +3139,77 @@ class World {
   // Schlepp- bzw. Satteldachgauben (bei hohen Dächern eine zweite, kleinere), nur wo die Gaube ganz auf der Fläche liegt.
   // Front mit Fenster und Wangen in der Wandfarbe, Dach mit Luftbild. Gibt die Zahl der Gauben zurück.
   // plan (optional, Gebäudedatenbank P4): { count, sattel, w, rows, zw } statt Zufall; auch auf steilen Mansardflächen
+  // Eckerker (P5, PROJECT COBURG REALITY): achteckiger Erker an der Ecke zwischen Hauptfassade und der anschließenden
+  // Straßenfassade, vom 1. OG bis ein Geschoss über die Traufe, Fenster je Seite und Geschoss, Gesimsbänder, Konsole
+  // unten und welsche Haube (Glocke, Einschnürung, Laterne, Spitze) oben. Daten: merkmale.erker { art, haube }.
+  dbErker(q, y0, pb, wallCol) {
+    const F = q.f, m = q.m;
+    if (!F.length) return 0;
+    // Ecke: Endpunkt der Hauptfassade, an dem eine zweite, nicht parallele Straßenfassade beginnt
+    let corner = null;
+    // Stücke in der Flucht der Hauptfassade (LoD2 teilt lange Fronten) gegen nicht parallele Straßenfassaden prüfen
+    for (const h of F.filter(x => Math.abs(F[0].t[0] * x.t[0] + F[0].t[1] * x.t[1]) > 0.9)) for (const p of [h.a, h.b]) for (let k = 0; k < F.length && !corner; k++) {
+      const g = F[k];
+      if (Math.abs(F[0].t[0] * g.t[0] + F[0].t[1] * g.t[1]) > 0.5) continue;
+      for (const r of [g.a, g.b]) if (Math.hypot(r[0] - p[0], r[1] - p[1]) < 1.6) {
+        const far0 = p === h.a ? h.b : h.a, farK = r === g.a ? g.b : g.a;
+        // nach außen: weg vom jeweils anderen Fassadenende, Summe = Diagonale aus der Ecke heraus
+        let dx = (p[0] - far0[0]) / h.L + (r[0] - farK[0]) / g.L, dz = (p[1] - far0[1]) / h.L + (r[1] - farK[1]) / g.L;
+        const l = Math.hypot(dx, dz) || 1; corner = { x: (p[0] + r[0]) / 2, z: (p[1] + r[1]) / 2, dx: dx / l, dz: dz / l };
+        break;
+      }
+    }
+    if (!corner) return 0;
+    const Hs = m.traufeLod2 || 12, fl = FacadeLayout.floors(q, Hs) || { n: 3, eg: Hs * 0.3, og: Hs * 0.7 / 2 };
+    const R = 2.6, cx = corner.x - corner.dx * 0.9, cz = corner.z - corner.dz * 0.9;   // Foto Nr. 5-7: Seiten ≈ 2 m breit, große Fenster
+    const yB = y0 + fl.eg, yE = y0 + Hs, yT = yE + fl.og * 0.95;
+    const frameC = new THREE.Color('#ece9e2'), glass = new THREE.Color('#1c2228'), band = wallCol.clone().multiplyScalar(0.95);
+    wallCol = wallCol.clone().multiplyScalar(0.72);   // eigener Topf ohne Fassadenshader wirkt sonst heller als die Hauswand
+    const metal = new THREE.Color('#3a3f42'), A0 = Math.atan2(corner.dz, corner.dx);
+    const pt = (a, r, y) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
+    const N = 8, da = Math.PI * 2 / N;
+    // Seite k: Winkel a0..a1, Außennormale bei der Mitte; Rückseiten (im Haus) weglassen
+    const sides = [];
+    for (let k = 0; k < N; k++) {
+      const a0 = A0 + (k - 0.5) * da, a1 = a0 + da, am = a0 + da / 2;
+      if (Math.cos(am - A0) < -0.35) continue;
+      sides.push({ a0, a1, n: [Math.cos(am), 0, Math.sin(am)] });
+    }
+    const fw = 2 * R * Math.sin(da / 2);
+    for (const S of sides) {
+      HouseKit.quad(pb, pt(S.a0, R, yB), pt(S.a1, R, yB), pt(S.a1, R, yT), pt(S.a0, R, yT), wallCol, S.n);
+      // Fenster je Geschoss (über der Traufe: Turmgeschoss), etwas vor der Wand
+      for (let y = yB; y < yT - 1.2; y += fl.og) {
+        const wy0 = y + fl.og * 0.22, wy1 = Math.min(y + fl.og * 0.82, yT - 0.35), ww = 0.2;
+        const p = (u, yy, d) => { const a = S.a0 + da * u; return pt(a, R / Math.cos(da / 2 - Math.abs(u - 0.5) * da) * Math.cos(da / 2) + d, yy); };
+        HouseKit.quad(pb, p(ww, wy0, 0.02), p(1 - ww, wy0, 0.02), p(1 - ww, wy1, 0.02), p(ww, wy1, 0.02), frameC, S.n);
+        HouseKit.quad(pb, p(ww + 0.05, wy0 + 0.07, 0.03), p(0.95 - ww, wy0 + 0.07, 0.03), p(0.95 - ww, wy1 - 0.07, 0.03), p(ww + 0.05, wy1 - 0.07, 0.03), glass, S.n);
+      }
+      // Gesimsbänder an Traufe und Turmabschluss (etwas breiter), Konsole unter dem Erker
+      for (const [y, h] of [[yE - 0.3, 0.3], [yT - 0.35, 0.35]]) {
+        HouseKit.quad(pb, pt(S.a0, R + 0.18, y), pt(S.a1, R + 0.18, y), pt(S.a1, R + 0.18, y + h), pt(S.a0, R + 0.18, y + h), band, S.n);
+        HouseKit.quad(pb, pt(S.a0, R, y), pt(S.a1, R, y), pt(S.a1, R + 0.18, y), pt(S.a0, R + 0.18, y), band, [S.n[0], -1, S.n[2]]);
+        HouseKit.quad(pb, pt(S.a0, R + 0.18, y + h), pt(S.a1, R + 0.18, y + h), pt(S.a1, R, y + h), pt(S.a0, R, y + h), band, [S.n[0], 1, S.n[2]]);
+      }
+      pb.tri(pt(S.a0, R, yB), pt(S.a1, R, yB), [cx + corner.dx * -0.6, yB - 1.1, cz + corner.dz * -0.6], band, null, null, null, S.n[0], -0.8, S.n[2]);
+    }
+    // welsche Haube: Profil (Radiusfaktor, Höhe über yT) – Glocke, Einschnürung, kleine Laterne, Spitze
+    const prof = [[1.05, 0], [1.15, 0.5], [1.0, 1.6], [0.6, 2.4], [0.4, 2.7], [0.45, 3.1], [0.25, 3.4], [0.02, 4.2]];
+    for (let i = 0; i < prof.length - 1; i++) {
+      const [r0, h0] = prof[i], [r1, h1] = prof[i + 1];
+      for (let k = 0; k < N; k++) {
+        const a0 = A0 + (k - 0.5) * da, a1 = a0 + da, am = a0 + da / 2, sl = (r0 - r1) * R / Math.max(h1 - h0, 0.05);
+        const nl = Math.hypot(1, sl);
+        HouseKit.quad(pb, pt(a0, r0 * R, yT + h0), pt(a1, r0 * R, yT + h0), pt(a1, r1 * R, yT + h1), pt(a0, r1 * R, yT + h1), metal, [Math.cos(am) / nl, sl / nl, Math.sin(am) / nl]);
+      }
+    }
+    // Spitze mit Kugel
+    const tip = [cx, yT + 4.2, cz];
+    HouseKit.quad(pb, [tip[0] - 0.06, tip[1], tip[2]], [tip[0] + 0.06, tip[1], tip[2]], [tip[0] + 0.06, tip[1] + 0.7, tip[2]], [tip[0] - 0.06, tip[1] + 0.7, tip[2]], metal, [corner.dx, 0, corner.dz]);
+    (this.realityErker || (this.realityErker = [])).push({ adr: q.adr, x: +cx.toFixed(1), z: +cz.toFixed(1), yB: +yB.toFixed(1), yT: +yT.toFixed(1) });   // Prüfung: game.world.realityErker
+    return 1;
+  }
+
   lodDormers(ring, X, RY, Z, n, rt, pb, wallCol, roofCol, kit, plan) {
     const r = kit.rnd;
     if (plan ? n[1] < 0.18 || n[1] > 0.94 : r() > kit.dormers || n[1] < 0.42 || n[1] > 0.82) return 0;
