@@ -2360,7 +2360,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "umgesetzt",
+   "status": "qa-bestanden",
    "merkmale": {
     "stellung": "eck",
     "geschosse": 3,
@@ -2678,6 +2678,11 @@
      "datum": "2026-12-02",
      "von": "geplant",
      "nach": "umgesetzt"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "umgesetzt",
+     "nach": "qa-bestanden"
     }
    ],
    "umsetzung": {
@@ -3090,7 +3095,7 @@
     "sicherheit": "foto",
     "traufeLod2": 15.8,
     "firstLod2": 23.7,
-    "lisenen": "glatt",
+    "lisenen": "paarweise",
     "egArt": "arkade",
     "egFarbe": "#9e8f78",
     "fensterAchse": 0.48,
@@ -9140,7 +9145,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "umgesetzt",
+   "status": "qa-bestanden",
    "merkmale": {
     "farbe": "#b9c8ad",
     "material": "putz",
@@ -9279,6 +9284,11 @@
      "datum": "2026-12-03",
      "von": "geplant",
      "nach": "umgesetzt"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "umgesetzt",
+     "nach": "qa-bestanden"
     }
    ],
    "umsetzung": {

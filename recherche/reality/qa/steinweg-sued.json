@@ -738,6 +738,61 @@
    "shots": "cr-steinweg-p5e",
    "bestanden": true,
    "notiz": "(n18, Referenz Coburg-Steinweg18): oliv-greige wie Foto, Rhythmus 3+3, helle breite Faschen, Gurt, 2 Schiefergauben; Rest: EG im Foto ein durchgehendes Schaufensterband mit heller Putzzone darüber"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_64.6_-217.3",
+   "adresse": "Steinweg 4",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p6b",
+   "bestanden": true,
+   "notiz": "(cr-p6b-haeuser e4, Referenz Coburg-Steinweg4): Schmalseite zum Steinweg 2 weit gestellte Achsen, Längsseite dichtes Achsmaß, gelb, graues Gurtgesims, rotes Walmdach, dunkle Ladenzone; Rest: EG im Foto zurückgesetzt mit verkleidetem Eckpfeiler"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_67.5_-312.2",
+   "adresse": "Steinweg 22",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p6b",
+   "bestanden": true,
+   "notiz": "(cr-p6b-haeuser h22): Giebel mit Fenster, 4 Achsen, blassgrün, gelbe Putz-Ladenzone, braune Rahmen; Rest: im Foto 2+1 Giebelfenster, ein großes Schaufenster"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_11.2_-229.0",
+   "adresse": "Steinweg 5-7",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p6b",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "(cr-p6b-haeuser erker57, Referenz Coburg-Steinweg5): Eckerker mit welscher Haube, Rundbogen-EG, dunkle Gauben, ruhiger Sandstein; fehlt: paarweise Achsen mit Lisenen, Bossenquader-Sockel"
   }
  ]
 }

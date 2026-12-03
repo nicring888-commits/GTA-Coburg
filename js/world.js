@@ -2629,11 +2629,17 @@ class World {
                     if (fract(uLoc / 0.16) < 0.55) { fOrn = 1.0; diffuseColor.rgb = glC * 0.94; relief = 1.0; fFlat = 1.0; } else relief *= 0.68;
                   } else if (de < (kons ? 0.78 : zahn ? 0.42 : 0.3) + shY) relief *= 0.74;   // Schatten unter dem Gesims
                 }
+                // P5: Lisenen zwischen je zwei Achsen (paarweise gruppierte Fenster, Nr. 5-7), dazu glatte Ecklisenen
+                if (lisK > 2.5 && vBldg.y > 2.5 && h > egTop && de > 0.0) {
+                  float pu = uLoc / (2.0 * bw), pe = abs(pu - floor(pu + 0.5)) * 2.0 * bw;
+                  if (pe < 0.28 && uLoc > 0.5 && uLoc < W - 0.5) { fOrn = 1.0; diffuseColor.rgb = glC * (pe > 0.23 ? 0.72 : 1.12); relief = 1.0; fFlat = 1.0; }
+                  else if (pe < 0.4 && uLoc > 0.5 && uLoc < W - 0.5) relief *= 0.78;   // Schatten neben der Lisene
+                }
                 if (lisK > 0.5 && vBldg.y > 0.5 && h > egTop && de > 0.0) {
                   float lw = min(0.48, bw * 0.24), e = min(uLoc0, W - uLoc0);
-                  float bi = floor((h - egTop) / 0.36), wq = lisK > 1.5 && mod(bi, 2.0) > 0.5 ? lw * 0.7 : lw;
+                  float bi = floor((h - egTop) / 0.36), wq = abs(lisK - 2.0) < 0.5 && mod(bi, 2.0) > 0.5 ? lw * 0.7 : lw;
                   if (e < wq) {
-                    fOrn = 1.0; diffuseColor.rgb = glC * (lisK > 1.5 ? 1.0 - 0.3 * step(fract((h - egTop) / 0.36), 0.07) : 1.0) * (e > wq - 0.035 ? 0.86 : 1.0);
+                    fOrn = 1.0; diffuseColor.rgb = glC * (abs(lisK - 2.0) < 0.5 ? 1.0 - 0.3 * step(fract((h - egTop) / 0.36), 0.07) : 1.0) * (e > wq - 0.035 ? 0.86 : 1.0);
                     relief = 1.0; fFlat = 1.0;
                   }
                 }
@@ -3164,7 +3170,7 @@ class World {
     const R = 2.6, cx = corner.x - corner.dx * 0.9, cz = corner.z - corner.dz * 0.9;   // Foto Nr. 5-7: Seiten ≈ 2 m breit, große Fenster
     const yB = y0 + fl.eg, yE = y0 + Hs, yT = yE + fl.og * 0.95;
     const frameC = new THREE.Color('#ece9e2'), glass = new THREE.Color('#1c2228'), band = wallCol.clone().multiplyScalar(0.95);
-    wallCol = wallCol.clone().multiplyScalar(0.72);   // eigener Topf ohne Fassadenshader wirkt sonst heller als die Hauswand
+    wallCol = wallCol.clone().multiplyScalar(0.6);   // eigener Topf ohne Fassadenshader wirkt sonst heller als die Hauswand
     const metal = new THREE.Color('#3a3f42'), A0 = Math.atan2(corner.dz, corner.dx);
     const pt = (a, r, y) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
     const N = 8, da = Math.PI * 2 / N;

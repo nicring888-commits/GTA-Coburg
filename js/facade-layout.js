@@ -89,7 +89,7 @@ const FacadeLayout = {
     const ges3 = gurt + (ges.includes('trauf') || ges.includes('konsol') || ges.includes('zahnschnitt') ? 4 : 0) + (ges.includes('konsol') ? 8 : 0) + (ges.includes('zahnschnitt') ? 16 : 0) + (ges.includes('eg-stark') ? 32 : 0) + (ges.includes('gurt-stark') ? 64 : 0);
     let ver = 0;
     if (typeof m.verdachung === 'string') for (const k of m.verdachung.matchAll(/(\d)\./g)) ver |= 1 << (+k[1] - 1);
-    const lis = (m.lisenen === 'gequadert' ? 2 : m.lisenen ? 1 : 0) + (m.bruestung ? 4 : 0) + (m.obersteReihe === 'segmentbogen' ? 8 : 0) + (m.faschen === 'keine' ? 16 : 0);
+    const lis = (m.lisenen === 'paarweise' ? 3 : m.lisenen === 'gequadert' ? 2 : m.lisenen ? 1 : 0) + (m.bruestung ? 4 : 0) + (m.obersteReihe === 'segmentbogen' ? 8 : 0) + (m.faschen === 'keine' ? 16 : 0);
     const gl = this.tone(m.gliederung);
     return { ges3, ver, lis, gl: gl ? [1, 3, 5].map(i => { const c = parseInt(gl.substr(i, 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }) : null };
   },
