@@ -8713,14 +8713,38 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "recherchiert",
+   "status": "geplant",
    "merkmale": {
-    "farbe": "#dccaa4",
+    "farbe": "#d4c09a",
     "material": "putz",
-    "sicherheit": "nachbarfoto",
+    "sicherheit": "foto",
     "traufeLod2": 10.6,
     "firstLod2": 17.1,
-    "stellung": "giebelständig"
+    "stellung": "traufständig",
+    "geschosse": 3,
+    "eg": "laden",
+    "achsen": 7,
+    "gliederung": "#e6e2d8",
+    "fenster": "sprossen",
+    "faschen": "hell",
+    "gesimse": [
+     "gurt",
+     "trauf"
+    ],
+    "verdachung": "1. OG gerade",
+    "dach": {
+     "form": "sattel",
+     "deckung": "falz",
+     "farbe": "#5b4436"
+    },
+    "fensterAchse": 0.5,
+    "fensterHB": 1.4,
+    "egArt": "quader",
+    "egFarbe": "#e3dfd5",
+    "egVerhaeltnis": 1.25,
+    "besonderheiten": [
+     "eigenes Foto: Verdachungen 1. OG mit kleinen Medaillons, EG hell gequadert, rundbogige Holztür in der Mitte"
+    ]
    },
    "quellen": [
     {
@@ -8797,7 +8821,9 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
+     "gesichtet": [
+      "File:Coburg-Steinweg-21.jpg"
+     ],
      "notiz": ""
     }
    },
@@ -8807,6 +8833,11 @@
      "datum": "2026-12-01",
      "von": "offen",
      "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "recherchiert",
+     "nach": "geplant"
     }
    ]
   },
@@ -9083,18 +9114,38 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "recherchiert",
+   "status": "geplant",
    "merkmale": {
     "farbe": "#b9c8ad",
     "material": "putz",
-    "fenster": "sprossen",
+    "fenster": "modern",
     "besonderheiten": [
-     "Giebel/Zwerchgiebel zur Straße"
+     "Giebel/Zwerchgiebel zur Straße",
+     "eigenes Foto: Zwerchgiebel über der rechten Hälfte, Fenster mit braunen Holzrahmen, gekuppelte Fenster rechts"
     ],
-    "sicherheit": "nachbarfoto",
+    "sicherheit": "foto",
     "traufeLod2": 11.7,
     "firstLod2": 15.7,
-    "stellung": "giebelständig"
+    "stellung": "traufständig",
+    "geschosse": 3,
+    "eg": "laden",
+    "achsen": 4,
+    "gliederung": "#e3dccb",
+    "faschen": "hell",
+    "gesimse": [
+     "konsol",
+     "trauf"
+    ],
+    "dach": {
+     "form": "sattel",
+     "deckung": "biber",
+     "farbe": "#9c5a44"
+    },
+    "fensterAchse": 0.42,
+    "fensterHB": 1.6,
+    "egArt": "putz",
+    "egFarbe": "#e6cd96",
+    "rahmen": "braun"
    },
    "quellen": [
     {
@@ -9179,7 +9230,9 @@
        "datum": "2025"
       }
      ],
-     "gesichtet": [],
+     "gesichtet": [
+      "File:Coburg-Steinweg-22.jpg"
+     ],
      "notiz": ""
     }
    },
@@ -9189,6 +9242,11 @@
      "datum": "2026-12-01",
      "von": "offen",
      "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "recherchiert",
+     "nach": "geplant"
     }
    ]
   },

@@ -2464,7 +2464,7 @@ class World {
                     frame = max(max(bord, mull), max(trans, mun));
                     frame = mix(frame, 0.3, smoothstep(0.02, 0.05, fwidth(q2.x)));   // aus der Ferne gemittelt
                     glass = 1.0 - frame;
-                    frameC = vec3(0.9, 0.9, 0.87);
+                    frameC = db2.w > 1.5 ? vec3(0.2, 0.21, 0.22) : db2.w > 0.5 ? vec3(0.34, 0.2, 0.11) : vec3(0.9, 0.9, 0.87);   // Rahmenfarbe aus merkmale.rahmen
                     fUvG = fUv; fKeepE = 1.0;
                     // Schlagschatten: Strahl vom Glaspunkt zur Sonne trifft die Wandebene außerhalb der Öffnung → Schatten
                     if (sT.z > 0.02) fNicheSh = nIn(q2 + sT.xy / sT.z * dN, wsz, fam) ? 0.0 : 1.0;

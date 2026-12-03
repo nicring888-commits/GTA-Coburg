@@ -216,7 +216,7 @@ const FacadeLayout = {
       d[o] = q.nF;   // Grenzen prüft der Shader je Wand (Traufe der Wand), wie FacadeLayout.floors
       d[o + 1] = q.egRatio; d[o + 2] = q.shop; d[o + 3] = q.winK;
       d[o + 4] = q.seed[0]; d[o + 5] = q.seed[1]; d[o + 6] = q.family; d[o + 7] = q.depth;
-      d[o + 8] = q.wallMat; d[o + 9] = q.egMat; d[o + 10] = q.deck;
+      d[o + 8] = q.wallMat; d[o + 9] = q.egMat; d[o + 10] = q.deck; d[o + 11] = ({ braun: 1, dunkel: 2 })[q.m.rahmen] || 0;   // Fensterrahmen (P5): 0 weiß, 1 Holz braun, 2 dunkel
       d[o + 12] = q.ges3; d[o + 13] = q.ver; d[o + 14] = q.lis; d[o + 15] = q.gl ? 1 : 0;
       if (q.gl) { d[o + 16] = q.gl[0]; d[o + 17] = q.gl[1]; d[o + 18] = q.gl[2]; }
       d[o + 20] = q.m.fensterAchse > 0.3 && q.m.fensterAchse < 0.8 ? q.m.fensterAchse : 0;
