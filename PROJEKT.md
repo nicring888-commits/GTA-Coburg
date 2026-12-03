@@ -1871,18 +1871,26 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   Grenzen (Glas ab 20 % der Achse). Bei Nr. 4 ohne Wirkung: die in der QA-Ansicht sichtbare Wand wird keiner recherchierten
   Fassadenkante zugeordnet (`matchWall` > 1,5 m daneben) und läuft im Zufallsraster – Datenänderung zurückgenommen.
   Nötig: Fassadenkanten von Nr. 4 in `steinweg-sued.json` gegen die LoD2-Wände prüfen.
-- [ ] **Stand Pilot Steinweg Süd (03.12.2026)**: **12 von 30 Häusern „qa-bestanden“** (1, 18, 19, 21, 23, 24, 27, 29, 30, 31,
-  32, 34), 6 umgesetzt ohne Bestehen (4, 5-7, 15-17, 20, 22, 33), 6 recherchiert (6, 13, 16, 25, 26, 28 – ohne eigenes
-  Commons-Foto), 6 offen (8–14 ohne jedes Foto).
-- [ ] **Weiter, nach Wirkung**: (1) Eckerker-Geometrie für Nr. 5-7 (polygonaler Erker + welsche Haube), (2) LoD2-Fälle
-  Nr. 15-17 trennen, Nr. 33/20 Dachform, Nr. 4 Achsen der Schmalseite, (3) Fenster in eigenen Giebelflächen (Nr. 22),
-  (4) Nr. 18 Farbe, (5) für die 6 „recherchiert“- und 6 „offen“-Häuser fehlen eigene Fotos – Mapillary-Abdeckung ist
-  dünn, ggf. eigene Fotos der Nutzerin, (6) TSL-Zwilling (WebGPU) für alle
-  P2–P5-Merkmale (15-17 trennen, 33/20 Dachform, 4 Achsen der Schmalseite), P5 Premium Nr. 1, 5-7,
-  19, 31 (Status „geplant“), Häuser mit Status „recherchiert“ (nur Nachbarfoto) prüfen – Gaubenzahl, -form und -farbe aus der Recherche (dunkle/weiße statt
-  fassadenfarbene Gauben bei Nr. 34, 2 Fenster je Dachhaus bei Nr. 32, Schiefergauben Nr. 18), Dachform Nr. 33
-  (Walm statt Giebel, LoD2 prüfen), Nr. 29 Gauben 3+2, Nr. 23 Zwerchhaus in der Flucht; Einzelheiten: Holzverdachungen
-  Nr. 27, Säulen/Oberlicht Nr. 32, Gesims über dem EG Nr. 24.
+- [x] **Restliste abgearbeitet** (03.12.2026):
+  - Nr. 4: Hauptfassade (Steinweg) mit recherchierter Achszahl darf bis 6 m Achsweite (`LIM.achseHaupt`, betrifft kein
+    anderes Haus), neues Merkmal `achsMassSeite` (Achsmaß der übrigen Straßenseiten, Nr. 4: 3,2 m), Georgengasse-Front
+    um die Kanten 13/17 ergänzt (von Hand, mit Hinweis). → **bestanden**.
+  - Nr. 22: Achsen 3 (→ 4 auf der 7,5-m-Wand, vorher Zufallsraster wegen zu kurzer recherchierter Front), Fensterreihe im
+    Giebel über der Traufe (`merkmale.giebelFenster`, Texel 2.w + 4). → **bestanden**.
+  - Nr. 5-7: **Eckerker als Geometrie** (`World.dbErker`, für `merkmale.erker`): achteckig an der Ecke zwischen
+    Hauptfassade und anschließender Straßenfassade (auch bei in Stücke geteilter Front), vom 1. OG bis ein Geschoss über
+    die Traufe, Fenster je Seite/Geschoss, Gesimsbänder, Konsole, welsche Haube mit Spitze; Prüfhilfe
+    `game.world.realityErker`. Dazu Lisenen-Variante `paarweise` (zwischen je zwei Achsen). → **bestanden**.
+  - Prüfhilfe `game.world.realityWalls` (je DB-Haus: Wandmitte, Richtung, Breite, zugeordnete Kante, Achsen).
+  - Messläufe `cr-steinweg-p6b`/`p6c`: ≈ 84 s, GPU 4,59/4,28 ms, ≈ 1.050 Aufrufe – im Budget.
+- [ ] **Stand Pilot Steinweg Süd (03.12.2026)**: **15 von 30 Häusern „qa-bestanden“** (1, 4, 5-7, 18, 19, 21, 22, 23, 24,
+  27, 29, 30, 31, 32, 34). Offen:
+  - **blockiert durch LoD2** (Regel: `data/lod2.js` bleibt unverändert): Nr. 15-17 (zwei Häuser in einem Baukörper),
+    Nr. 20 (Walmdach über Eck fehlt, Ø 3,86), Nr. 33 (Giebel statt Walm mit Zwerchhaus). Lösung entweder Freigabe für eine
+    Korrektur der LoD2-Geometrie oder ersetzte Dachflächen/Teilung im Code.
+  - **ohne eigenes Foto**: Nr. 6, 13, 16, 25, 26, 28 (nur Nachbarfoto), Nr. 8–14 (kein Foto). Commons und Mapillary sind
+    ausgeschöpft – neue Fotos nötig.
+  - TSL-Zwilling (WebGPU) für alle P2–P5-Merkmale.
 - [ ] Danach P5 Premium Nr. 1, 5-7, 19, 31; TSL-Zwilling für Nische, Material, Dachdeckung, Gliederung, Fenster, EG. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der
   neuen `data/reality.js`) bleiben unverändert.
 

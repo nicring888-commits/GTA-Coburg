@@ -793,6 +793,24 @@
    "bestanden": false,
    "fehler": "Mittel 3.86 < 4",
    "notiz": "(cr-p6b-haeuser erker57, Referenz Coburg-Steinweg5): Eckerker mit welscher Haube, Rundbogen-EG, dunkle Gauben, ruhiger Sandstein; fehlt: paarweise Achsen mit Lisenen, Bossenquader-Sockel"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_11.2_-229.0",
+   "adresse": "Steinweg 5-7",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p6c",
+   "bestanden": true,
+   "notiz": "(cr-p6b-haeuser h5-7, erker57c; Referenz Coburg-Steinweg5): Eckerker über drei Geschosse mit welscher Haube, paarweise Achsen mit Lisenen, Rundbogen-EG, dunkle Mansardgauben, Sandstein; Rest: Bossenquader-Sockel, Ornamentreliefs"
   }
  ]
 }
