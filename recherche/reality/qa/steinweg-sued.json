@@ -646,6 +646,24 @@
    "shots": "cr-steinweg-p5",
    "bestanden": true,
    "notiz": "P5 (Bilder cr-p5-haeuser, d19): Verdachungen 1. OG, graue Faschen, Konsolgesims, graue Segmentbogen-Ladenzone, Mansarde mit Zwerchhaus und weißen Gauben; Rest: ornamentierte Konsolen unter den Sohlbänken"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_39.5_-357.1",
+   "adresse": "Steinweg 31",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p5b",
+   "bestanden": true,
+   "notiz": "P5 (Bilder cr-p5b-haeuser, d31; Referenz Commons Coburg-Steinweg31v): Klinker mit gequaderten Sandstein-Eckquadern, Konsolgesims, Sandsteingewände, Verdachungen 1. OG, 4 Rundbögen im EG, Klinker-Zwerchhaus; Rest: geschweifter Sandstein-Aufsatz am Zwerchhaus, gekuppelte Fenster"
   }
  ]
 }

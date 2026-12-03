@@ -1842,7 +1842,18 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   Segmentbogen-Ladenzone + Verdachungen 1. OG + weiße Gauben mit Schieferwangen (Code `ed4d9a2`, Status über
   `umsetzung.commit` auf „umgesetzt“). Messlauf `cr-steinweg-p5`: 84 s, GPU 4,52 ms, 1.058 Aufrufe – im Budget.
   **Nr. 1 und 19 bestanden → 9 von 30 Häusern „qa-bestanden“** (1, 19, 23, 24, 27, 29, 30, 32, 34).
-- [ ] **Weiter**: P5 Nr. 5-7 (Sandstein-Geschäftshaus mit Eckerker) und 31 (Klinker/Sandstein), Nr. 18 Farbe, LoD2-Fälle (15-17 trennen, 33/20 Dachform, 4 Achsen der Schmalseite), P5 Premium Nr. 1, 5-7,
+- [x] **P5 Premium, Teil 2** (03.12.2026): weitere Commons-Vorschaubilder lokal geladen (`commons.js thumbs --max 4`,
+  53 Bilder, nicht im Repository). Nr. 31 hatte nur ein Nachbarfoto – mit dem eigenen Foto der Straßenfront
+  (`Coburg-Steinweg31v`) Merkmale vervollständigt (3 Geschosse, 4 Achsen, Eckquader, Konsolgesims, Verdachungen 1. OG,
+  Arkade, Klinker-Zwerchhaus) → „geplant“ → umgesetzt (`ef808cc`). Neu: `merkmale.egVerhaeltnis` (EG-/OG-Höhe aus dem
+  Foto; bei Nr. 31 fiel die recherchierte Geschosszahl sonst durch die Grenzprüfung, EG > 5,6 m). Fehler behoben: die
+  Materialtextur (P3) übermalte bei Klinker-/Sandsteinwänden die Gliederung – Gliederungspixel (`fOrn`) lässt sie jetzt
+  aus (Putzhäuser: Gesimse/Lisenen jetzt ohne Putzstruktur, glatt in der Gliederungsfarbe). Messlauf `cr-steinweg-p5b`:
+  85 s, GPU 4,52 ms, 1.050 Aufrufe – im Budget. **Nr. 31 bestanden → 10 von 30 „qa-bestanden“.**
+  Hinweis Messumgebung: Nach einem Neustart der Vorschau galt der abgebrochene Seitenaufbau als Absturz, das Spiel startete
+  auf „mobil“ – Bench-Seiten deshalb mit `?grafik=voll` laden und `game.post.level === "hoch"` prüfen; zweite Spiel-Tabs
+  vor Messläufen schließen.
+- [ ] **Weiter**: P5 Nr. 5-7 (Sandstein-Geschäftshaus mit Eckerker), Nr. 18 Farbe, LoD2-Fälle (15-17 trennen, 33/20 Dachform, 4 Achsen der Schmalseite), P5 Premium Nr. 1, 5-7,
   19, 31 (Status „geplant“), Häuser mit Status „recherchiert“ (nur Nachbarfoto) prüfen – Gaubenzahl, -form und -farbe aus der Recherche (dunkle/weiße statt
   fassadenfarbene Gauben bei Nr. 34, 2 Fenster je Dachhaus bei Nr. 32, Schiefergauben Nr. 18), Dachform Nr. 33
   (Walm statt Giebel, LoD2 prüfen), Nr. 29 Gauben 3+2, Nr. 23 Zwerchhaus in der Flucht; Einzelheiten: Holzverdachungen

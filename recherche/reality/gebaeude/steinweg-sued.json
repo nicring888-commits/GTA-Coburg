@@ -12383,7 +12383,7 @@
    "imAbschnitt": true,
    "klasse": "gruenderzeit",
    "qualitaet": 2,
-   "status": "geplant",
+   "status": "qa-bestanden",
    "merkmale": {
     "stellung": "eck",
     "farbe": "#9c4b3a",
@@ -12542,8 +12542,23 @@
      "datum": "2026-12-03",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "geplant",
+     "nach": "umgesetzt"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "umgesetzt",
+     "nach": "qa-bestanden"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "ef808cc",
+    "datum": "2026-12-03",
+    "hinweis": "P5: Klinker/Sandstein, Arkade, Eckquader, Konsolgesims, Verdachungen 1. OG"
+   }
   },
   {
    "id": "L2_80.6_-351.9",
