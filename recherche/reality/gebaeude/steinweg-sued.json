@@ -7571,7 +7571,7 @@
     "eg": "laden",
     "achsen": 6,
     "rhythmus": "3+3",
-    "farbe": "#bfb59a",
+    "farbe": "#b3b19b",
     "gliederung": "#e7e1cf",
     "material": "putz",
     "fenster": "sprossen",
@@ -7599,7 +7599,9 @@
     "traufeLod2": 11.1,
     "firstLod2": 14.6,
     "fensterAchse": 0.55,
-    "fensterHB": 1.6
+    "fensterHB": 1.6,
+    "egArt": "putz",
+    "egFarbe": "#c9c2ab"
    },
    "quellen": [],
    "referenzen": {
