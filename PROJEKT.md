@@ -1853,7 +1853,17 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   Hinweis Messumgebung: Nach einem Neustart der Vorschau galt der abgebrochene Seitenaufbau als Absturz, das Spiel startete
   auf „mobil“ – Bench-Seiten deshalb mit `?grafik=voll` laden und `game.post.level === "hoch"` prüfen; zweite Spiel-Tabs
   vor Messläufen schließen.
-- [ ] **Weiter**: P5 Nr. 5-7 (Sandstein-Geschäftshaus mit Eckerker), Nr. 18 Farbe, LoD2-Fälle (15-17 trennen, 33/20 Dachform, 4 Achsen der Schmalseite), P5 Premium Nr. 1, 5-7,
+- [x] **P5 Premium, Teil 3** (03.12.2026): Nr. 5-7 Rundbogen-Erdgeschoss, dunkle Mansardgauben, schlankere Fenster,
+  Sandstein heller; Sandsteinstruktur gedämpft (Faktor 0,45 statt 1,0 – die CC0-Vorlage wirkte fleckig, das Foto zeigt
+  glatte Quader). Code `b522849`, Status „umgesetzt“. Messlauf `cr-steinweg-p5c`: 82,5 s, GPU 4,44 ms, 956 Aufrufe – im
+  Budget. QA Ø 3,43 – **nicht bestanden**: der Eckerker über drei Geschosse mit welscher Haube fehlt (braucht eigene
+  Geometrie), ebenso Bossenquader-Sockel und paarweise Achsen.
+- [ ] **Stand Pilot Steinweg Süd (03.12.2026)**: 10 von 30 Häusern „qa-bestanden“ (1, 19, 23, 24, 27, 29, 30, 31, 32, 34),
+  6 umgesetzt ohne Bestehen (4, 5-7, 15-17, 18, 20, 33), 8 recherchiert (nur Nachbarfoto), 6 offen (kein Foto).
+- [ ] **Weiter, nach Wirkung**: (1) Eckerker-Geometrie für Nr. 5-7 (polygonaler Erker + welsche Haube), (2) LoD2-Fälle
+  Nr. 15-17 trennen, Nr. 33/20 Dachform, Nr. 4 Achsen der Schmalseite, (3) Nr. 18 Farbe, (4) die 8 „recherchiert“-Häuser
+  mit den neu geladenen Commons-Vorschaubildern prüfen (`data/raw/commons/thumbs/`), (5) TSL-Zwilling (WebGPU) für alle
+  P2–P5-Merkmale (15-17 trennen, 33/20 Dachform, 4 Achsen der Schmalseite), P5 Premium Nr. 1, 5-7,
   19, 31 (Status „geplant“), Häuser mit Status „recherchiert“ (nur Nachbarfoto) prüfen – Gaubenzahl, -form und -farbe aus der Recherche (dunkle/weiße statt
   fassadenfarbene Gauben bei Nr. 34, 2 Fenster je Dachhaus bei Nr. 32, Schiefergauben Nr. 18), Dachform Nr. 33
   (Walm statt Giebel, LoD2 prüfen), Nr. 29 Gauben 3+2, Nr. 23 Zwerchhaus in der Flucht; Einzelheiten: Holzverdachungen

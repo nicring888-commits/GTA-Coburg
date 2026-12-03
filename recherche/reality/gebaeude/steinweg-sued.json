@@ -3048,7 +3048,7 @@
    "imAbschnitt": true,
    "klasse": "geschaeftshaus-historismus",
    "qualitaet": 2,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "stellung": "eck",
     "geschosse": 4,
@@ -3349,8 +3349,18 @@
      "datum": "2026-12-01",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "b522849",
+    "datum": "2026-12-03",
+    "hinweis": "P5 Teil: Rundbogen-EG, Gauben, Fensterformat, Sandstein; Eckerker mit welscher Haube fehlt noch"
+   }
   },
   {
    "id": "L2_58.4_-226.7",

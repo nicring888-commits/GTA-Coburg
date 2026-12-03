@@ -664,6 +664,25 @@
    "shots": "cr-steinweg-p5b",
    "bestanden": true,
    "notiz": "P5 (Bilder cr-p5b-haeuser, d31; Referenz Commons Coburg-Steinweg31v): Klinker mit gequaderten Sandstein-Eckquadern, Konsolgesims, Sandsteingewände, Verdachungen 1. OG, 4 Rundbögen im EG, Klinker-Zwerchhaus; Rest: geschweifter Sandstein-Aufsatz am Zwerchhaus, gekuppelte Fenster"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_11.2_-229.0",
+   "adresse": "Steinweg 5-7",
+   "werte": {
+    "proportionen": 3,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.43,
+   "shots": "cr-steinweg-p5c",
+   "bestanden": false,
+   "fehler": "Mittel 3.43 < 4",
+   "notiz": "P5 (cr-p5b-haeuser, Referenz Coburg-Steinweg5): Rundbogen-EG, dunkle Mansardgauben, ruhiger Sandstein, Fensterformat; fehlt: Eckerker über drei Geschosse mit welscher Haube (eigene Geometrie), Bossenquader-Sockel, paarweise Fensterachsen mit Lisenen"
   }
  ]
 }

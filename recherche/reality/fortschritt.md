@@ -4,7 +4,7 @@
 
 | Abschnitt | Häuser | offen | recherchiert | geplant | umgesetzt | qa-bestanden | abgeschlossen |
 |---|---|---|---|---|---|---|---|
-| Steinweg Süd (Nr. 1–34) | 30 | 6 | 8 | 1 | 5 | 10 | nein |
+| Steinweg Süd (Nr. 1–34) | 30 | 6 | 8 | 0 | 6 | 10 | nein |
 
 ## Steinweg Süd (Nr. 1–34)
 
@@ -12,7 +12,7 @@
 |---|---|---|---|---|---|
 | Steinweg 1 | `L2_23.7_-188.6` | klassizismus | 2 | qa-bestanden | 3/3, 1 |
 | Steinweg 4 | `L2_64.6_-217.3` | altstadt-putz | 1 | umgesetzt | 8/4, 2 |
-| Steinweg 5-7 | `L2_11.2_-229.0` | geschaeftshaus-historismus | 2 | geplant | 8/5, 1 |
+| Steinweg 5-7 | `L2_11.2_-229.0` | geschaeftshaus-historismus | 2 | umgesetzt | 8/5, 1 |
 | Steinweg 6 | `L2_58.4_-226.7` | altstadt-putz | 1 | recherchiert | 0/0, 0 |
 | Steinweg 8 | `L2_59.8_-236.5` | – | 1 | offen | 0/0, 0 |
 | Steinweg 9 | `L2_15.6_-240.9` | – | 1 | offen | 0/0, 0 |
