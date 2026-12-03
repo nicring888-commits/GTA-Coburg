@@ -2969,6 +2969,9 @@ class World {
       else if (kit && !bridge && ox > ALTSTADT_BOX.minX - 150 && ox < ALTSTADT_BOX.maxX + 150 && oz > ALTSTADT_BOX.minZ - 150 && oz < ALTSTADT_BOX.maxZ + 150)
         this.oldTownLod2.push({ name: b.n, b, X, Z, RY, y0, kit, idx });
 
+      // P6: Dachersatz-Zone der Gebäudedatenbank – Wände dort auf die Traufe kappen (Giebel des LoD2-Dachs entfallen)
+      const DZ = FL && !lm ? FL.roofZone(idx, foot) : null;
+      if (DZ) for (let i = 0; i < nv; i++) if (DZ.inside(X[i], Z[i], 0.6) && WY[i] > y0 + DZ.eave) WY[i] = y0 + DZ.eave;   // nur Wände kappen, Dachpunkte bleiben
       // Wände: Fenstertextur entlang der Wand, Fensterreihen ab Bodenhöhe
       for (const poly of b.w) {
         const rings = this.lodRings(poly);
@@ -3012,8 +3015,11 @@ class World {
       // Grundrissmitte (für die Lage der Dachflächen zur Hauptfassade, P4)
       let cxF = 0, czF = 0;
       { const o0 = foot[0][0], m0 = o0.length / 2; for (let i = 0; i < o0.length; i += 2) { cxF += o0[i]; czF += o0[i + 1]; } cxF /= m0; czF /= m0; }
+      // P6: Ersatzdach zuerst, damit recherchierte Gauben/Zwerchhaus darauf landen und nicht auf übrigen LoD2-Flächen
+      if (DZ) this.dbRoof(DZ, y0, rt, plain.get(ox, oz), wallCol, FL, idx, kit, cxF, czF);
       for (const poly of b.r) {
         const rings = this.lodRings(poly);
+        if (DZ) { let sx = 0, sz = 0; for (const i of rings[0]) { sx += X[i]; sz += Z[i]; } if (DZ.inside(sx / rings[0].length, sz / rings[0].length)) continue; }   // P6: ersetzt (Flächenmitte in der Zone; Flächen des Nachbarbaus bleiben)
         const n = this.newell(rings[0], X, RY, Z);
         if (!n) continue;
         let col = this.ortho ? photoCol : n[1] > 0.97 ? flatRoofCol : roofCol, target = rt;
@@ -3145,6 +3151,87 @@ class World {
   // Schlepp- bzw. Satteldachgauben (bei hohen Dächern eine zweite, kleinere), nur wo die Gaube ganz auf der Fläche liegt.
   // Front mit Fenster und Wangen in der Wandfarbe, Dach mit Luftbild. Gibt die Zahl der Gauben zurück.
   // plan (optional, Gebäudedatenbank P4): { count, sattel, w, rows, zw } statt Zufall; auch auf steilen Mansardflächen
+  // Dachersatz (P6, PROJECT COBURG REALITY): Walm- bzw. Satteldach über der Zone von FacadeLayout.roofZone. First
+  // entlang der längeren Seite, Walmflächen gleich geneigt wie die Längsseiten, an Enden mit giebel[k] eine Giebelwand zum
+  // Nachbarn. Überstand 0,3 m. Deckung/Farbe wie die übrigen DB-Dächer (roofAttr/roofColor), Gauben und Zwerchhaus über
+  // lodDormers auf der Fläche zur Hauptfassade.
+  dbRoof(Z0, y0, rt, pb, wallCol, FL, idx, kit, cxF, czF) {
+    const { A, t, n, L, D } = Z0;
+    // Achsen: e1 = Firstrichtung (längere Seite), e2 = quer; Ursprung O, Längen Lr × Wd
+    const along = L >= D;
+    const e1 = along ? t : n, e2 = along ? n : t, Lr = along ? L : D, Wd = along ? D : L;
+    const O = A;
+    const yE = y0 + Z0.eave, yR = y0 + Math.max(Z0.ridge, Z0.eave + 1.5), o = 0.3, h = yR - yE;
+    const P = (s, w, y) => [O[0] + e1[0] * s + e2[0] * w, y, O[1] + e1[1] * s + e2[1] * w];
+    // Enden: Ende 0 bei s = 0; giebel = [Ende0, Ende1]. Für along = false liegt Ende 0 an der Straßenkante
+    const gab = Z0.form === 'sattel' ? [true, true] : Z0.giebel;
+    const s0 = gab[0] ? -o : Wd / 2, s1 = gab[1] ? Lr + o : Lr - Wd / 2;
+    const yO = yE - o * h / (Wd / 2);   // Traufe mit Überstand etwas tiefer
+    const rbl = FL.roofAttr(idx), rHex = FL.roofColor(idx), col = rHex ? new THREE.Color(rHex) : new THREE.Color('#8a4a38');
+    const nrm = (hx, hz, up) => { const l = Math.hypot(hx, up, hz); return [hx / l, up / l, hz / l]; };
+    // Dreieck mit Außennormale; Umlauf so drehen, dass er zur Normale passt
+    const tri = (a, b, c, nn, wall) => {
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+      const [p, q] = cx * nn[0] + cy * nn[1] + cz * nn[2] >= 0 ? [b, c] : [c, b];
+      if (wall) pb.tri(a, p, q, wallCol, null, null, null, nn[0], nn[1], nn[2]);
+      else this.roofTri(rt, a, p, q, col, nn[0], nn[1], nn[2], rbl);
+    };
+    const quad = (a, b, c, d, nn) => { tri(a, b, c, nn); tri(a, c, d, nn); };
+    const R0 = P(Math.max(s0, -o), Wd / 2, yR), R1 = P(Math.min(s1, Lr + o), Wd / 2, yR);
+    const faces = [];
+    // Abschlusswände zum höheren Nachbarteil (wandHoch[k] über der Traufe, z. B. Nr. 15 neben dem Kaufhaus Nr. 17)
+    for (const [k, s, sgn] of [[0, 0, -1], [1, Lr, 1]]) {
+      const hw = y0 + (Z0.wandHoch[k] || 0);
+      if (hw > yE + 0.5) { const nW = [e1[0] * sgn, 0, e1[1] * sgn]; tri(P(s, -0.05, yE - 0.2), P(s, Wd + 0.05, yE - 0.2), P(s, Wd + 0.05, hw), nW, true); tri(P(s, -0.05, yE - 0.2), P(s, Wd + 0.05, hw), P(s, -0.05, hw), nW, true); }
+    }
+    if (Z0.form === 'mansard') {
+      // Mansarddach: steile Unterflächen (Knick bei 70 % der Höhe, 1,1 m eingerückt), flache Oberflächen bis zum First;
+      // Enden als Giebelwand (Reihenhaus). Gauben kommen auf die steilen Unterflächen.
+      const yK = yE + h * 0.7, mI = Math.min(1.1, Wd * 0.2);
+      const k0 = P(-o, mI, yK), k1 = P(Lr + o, mI, yK), j0 = P(-o, Wd - mI, yK), j1 = P(Lr + o, Wd - mI, yK);
+      const r0 = P(-o, Wd / 2, yR), r1 = P(Lr + o, Wd / 2, yR);
+      const a0 = P(-o, -o, yO), a1 = P(Lr + o, -o, yO), b0 = P(-o, Wd + o, yO), b1 = P(Lr + o, Wd + o, yO);
+      const nLa = nrm(-e2[0] * (yK - yO), -e2[1] * (yK - yO), mI + o), nLb = nrm(e2[0] * (yK - yO), e2[1] * (yK - yO), mI + o);
+      const nUa = nrm(-e2[0] * (yR - yK), -e2[1] * (yR - yK), Wd / 2 - mI), nUb = nrm(e2[0] * (yR - yK), e2[1] * (yR - yK), Wd / 2 - mI);
+      quad(a0, a1, k1, k0, nLa); faces.push({ pts: [a0, a1, k1, k0], n: nLa });
+      quad(b1, b0, j0, j1, nLb); faces.push({ pts: [b1, b0, j0, j1], n: nLb });
+      quad(k0, k1, r1, r0, nUa); quad(j1, j0, r0, r1, nUb);
+      for (const [s, sgn] of [[0, -1], [Lr, 1]]) {
+        const nW = [e1[0] * sgn, 0, e1[1] * sgn];
+        tri(P(s, 0, yE - 0.05), P(s, Wd, yE - 0.05), P(s, Wd - mI, yK), nW, true); tri(P(s, 0, yE - 0.05), P(s, Wd - mI, yK), P(s, mI, yK), nW, true);
+        tri(P(s, mI, yK), P(s, Wd - mI, yK), P(s, Wd / 2, yR - 0.05), nW, true);
+      }
+    } else {
+    // Längsseiten (w = −o bzw. Wd + o)
+    const nA = nrm(-e2[0] * h, -e2[1] * h, Wd / 2), nB = nrm(e2[0] * h, e2[1] * h, Wd / 2);
+    const a0 = P(-o, -o, yO), a1 = P(Lr + o, -o, yO), b0 = P(-o, Wd + o, yO), b1 = P(Lr + o, Wd + o, yO);
+    quad(a0, a1, R1, R0, nA); faces.push({ pts: [a0, a1, R1, R0], n: nA });
+    quad(b1, b0, R0, R1, nB); faces.push({ pts: [b1, b0, R0, R1], n: nB });
+    // Enden: Walmfläche oder Giebelwand (Dreieck in der Ebene s = 0 bzw. Lr) mit Überstand der Längsflächen
+    for (const [k, s, sgn] of [[0, 0, -1], [1, Lr, 1]]) {
+      if (!gab[k]) {
+        const nE = nrm(e1[0] * sgn * h, e1[1] * sgn * h, Wd / 2), ps = [P(s - sgn * -o, -o, yO), P(s - sgn * -o, Wd + o, yO), k ? R1 : R0];
+        tri(ps[0], ps[1], ps[2], nE); faces.push({ pts: ps, n: nE });
+      } else {
+        const nW = [e1[0] * sgn, 0, e1[1] * sgn];
+        tri(P(s, 0, yE - 0.05), P(s, Wd, yE - 0.05), P(s, Wd / 2, yR - 0.05), nW, true);
+      }
+    }
+    }
+    // Gauben/Zwerchhaus über der Hauptfassade (dormerPlan wählt die Fläche, die zur ersten Straßenfassade zeigt)
+    let built = 0;
+    for (const fc of faces) {
+      const plan = FL.dormerPlan(idx, fc.n, cxF, czF);
+      if (!plan) continue;
+      const Xa = fc.pts.map(p => p[0]), Ya = fc.pts.map(p => p[1]), Za = fc.pts.map(p => p[2]);
+      built += this.lodDormers(fc.pts.map((_, i) => i), Xa, Ya, Za, fc.n, rt, pb, wallCol, col, kit || { rnd: () => 0.5, win: 0 }, plan);
+    }
+    const ad = Z0.house.adr;
+    (this.realityRoofs || (this.realityRoofs = {}))[ad] = { Lr: +Lr.toFixed(1), Wd: +Wd.toFixed(1), yE: +yE.toFixed(1), yR: +yR.toFixed(1), gab, dormers: built };   // Prüfung: game.world.realityRoofs
+    if (built) (this.realityDormers || (this.realityDormers = {}))[ad] = (this.realityDormers[ad] || 0) + built;
+  }
+
   // Eckerker (P5, PROJECT COBURG REALITY): achteckiger Erker an der Ecke zwischen Hauptfassade und der anschließenden
   // Straßenfassade, vom 1. OG bis ein Geschoss über die Traufe, Fenster je Seite und Geschoss, Gesimsbänder, Konsole
   // unten und welsche Haube (Glocke, Einschnürung, Laterne, Spitze) oben. Daten: merkmale.erker { art, haube }.

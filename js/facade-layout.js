@@ -79,6 +79,24 @@ const FacadeLayout = {
     return this;
   },
   house(index) { return this.byIndex.get(index) || null; },
+
+  // Dachersatz (P6): merkmale.dachErsatz { kante, tiefe, form: walm|sattel, giebel: [Ende0, Ende1] (true = Giebelwand statt
+  // Walm), traufe, first } – Rechteck hinter der Straßenfassade info.f[kante], tiefe Meter ins Haus. Dort ersetzt
+  // World.dbRoof das LoD2-Dach (LoD2 fasst Häuser zusammen bzw. hat eine andere Dachform; data/lod2.js bleibt unverändert).
+  roofZone(index, foot) {
+    const q = this.house(index), z = q && q.m.dachErsatz;
+    if (!z || !q.f[z.kante || 0] || !(z.tiefe > 2)) return null;
+    const F = q.f[z.kante || 0];
+    let cx = 0, cz = 0; const o = foot[0][0]; for (let i = 0; i < o.length; i += 2) { cx += o[i]; cz += o[i + 1]; } cx /= o.length / 2; cz /= o.length / 2;
+    let nx = -F.t[1], nz = F.t[0];   // senkrecht zur Kante, ins Haus (zur Grundrissmitte)
+    if (nx * (cx - F.a[0]) + nz * (cz - F.a[1]) < 0) { nx = -nx; nz = -nz; }
+    const L = F.L, D = z.tiefe, A = F.a, t = F.t;
+    return {
+      A, t, n: [nx, nz], L, D, form: z.form || 'walm', giebel: z.giebel || [false, false], wandHoch: z.wandHoch || [0, 0],
+      eave: z.traufe || q.m.traufeLod2 || 10, ridge: z.first || q.m.firstLod2 || 15, house: q,
+      inside(x, zz, m = 0) { const px = x - A[0], pz = zz - A[1], u = px * t[0] + pz * t[1], v = px * nx + pz * nz; return u > -m && u < L + m && v > -m && v < D + m; },
+    };
+  },
   lin(hex) { return [1, 3, 5].map(i => { const c = parseInt(hex.substr(i, 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); },
 
   // Gliederung der Fassade (P4 Teil 2) aus merkmale: gesimse ["gurt", "gurt", "trauf", "konsol", "zahnschnitt"],

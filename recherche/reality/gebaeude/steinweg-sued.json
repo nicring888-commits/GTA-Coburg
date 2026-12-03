@@ -6768,7 +6768,19 @@
     "traufeLod2": 16.3,
     "firstLod2": 22.2,
     "achsenFoto": 5,
-    "achsenHinweis": "Hauptfassade in LoD2 nicht eindeutig zuzuordnen – Achsen erst nach Prüfung der Kante (merkmale.hauptkante) übernehmen"
+    "achsenHinweis": "Hauptfassade in LoD2 nicht eindeutig zuzuordnen – Achsen erst nach Prüfung der Kante (merkmale.hauptkante) übernehmen",
+    "dachErsatz": {
+     "kante": 0,
+     "tiefe": 11.5,
+     "form": "mansard",
+     "traufe": 10.9,
+     "first": 15.8,
+     "wandHoch": [
+      0,
+      16.3
+     ],
+     "hinweis": "LoD2 fasst Nr. 15 und das höhere Kaufhaus Nr. 17 zusammen; Foto Coburg-Steinweg15: 3 Geschosse, Mansarddach Biber mit 2 Doppelgauben"
+    }
    },
    "quellen": [],
    "referenzen": {
@@ -8433,7 +8445,17 @@
     "firstLod2": 15.6,
     "lisenen": "glatt",
     "egArt": "putz",
-    "egFarbe": "#a3ab95"
+    "egFarbe": "#a3ab95",
+    "dachErsatz": {
+     "kante": 0,
+     "tiefe": 17.8,
+     "form": "walm",
+     "giebel": [
+      false,
+      false
+     ],
+     "hinweis": "LoD2 hat Satteldach mit Giebeln; Foto: Walmdach über Eck"
+    }
    },
    "quellen": [],
    "referenzen": {
@@ -13401,7 +13423,17 @@
     "traufeLod2": 16.2,
     "firstLod2": 18.9,
     "fensterAchse": 0.48,
-    "fensterHB": 1.9
+    "fensterHB": 1.9,
+    "dachErsatz": {
+     "kante": 1,
+     "tiefe": 8.4,
+     "form": "walm",
+     "giebel": [
+      false,
+      true
+     ],
+     "hinweis": "LoD2: Giebel zur Straße im großen Baukörper; Foto: Walmdach über Eck, zum Nachbarn Giebelwand"
+    }
    },
    "quellen": [],
    "referenzen": {
