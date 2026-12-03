@@ -3054,8 +3054,8 @@
     "geschosse": 4,
     "eg": "rundbogen",
     "achsen": 5,
-    "farbe": "#c9b38e",
-    "gliederung": "#b49c76",
+    "farbe": "#b8a68a",
+    "gliederung": "#a8977b",
     "material": "sandstein",
     "fenster": "sprossen",
     "gesimse": [
@@ -3069,7 +3069,9 @@
     },
     "gauben": {
      "anzahl": 8,
-     "typ": "sattel"
+     "typ": "sattel",
+     "farbe": "#3a3c40",
+     "wangen": "#3a3c40"
     },
     "erker": {
      "art": "Eckerker über mehrere Geschosse",
@@ -3084,7 +3086,11 @@
     "sicherheit": "foto",
     "traufeLod2": 15.8,
     "firstLod2": 23.7,
-    "lisenen": "glatt"
+    "lisenen": "glatt",
+    "egArt": "arkade",
+    "egFarbe": "#9e8f78",
+    "fensterAchse": 0.48,
+    "fensterHB": 1.7
    },
    "quellen": [],
    "referenzen": {

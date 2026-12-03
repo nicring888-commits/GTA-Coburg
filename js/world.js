@@ -2654,7 +2654,7 @@ class World {
                 if (li == 2) diffuseColor.rgb = mc * sampledDiffuseColor.rgb;   // Klinker: echte Ziegel- und Fugenfarbe
                 else {
                   if (egM) diffuseColor.rgb = vec3(0.8, 0.73, 0.6) * sampledDiffuseColor.rgb;   // Sandstein-Erdgeschoss
-                  diffuseColor.rgb *= mix(vec3(1.0), tx, li == 0 ? 0.6 : 1.0);   // Putz gedämpft, Sandstein voll
+                  diffuseColor.rgb *= mix(vec3(1.0), tx, li == 0 ? 0.6 : 0.45);   // Putz gedämpft; Sandstein seit P5 auch (Nr. 5-7: glatte Quader, die Vorlage ist zu fleckig)
                 }
                 fMatOn = 1.0;
               }
