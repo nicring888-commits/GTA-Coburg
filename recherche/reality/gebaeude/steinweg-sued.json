@@ -8713,7 +8713,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "qa-bestanden",
    "merkmale": {
     "farbe": "#d4c09a",
     "material": "putz",
@@ -8838,8 +8838,23 @@
      "datum": "2026-12-03",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "geplant",
+     "nach": "umgesetzt"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "umgesetzt",
+     "nach": "qa-bestanden"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "25c548c",
+    "datum": "2026-12-03",
+    "hinweis": "nach eigenem Commons-Foto"
+   }
   },
   {
    "id": "L2_67.5_-312.2",
@@ -9114,7 +9129,7 @@
    "imAbschnitt": true,
    "klasse": "altstadt-putz",
    "qualitaet": 1,
-   "status": "geplant",
+   "status": "umgesetzt",
    "merkmale": {
     "farbe": "#b9c8ad",
     "material": "putz",
@@ -9247,8 +9262,18 @@
      "datum": "2026-12-03",
      "von": "recherchiert",
      "nach": "geplant"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "geplant",
+     "nach": "umgesetzt"
     }
-   ]
+   ],
+   "umsetzung": {
+    "commit": "25c548c",
+    "datum": "2026-12-03",
+    "hinweis": "nach eigenem Commons-Foto"
+   }
   },
   {
    "id": "L2_33.5_-321.1",

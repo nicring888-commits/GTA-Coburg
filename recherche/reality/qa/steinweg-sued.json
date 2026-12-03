@@ -683,6 +683,43 @@
    "bestanden": false,
    "fehler": "Mittel 3.43 < 4",
    "notiz": "P5 (cr-p5b-haeuser, Referenz Coburg-Steinweg5): Rundbogen-EG, dunkle Mansardgauben, ruhiger Sandstein, Fensterformat; fehlt: Eckerker über drei Geschosse mit welscher Haube (eigene Geometrie), Bossenquader-Sockel, paarweise Fensterachsen mit Lisenen"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_36.8_-310.6",
+   "adresse": "Steinweg 21",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p5d",
+   "bestanden": true,
+   "notiz": "(cr-p5c-haeuser): Referenz Coburg-Steinweg-21: 7 Achsen, Verdachungen 1. OG, Gurtgesims, hell gequadertes EG mit Läden, braunes Satteldach ohne Gauben; Rest: Medaillons, rundbogige Holztür"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_67.5_-312.2",
+   "adresse": "Steinweg 22",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.71,
+   "shots": "cr-steinweg-p5d",
+   "bestanden": false,
+   "fehler": "Mittel 3.71 < 4",
+   "notiz": "(cr-p5c-haeuser): Referenz Coburg-Steinweg-22: Giebel aus LoD2, Farbe, gelbe Putz-Ladenzone, braune Rahmen; fehlt: 2 Fenster im Giebel (Raster endet an der Traufe), ein großes Schaufenster statt 3 Öffnungen"
   }
  ]
 }

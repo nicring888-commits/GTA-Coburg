@@ -1858,11 +1858,20 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   glatte Quader). Code `b522849`, Status „umgesetzt“. Messlauf `cr-steinweg-p5c`: 82,5 s, GPU 4,44 ms, 956 Aufrufe – im
   Budget. QA Ø 3,43 – **nicht bestanden**: der Eckerker über drei Geschosse mit welscher Haube fehlt (braucht eigene
   Geometrie), ebenso Bossenquader-Sockel und paarweise Achsen.
-- [ ] **Stand Pilot Steinweg Süd (03.12.2026)**: 10 von 30 Häusern „qa-bestanden“ (1, 19, 23, 24, 27, 29, 30, 31, 32, 34),
-  6 umgesetzt ohne Bestehen (4, 5-7, 15-17, 18, 20, 33), 8 recherchiert (nur Nachbarfoto), 6 offen (kein Foto).
+- [x] **Nr. 21 und 22 nach eigenen Fotos** (03.12.2026): restliche Commons-Vorschaubilder geladen (61 lokal); Nr. 21
+  (`Coburg-Steinweg-21`: 7 Achsen, Verdachungen 1. OG, hell gequadertes EG) und Nr. 22 (`Coburg-Steinweg-22`: Giebel aus
+  LoD2, gelbe Putz-Ladenzone) → „geplant“ → umgesetzt. Neu: `merkmale.rahmen` (weiß/braun/dunkel, Texel 2.w).
+  Messlauf `cr-steinweg-p5d`: 86 s, GPU 4,4 ms, 1.166 Aufrufe – im Budget. **Nr. 21 bestanden**; Nr. 22 Ø 3,71: die
+  zwei Giebelfenster fehlen. Versuch, Fensterreihen über der Traufe zuzulassen, wirkungslos und zurückgenommen – der Giebel
+  ist in LoD2 eine eigene Wandfläche oberhalb der Traufe, das Geschossraster der Hauptwand reicht nicht hinein
+  (eigene Lösung nötig: Fenster je Giebelfläche).
+- [ ] **Stand Pilot Steinweg Süd (03.12.2026)**: **11 von 30 Häusern „qa-bestanden“** (1, 19, 21, 23, 24, 27, 29, 30, 31, 32,
+  34), 7 umgesetzt ohne Bestehen (4, 5-7, 15-17, 18, 20, 22, 33), 6 recherchiert (6, 13, 16, 25, 26, 28 – ohne eigenes
+  Commons-Foto), 6 offen (8–14 ohne jedes Foto).
 - [ ] **Weiter, nach Wirkung**: (1) Eckerker-Geometrie für Nr. 5-7 (polygonaler Erker + welsche Haube), (2) LoD2-Fälle
-  Nr. 15-17 trennen, Nr. 33/20 Dachform, Nr. 4 Achsen der Schmalseite, (3) Nr. 18 Farbe, (4) die 8 „recherchiert“-Häuser
-  mit den neu geladenen Commons-Vorschaubildern prüfen (`data/raw/commons/thumbs/`), (5) TSL-Zwilling (WebGPU) für alle
+  Nr. 15-17 trennen, Nr. 33/20 Dachform, Nr. 4 Achsen der Schmalseite, (3) Fenster in eigenen Giebelflächen (Nr. 22),
+  (4) Nr. 18 Farbe, (5) für die 6 „recherchiert“- und 6 „offen“-Häuser fehlen eigene Fotos – Mapillary-Abdeckung ist
+  dünn, ggf. eigene Fotos der Nutzerin, (6) TSL-Zwilling (WebGPU) für alle
   P2–P5-Merkmale (15-17 trennen, 33/20 Dachform, 4 Achsen der Schmalseite), P5 Premium Nr. 1, 5-7,
   19, 31 (Status „geplant“), Häuser mit Status „recherchiert“ (nur Nachbarfoto) prüfen – Gaubenzahl, -form und -farbe aus der Recherche (dunkle/weiße statt
   fassadenfarbene Gauben bei Nr. 34, 2 Fenster je Dachhaus bei Nr. 32, Schiefergauben Nr. 18), Dachform Nr. 33

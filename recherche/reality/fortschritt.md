@@ -4,7 +4,7 @@
 
 | Abschnitt | Häuser | offen | recherchiert | geplant | umgesetzt | qa-bestanden | abgeschlossen |
 |---|---|---|---|---|---|---|---|
-| Steinweg Süd (Nr. 1–34) | 30 | 6 | 8 | 0 | 6 | 10 | nein |
+| Steinweg Süd (Nr. 1–34) | 30 | 6 | 6 | 0 | 7 | 11 | nein |
 
 ## Steinweg Süd (Nr. 1–34)
 
@@ -26,8 +26,8 @@
 | Steinweg 18 | `L2_67.5_-282.6` | altstadt-putz | 1 | umgesetzt | 1/3, 1 |
 | Steinweg 19 | `L2_29.8_-299.9` | altstadt-putz | 2 | qa-bestanden | 0/2, 1 |
 | Steinweg 20 | `L2_68.1_-304.8` | gruenderzeit | 1 | umgesetzt | 1/4, 1 |
-| Steinweg 21 | `L2_36.8_-310.6` | altstadt-putz | 1 | recherchiert | 0/6, 0 |
-| Steinweg 22 | `L2_67.5_-312.2` | altstadt-putz | 1 | recherchiert | 1/4, 0 |
+| Steinweg 21 | `L2_36.8_-310.6` | altstadt-putz | 1 | qa-bestanden | 0/6, 1 |
+| Steinweg 22 | `L2_67.5_-312.2` | altstadt-putz | 1 | umgesetzt | 1/4, 1 |
 | Steinweg 23 | `L2_33.5_-321.1` | altstadt-putz | 1 | qa-bestanden | 0/2, 1 |
 | Steinweg 24 | `L2_75.1_-317.8` | altstadt-putz | 1 | qa-bestanden | 1/2, 1 |
 | Steinweg 25 | `L2_45.0_-327.3` | nachkrieg | 1 | recherchiert | 0/0, 0 |
