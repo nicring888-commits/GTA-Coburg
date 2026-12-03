@@ -2348,10 +2348,11 @@ class World {
                   float dk = dbF ? 0.0 : mix(0.0, 0.08, fract(bh * 29.1)), nU = nF - 1.0;
                   float fu = (Hs - eg) / max(0.5, nU - dk * nU * (nU - 1.0) * 0.5);
                   float ci = 0.0, bot = 0.0, fk = eg;
+                  bool gieF = dbH && db2.w > 3.5;   // Fensterreihen im Giebel über der Traufe (merkmale.giebelFenster)
                   if (h >= eg) {
                     bot = eg; ci = 1.0; fk = fu;
                     for (int k = 0; k < 10; k++) {
-                      if (h < bot + fk || ci >= nF - 1.0) break;
+                      if (h < bot + fk || (ci >= nF - 1.0 && !(gieF && h > Hs && ci < nF + 1.5))) break;
                       bot += fk; ci += 1.0; fk = fu * (1.0 - dk * (ci - 1.0));
                     }
                   }
@@ -2464,7 +2465,7 @@ class World {
                     frame = max(max(bord, mull), max(trans, mun));
                     frame = mix(frame, 0.3, smoothstep(0.02, 0.05, fwidth(q2.x)));   // aus der Ferne gemittelt
                     glass = 1.0 - frame;
-                    frameC = db2.w > 1.5 ? vec3(0.2, 0.21, 0.22) : db2.w > 0.5 ? vec3(0.34, 0.2, 0.11) : vec3(0.9, 0.9, 0.87);   // Rahmenfarbe aus merkmale.rahmen
+                    frameC = mod(db2.w, 4.0) > 1.5 ? vec3(0.2, 0.21, 0.22) : mod(db2.w, 4.0) > 0.5 ? vec3(0.34, 0.2, 0.11) : vec3(0.9, 0.9, 0.87);   // Rahmenfarbe aus merkmale.rahmen
                     fUvG = fUv; fKeepE = 1.0;
                     // Schlagschatten: Strahl vom Glaspunkt zur Sonne trifft die Wandebene außerhalb der Öffnung → Schatten
                     if (sT.z > 0.02) fNicheSh = nIn(q2 + sT.xy / sT.z * dN, wsz, fam) ? 0.0 : 1.0;
@@ -2988,6 +2989,7 @@ class World {
         // Gebäudedatenbank: Zeile und Achsen dieser Wand (nur Häuser mit Eintrag, keine Wahrzeichen)
         const uc = (uMn + uMx) / 2;
         const bl = FL && !lm && !sb ? FL.wallAttr(idx, X[i0] + tx * (uc - u0w), Z[i0] + tz * (uc - u0w), tx, tz, uMx - uMn) : null;
+        if (bl) { const q = FL.house(idx), cx = X[i0] + tx * (uc - u0w), cz = Z[i0] + tz * (uc - u0w); (this.realityWalls || (this.realityWalls = {}))[q.adr] = (this.realityWalls[q.adr] || []).concat([{ c: [+cx.toFixed(1), +cz.toFixed(1)], t: [+tx.toFixed(2), +tz.toFixed(2)], W: +(uMx - uMn).toFixed(1), k: FL.matchWall(q, cx, cz, tx, tz), ax: bl[1] }]); }   // Prüfung: game.world.realityWalls
         let col = lmWall || wallCol;
         if (lmUpper) { let ym = 0; for (const i of rings[0]) ym += Y[i]; if (ym / rings[0].length > lm.upper.y) col = lmUpper; }
         // Wandfacette mit Torausschnitt (Veste) oder wie gewohnt

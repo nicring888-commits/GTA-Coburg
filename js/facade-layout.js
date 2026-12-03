@@ -29,7 +29,7 @@ const FacadeLayout = {
   EG_ART: { putz: 1, quader: 2, granit: 3, fliesen: 4, arkade: 5, segment: 6 },   // 5 Rundbogenarkade, 6 Segmentbögen (P5)
 
   // Grenzen, in denen DB-Werte übernommen werden; außerhalb gilt die bisherige Rechnung (Daten passen nicht zur Höhe)
-  LIM: { geschoss: [2.5, 5.0], eg: [2.8, 5.6], achse: [1.4, 4.8] },
+  LIM: { geschoss: [2.5, 5.0], eg: [2.8, 5.6], achse: [1.4, 4.8], achseHaupt: 6.0 },
   // Materialebenen (P3, assets/materials): 1 Putz, 2 Sandstein, 3 Klinker. Platten, Fliesen, Granit: wie bisher (0)
   MAT: { putz: 1, fachwerk: 1, sandstein: 2, 'sandstein-quader': 2, 'steinplatten-quader': 2, 'klinker-sandstein': 3, klinker: 3 },
   MAT_DIRS: ['putz', 'sandstein', 'klinker'],
@@ -178,9 +178,13 @@ const FacadeLayout = {
     const bwMain = (info.fl || info.f[0].L) / m.achsen;   // fl: ganze Front, auch wenn LoD2 sie in Stücke teilt
     // mit recherchiertem Rhythmus „a+b“ trägt die Hauptfassade genau die recherchierten Achsen (sonst passt die Pause nicht)
     const rhy = k === 0 && /^\d+\+\d+$/.test(m.rhythmus || '');
-    const ax = rhy ? m.achsen : Math.max(1, Math.round(W / bwMain));
+    // achsMassSeite: recherchiertes Achsmaß der übrigen Straßenfassaden (z. B. Nr. 4: Schmalseite weit, Längsseite dicht)
+    const bwRef = k > 0 && m.achsMassSeite > 1.4 ? m.achsMassSeite : bwMain;
+    const ax = rhy ? m.achsen : Math.max(1, Math.round(W / bwRef));
     const bw = W / ax;
-    return bw >= this.LIM.achse[0] && bw <= this.LIM.achse[1] ? ax : 0;
+    // Hauptfassade mit recherchierter Achszahl: weit gestellte Achsen alter Schmalseiten bis 6 m erlaubt
+    const hi = k === 0 ? this.LIM.achseHaupt : this.LIM.achse[1];
+    return bw >= this.LIM.achse[0] && bw <= hi ? ax : 0;
   },
 
   // Werte fürs Vertex-Attribut aBldg einer Wand
@@ -218,7 +222,7 @@ const FacadeLayout = {
       d[o] = q.nF;   // Grenzen prüft der Shader je Wand (Traufe der Wand), wie FacadeLayout.floors
       d[o + 1] = q.egRatio; d[o + 2] = q.shop; d[o + 3] = q.winK;
       d[o + 4] = q.seed[0]; d[o + 5] = q.seed[1]; d[o + 6] = q.family; d[o + 7] = q.depth;
-      d[o + 8] = q.wallMat; d[o + 9] = q.egMat; d[o + 10] = q.deck; d[o + 11] = ({ braun: 1, dunkel: 2 })[q.m.rahmen] || 0;   // Fensterrahmen (P5): 0 weiß, 1 Holz braun, 2 dunkel
+      d[o + 8] = q.wallMat; d[o + 9] = q.egMat; d[o + 10] = q.deck; d[o + 11] = (({ braun: 1, dunkel: 2 })[q.m.rahmen] || 0) + (q.m.giebelFenster ? 4 : 0);   // Rahmen: 0 weiß, 1 braun, 2 dunkel; + 4 Fensterreihen im Giebel
       d[o + 12] = q.ges3; d[o + 13] = q.ver; d[o + 14] = q.lis; d[o + 15] = q.gl ? 1 : 0;
       if (q.gl) { d[o + 16] = q.gl[0]; d[o + 17] = q.gl[1]; d[o + 18] = q.gl[2]; }
       d[o + 20] = q.m.fensterAchse > 0.2 && q.m.fensterAchse < 0.8 ? q.m.fensterAchse : 0;

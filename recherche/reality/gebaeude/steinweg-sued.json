@@ -2335,7 +2335,8 @@
       0.058,
       -0.998
      ],
-     "strasse": false
+     "strasse": true,
+     "hinweis": "von Hand: Fortsetzung der Georgengasse-Front (Foto Commons Coburg-Steinweg4)"
     },
     {
      "kante": 17,
@@ -2352,7 +2353,8 @@
       0.065,
       -0.998
      ],
-     "strasse": false
+     "strasse": true,
+     "hinweis": "von Hand: Fortsetzung der Georgengasse-Front (Foto Commons Coburg-Steinweg4)"
     }
    ],
    "imAbschnitt": true,
@@ -2388,7 +2390,9 @@
     "achsenFoto": 2,
     "achsenHinweis": "Hauptfassade in LoD2 nicht eindeutig zuzuordnen – Achsen erst nach Prüfung der Kante (merkmale.hauptkante) übernehmen",
     "egArt": "granit",
-    "egFarbe": "#3a3b3e"
+    "egFarbe": "#3a3b3e",
+    "achsen": 2,
+    "achsMassSeite": 3.2
    },
    "quellen": [],
    "referenzen": {
@@ -9151,7 +9155,7 @@
     "stellung": "traufständig",
     "geschosse": 3,
     "eg": "laden",
-    "achsen": 4,
+    "achsen": 3,
     "gliederung": "#e3dccb",
     "faschen": "hell",
     "gesimse": [
@@ -9167,7 +9171,8 @@
     "fensterHB": 1.6,
     "egArt": "putz",
     "egFarbe": "#e6cd96",
-    "rahmen": "braun"
+    "rahmen": "braun",
+    "giebelFenster": true
    },
    "quellen": [
     {
