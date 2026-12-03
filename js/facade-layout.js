@@ -60,7 +60,7 @@ const FacadeLayout = {
       const info = {
         row: this.rows.length, i: r.i, id: r.id, adr: r.adr, m,
         nF: m.geschosse > 0 ? m.geschosse : 0,
-        egRatio: this.EG_RATIO[m.eg] || 1.25,
+        egRatio: m.egVerhaeltnis > 0.9 && m.egVerhaeltnis < 1.8 ? m.egVerhaeltnis : this.EG_RATIO[m.eg] || 1.25,   // egVerhaeltnis: aus dem Foto gemessen (EG-Höhe / OG-Höhe)
         shop: !m.eg ? 0 : m.eg === 'wohnen' ? 2 : 1,
         winK: m.faschen === 'sandstein' || m.material === 'klinker-sandstein' ? 1 : 2,   // 1 Sandsteingewände, 2 Putzfaschen (Klappläden für DB-Häuser im Shader aus)
         family: this.FAMILY[m.fenster] || 0,

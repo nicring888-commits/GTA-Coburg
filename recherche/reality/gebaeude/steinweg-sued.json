@@ -12383,7 +12383,7 @@
    "imAbschnitt": true,
    "klasse": "gruenderzeit",
    "qualitaet": 2,
-   "status": "recherchiert",
+   "status": "geplant",
    "merkmale": {
     "stellung": "eck",
     "farbe": "#9c4b3a",
@@ -12391,12 +12391,47 @@
     "material": "klinker-sandstein",
     "egOeffnung": "rundbogen",
     "besonderheiten": [
+     "Foto Straßenfront (Commons Coburg-Steinweg31v): Zwerchhaus mit geschweiftem Sandstein-Aufsatz, Fenster im 1. OG paarweise gekuppelt mit Entlastungsbögen",
      "Straßenfront roter Klinker mit Sandstein-Eckquadern und -Gewänden, EG Sandstein mit Rundbogen",
      "Hinterhaus/Seitenflügel: Fachwerk rot auf weißem Putz mit vorkragendem Laubengang, Sandsteinsockel, Biberschwanz"
     ],
-    "sicherheit": "nachbarfoto",
+    "sicherheit": "foto",
     "traufeLod2": 14,
-    "firstLod2": 21.9
+    "firstLod2": 21.9,
+    "geschosse": 3,
+    "eg": "laden",
+    "achsen": 4,
+    "egMaterial": "klinker",
+    "fenster": "sprossen",
+    "faschen": "sandstein",
+    "gesimse": [
+     "gurt",
+     "konsol",
+     "trauf"
+    ],
+    "verdachung": "1. OG gerade",
+    "lisenen": "gequadert",
+    "fensterAchse": 0.5,
+    "fensterHB": 1.75,
+    "egArt": "arkade",
+    "egFarbe": "#b3a283",
+    "dach": {
+     "form": "walm",
+     "deckung": "schiefer",
+     "farbe": "#45474b"
+    },
+    "zwerchhaus": {
+     "fenster": 2,
+     "giebel": "dreieck",
+     "farbe": "#8e4636"
+    },
+    "gauben": {
+     "anzahl": 1,
+     "typ": "schiefer",
+     "farbe": "#3b3d41",
+     "wangen": "#3b3d41"
+    },
+    "egVerhaeltnis": 1.1
    },
    "quellen": [
     {
@@ -12489,7 +12524,8 @@
       }
      ],
      "gesichtet": [
-      "File:Coburg-Steinweg31r.jpg"
+      "File:Coburg-Steinweg31r.jpg",
+      "File:Coburg-Steinweg31v.jpg"
      ],
      "notiz": "Rück-/Seitengebäude: zweigeschossiges Fachwerk (rote Hölzer, weiße Gefache) auf Sandsteinsockel, OG kragt auf Balkenköpfen vor, darüber offener Laubengang mit Kopfbändern, Biberschwanzdach, rote Klappläden.",
      "gesichtetAm": "2026-12-01"
@@ -12501,6 +12537,11 @@
      "datum": "2026-12-01",
      "von": "offen",
      "nach": "recherchiert"
+    },
+    {
+     "datum": "2026-12-03",
+     "von": "recherchiert",
+     "nach": "geplant"
     }
    ]
   },

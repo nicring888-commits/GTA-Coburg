@@ -1961,7 +1961,7 @@ class World {
           uniform vec3 matMean[3];
           uniform vec3 matScale;
           vec3 fMatUv = vec3(0.0); float fMatOn = 0.0;   // P3: Material-UV (Meter / Kachel, Ebene) für die Normal Map
-          float fNicheSh = 0.0, fKeepE = 0.0;   // P2: Schatten in der Fensternische, Nachtlicht trotz flacher Normale
+          float fNicheSh = 0.0, fKeepE = 0.0, fOrn = 0.0;   // fOrn: Pixel gehört zur Gliederung (P4) – Materialtextur lässt ihn aus;   // P2: Schatten in der Fensternische, Nachtlicht trotz flacher Normale
           // P2: Oberkante der Öffnung an der Stelle x (Familie 4 Segmentbogen, 5 Rundbogen, sonst gerade)
           float nTop(float x, vec2 wsz, float fam) {
             float rise = fam > 4.5 ? wsz.x * 0.5 : fam > 3.5 ? wsz.x * 0.14 : 0.0;
@@ -2499,7 +2499,7 @@ class World {
                 bool verOn = cell.y > 0.5 && ((verI >> int(cell.y - 0.5)) & 1) == 1;
                 float hy = q.y - wsz.y;
                 if (verOn && !inRect && q.x > -0.27 && q.x < wsz.x + 0.27) {
-                  if (hy > 0.17 && hy < 0.33) { diffuseColor.rgb = glC * (hy > 0.29 ? 1.15 : hy < 0.2 ? 0.72 : 1.0); glass = 0.0; frame = 0.0; reveal = 0.0; relief = 1.0; fFlat = 1.0; }
+                  if (hy > 0.17 && hy < 0.33) { fOrn = 1.0; diffuseColor.rgb = glC * (hy > 0.29 ? 1.15 : hy < 0.2 ? 0.72 : 1.0); glass = 0.0; frame = 0.0; reveal = 0.0; relief = 1.0; fFlat = 1.0; }
                   else if (hy > 0.1 - 0.12 * max(sT.y, 0.0) && hy <= 0.17 && sT.z > 0.0) relief *= 0.72;
                 }
                 // Brüstungsfeld unter dem Fenster (Obergeschosse), hell mit feiner Kante
@@ -2615,24 +2615,24 @@ class World {
                 float lisK = float(lisI & 3), de = eave - vWPos.y, ci = cell.y, shY = 0.05 + 0.1 * max(sunN.y, 0.0);
                 float gH = (egStark && ci < 1.5) || gStark ? 0.4 : 0.24;
                 if (altU && gurtN > 0.5) {
-                  if (ci > 0.5 && ci < gurtN + 0.5 && fl < gH) { diffuseColor.rgb = glC * (fl > gH - 0.05 ? 1.12 : fl < 0.05 ? 0.8 : fl < gH * 0.5 ? 0.94 : 1.0); relief = 1.0; fFlat = 1.0; }
+                  if (ci > 0.5 && ci < gurtN + 0.5 && fl < gH) { fOrn = 1.0; diffuseColor.rgb = glC * (fl > gH - 0.05 ? 1.12 : fl < 0.05 ? 0.8 : fl < gH * 0.5 ? 0.94 : 1.0); relief = 1.0; fFlat = 1.0; }
                   else if (ci < gurtN - 0.5 && fl > fHl - shY * ((egStark && ci < 0.5) || gStark ? 2.0 : 1.0)) relief *= (egStark && ci < 0.5) || gStark ? 0.6 : 0.7;   // Schatten unter dem Band
                 }
                 if (trauf && de > -0.02 && h > egTop) {
-                  if (de < 0.3) { diffuseColor.rgb = glC * (de < 0.07 ? 1.12 : de > 0.25 ? 0.82 : 1.0); relief = 1.0; fFlat = 1.0; }
+                  if (de < 0.3) { fOrn = 1.0; diffuseColor.rgb = glC * (de < 0.07 ? 1.12 : de > 0.25 ? 0.82 : 1.0); relief = 1.0; fFlat = 1.0; }
                   else if (kons && de < 0.78) {   // Konsolen (QA: Nr. 20 kräftig, ≈ 0,5 m hoch, alle 0,62 m), unten verjüngt
                     float kx = fract(uLoc / 0.62), kd = (de - 0.3) / 0.48, kw = mix(0.32, 0.16, kd);
-                    if (kx < kw) { diffuseColor.rgb = glC * mix(1.0, 0.76, kd) * (kx > kw - 0.04 ? 0.8 : kx < 0.03 ? 1.1 : 1.0); relief = 1.0; fFlat = 1.0; }
+                    if (kx < kw) { fOrn = 1.0; diffuseColor.rgb = glC * mix(1.0, 0.76, kd) * (kx > kw - 0.04 ? 0.8 : kx < 0.03 ? 1.1 : 1.0); relief = 1.0; fFlat = 1.0; }
                     else relief *= mix(0.6, 0.8, kd);
                   } else if (zahn && de < 0.42) {
-                    if (fract(uLoc / 0.16) < 0.55) { diffuseColor.rgb = glC * 0.94; relief = 1.0; fFlat = 1.0; } else relief *= 0.68;
+                    if (fract(uLoc / 0.16) < 0.55) { fOrn = 1.0; diffuseColor.rgb = glC * 0.94; relief = 1.0; fFlat = 1.0; } else relief *= 0.68;
                   } else if (de < (kons ? 0.78 : zahn ? 0.42 : 0.3) + shY) relief *= 0.74;   // Schatten unter dem Gesims
                 }
                 if (lisK > 0.5 && vBldg.y > 0.5 && h > egTop && de > 0.0) {
                   float lw = min(0.48, bw * 0.24), e = min(uLoc0, W - uLoc0);
                   float bi = floor((h - egTop) / 0.36), wq = lisK > 1.5 && mod(bi, 2.0) > 0.5 ? lw * 0.7 : lw;
                   if (e < wq) {
-                    diffuseColor.rgb = glC * (lisK > 1.5 ? 1.0 - 0.3 * step(fract((h - egTop) / 0.36), 0.07) : 1.0) * (e > wq - 0.035 ? 0.86 : 1.0);
+                    fOrn = 1.0; diffuseColor.rgb = glC * (lisK > 1.5 ? 1.0 - 0.3 * step(fract((h - egTop) / 0.36), 0.07) : 1.0) * (e > wq - 0.035 ? 0.86 : 1.0);
                     relief = 1.0; fFlat = 1.0;
                   }
                 }
@@ -2641,7 +2641,7 @@ class World {
             // ----- P3 (PROJECT COBURG REALITY): Materialtextur der Wand (nur DB-Häuser, Stufe „voll“). Die Textur liefert
             // Struktur, Fugen und Relief (Farbe / Mittelwert der Textur); die Farbe bleibt die aus der Recherche. Erdgeschoss
             // mit eigenem Material (Sandstein, Klinker) in dessen Grundfarbe.
-            if (dbH && matReady > 0.5 && hasProf && glass < 0.5 && frame < 0.5 && !shop && (db2.x > 0.5 || db2.y > 0.5)) {
+            if (dbH && matReady > 0.5 && hasProf && glass < 0.5 && frame < 0.5 && !shop && fOrn < 0.5 && (db2.x > 0.5 || db2.y > 0.5)) {
               bool egM = db2.y > 0.5 && cell.y < 0.5;   // Zeile 0 des Geschossrasters = Erdgeschoss
               float ml = egM ? db2.y : db2.x;
               if (ml > 0.5) {
