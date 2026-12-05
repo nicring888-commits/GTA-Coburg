@@ -1623,6 +1623,28 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
 
 ## 7. Nächste Schritte
 
+### 7.9 Realistische Menschen (seit 05.12.2026)
+
+- **Entscheidung (05.12.2026, Freigabe der Nutzerin):** Figuren aus der **Microsoft Rocketbox Avatar Library** (MIT,
+  github.com/microsoft/Microsoft-Rocketbox), Bewegungen aus der **Quaternius Universal Animation Library 1 + 2** (CC0).
+  Nicht genommen: Mixamo (Weitergabe der Dateien verboten, Browserspiel liefert sie offen aus), Ready Player Me (seit
+  31.01.2026 abgeschaltet), gezeichnete CC0-Figuren (nicht realistisch), Reallusion (kostenpflichtig, Web-Lizenz unklar).
+- **Bestand Rocketbox:** 40 Erwachsene, 4 Kinder, 73 Berufe (u. a. 8 Polizei, Bau, Feuerwehr, Medizin, Büro, Lieferdienst);
+  ganzes Archiv ≈ 4,1 GB, je Figur ≈ 100 MB Texturen (TGA 2048²).
+- **Probe (05.12.2026):** `Female_Adult_01`, `Male_Adult_01`, `Male_Child_01` (268 MB) in `assets/people/roh/` (von git
+  ausgenommen). Je Figur ein Skinned Mesh, 6.660–8.732 Dreiecke, 81 Knochen (3ds-Max-Biped `Bip01_*`, mit Gesichtsknochen),
+  2–3 Materialien (Körper, Kopf, Haar/Wimpern mit Alpha), Einheit cm (Größe 174 / 182 / 143 cm); Fassung `_facial` mit
+  175 Morph-Zielen (für Story-Gesichter). Im Archiv gibt es nur die hipoly-Fassung als FBX. Fallstricke beim Laden: die FBX
+  verweisen auf `Export/*.tga` (liegen in `Textures/`), Grundfarbe steht auf Schwarz (auf Weiß setzen), Haar braucht
+  alphaTest. Ansicht: `bench/shots/people/probe3.jpg`.
+- [ ] Werkzeug `tools/people.mjs`: FBX → GLB, Maßstab m, Texturen 512–1024² (KTX2), Körper/Kopf zusammenlegen, eine
+  vereinfachte Fassung (≈ 2–3k Dreiecke) für mittlere Entfernung; Knochen auf ≈ 25 kürzen (Gesicht nur für Story).
+- [ ] Quaternius-Bewegungen laden (Download braucht Freigabe) und offline auf `Bip01` übertragen: Gehen, Stehen, Sitzen,
+  Rennen/Fliehen, Umfallen, Schwimmen.
+- [ ] Einbau in Stufen: nahe Figuren (≈ 20–30 bis ≈ 25 m) als Skinned Mesh, dahinter vorberechnete Animation als Textur
+  (viele Figuren je Zeichenaufruf), fern die heutigen Figuren; Messlauf gegen das Budget. Danach größere Auswahl
+  (≈ 20–30 Figuren, erneute Freigabe mit Größe), Polizei aus `Police_*`, Spielfigur und Story-Figuren zuletzt.
+
 ### 7.8 PROJECT COBURG REALITY – realistische normale Gebäude (seit 01.12.2026)
 
 - [x] Phase 1 Bestandsanalyse und Umsetzungsplan: `recherche/coburg-reality-phase1.md` (Ist-Zustand, Schwachstellen,
