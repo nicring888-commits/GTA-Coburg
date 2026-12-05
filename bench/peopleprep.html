@@ -39,8 +39,11 @@ import { MeshoptSimplifier } from 'https://cdn.jsdelivr.net/npm/meshoptimizer@0.
 const logEl = document.getElementById('log');
 const log = s => { logEl.textContent += '\n' + s; console.log(s); };
 
-// Figuren der Probe (Ordner in assets/people/roh)
+// Figuren (Ordner in assets/people/roh): Probe vom 05.12.2026 und Auswahl 2 (20 Figuren, PROJEKT.md 7.9)
 const JOBS = ['Female_Adult_01', 'Male_Adult_01', 'Male_Child_01'];
+const JOBS2 = ['Female_Adult_02', 'Female_Adult_04', 'Female_Adult_05', 'Female_Adult_06', 'Female_Adult_09', 'Female_Adult_13',
+  'Female_Adult_17', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_06', 'Male_Adult_08', 'Male_Adult_14', 'Male_Adult_16', 'Male_Adult_18',
+  'Female_Child_01', 'Female_Child_02', 'Male_Child_02', 'Business_Female_01', 'Business_Male_04', 'Sports_Female_02'];
 const ATLAS = 1024, LOD1_TRIS = 2500;
 // Knochen, die bleiben (ohne „Bip01_“); alle übrigen gehen an den nächsten bleibenden Vorfahren
 const KEEP = ['Bip01', 'Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
@@ -158,8 +161,10 @@ function buildFigure(src, name) {
   // Material mit Atlas
   const map = new THREE.CanvasTexture(atlas(mats, 'map', '#808080')); map.colorSpace = THREE.SRGBColorSpace;
   const nrm = new THREE.CanvasTexture(atlas(mats, 'normalMap', '#8080ff'));
-  const mat = new THREE.MeshStandardMaterial({ name: 'figur', map, normalMap: nrm, roughness: 0.8, metalness: 0, alphaTest: 0.4 });
-  map.userData.mimeType = 'image/png'; nrm.userData.mimeType = 'image/jpeg';
+  // Durchsichtiges (Haar, Wimpern) nur bei Figuren mit Opacity-Material: sonst Farbe als JPEG (etwa halbe Dateigröße)
+  const op = mats.some(m => kindOf(m) === 'opacity');
+  const mat = new THREE.MeshStandardMaterial({ name: 'figur', map, normalMap: nrm, roughness: 0.8, metalness: 0, alphaTest: op ? 0.4 : 0 });
+  map.userData.mimeType = op ? 'image/png' : 'image/jpeg'; nrm.userData.mimeType = 'image/jpeg';
   return { lod0, mat, bones, dev, mats };
 }
 
@@ -376,7 +381,7 @@ async function anims(target = 'Male_Adult_01') {
   log('fertig');
   return clips.map(c => c.name);
 }
-window.PEOPLEPREP = { run, prep, save, view, retarget, saveAnims, strip, anims };
+window.PEOPLEPREP = { JOBS2, run, prep, save, view, retarget, saveAnims, strip, anims };
 </script>
 </body>
 </html>

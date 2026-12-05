@@ -1683,8 +1683,22 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
     im GPU-Budget (6,13 ms).
   - Auffällig: nur 3 Figuren → viele gleich aussehende Menschen nebeneinander (Bild `game_walk.jpg`). Deshalb ist die
     größere Auswahl der nächste Schritt.
-- [ ] Größere Auswahl: ≈ 20–30 Rocketbox-Figuren (Erwachsene, Kinder, Ältere, Business, Polizei aus `Police_*`), erneute
-  Download-Freigabe mit Größe; danach KTX2-Texturen, falls der Speicher knapp wird.
+- [x] **Auswahl 2** (05.12.2026, Freigabe der Nutzerin, 1,19 GB Rohdaten in `assets/people/roh/`): 20 weitere Figuren nach
+  Sichtung aller Vorschaubilder (`bench/shots/people/rb_auswahl.html`): Frauen `Female_Adult_02/04/05/06/09/13/17`, Männer
+  `Male_Adult_02/03/06/08/14/16/18`, Kinder `Female_Child_01/02`, `Male_Child_02`, `Business_Female_01`, `Business_Male_04`
+  (älter), `Sports_Female_02`. Nicht genommen: Vollverschleierung, Party, Golf-Kleidung, Berufskleidung; **Polizei** später
+  (Helm/Waffen/Weste als eigene Materialien, braucht Erweiterung von peopleprep, gehört zum Polizeisystem).
+  - `bench/peopleprep.html`: `PEOPLEPREP.run(PEOPLEPREP.JOBS2)`; Figuren ohne Opacity-Material (keine Haar-Transparenz)
+    speichern die Farbe als JPEG statt PNG → 0,6 statt 1,8 MB. Alle 20: 23 Knochen, Skinning-Abweichung ≤ 0,001 cm,
+    lod1 2.500 Dreiecke; Ansichten `neu_1…4.jpg`. Zusammen 24 GLB = 35 MB.
+  - `js/people.js`: beim Start nur `PEOPLE.boot` (3 Figuren + Bewegungen, 6 MB), die übrigen lädt `PeopleModels.more()`
+    6 s danach nacheinander im Hintergrund (lokal ≈ 2 s); `figOf` wählt aus den schon geladenen (Kinder aus
+    `PeopleModels.children`). Gleiche Bewegungen für alle (Skelette gleich benannt, Ruhehaltung ähnlich) – geprüft.
+  - Spiel: `game_vielfalt.jpg` (Marktplatz, Gehen), `game_vielfalt2.jpg` (Abend, Café-Gäste sitzen auf Stühlen,
+    Sitting_Talking). Messung Bench-Ansicht: GPU 4,06–4,11 ms, CPU 5,6–6,1 ms – unverändert gegenüber Stufe 1 (die Zahl
+    verschiedener Figuren kostet nur Speicher: 20 Atlanten à 1024²).
+- [ ] Danach KTX2-Texturen, falls Speicher oder Ladezeit im Netz knapp werden (35 MB GLB, Vercel).
+- [ ] Polizei-Figuren (`Police_Male_01/06/07`, blaue Uniform) für `js/police.js`, mit eigener Download-Freigabe.
 - [ ] Stufe 2 (nur falls nötig): vorberechnete Animation als Textur für 25–60 m (viele Figuren je Zeichenaufruf).
 - [ ] Spielfigur und Story-Figuren zuletzt.
 

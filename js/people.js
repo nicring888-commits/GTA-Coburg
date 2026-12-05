@@ -9,11 +9,17 @@ const PEOPLE = {
   near: 25, release: 29,   // ab hier echte Figur, ab release wieder Instanz-Figur (kein Flackern an der Grenze)
   lod0: 12,           // bis hier volle Fassung, dahinter lod1 (2.500 Dreiecke)
   fade: 0.25,         // Überblenden zwischen Bewegungen (s)
-  adults: ['Female_Adult_01', 'Male_Adult_01'], children: ['Male_Child_01'],
+  // beim Start geladen (vor game.js); die übrigen lädt PeopleModels.more() nach dem Start im Hintergrund nach
+  boot: ['Female_Adult_01', 'Male_Adult_01', 'Male_Child_01'],
+  later: ['Female_Adult_02', 'Male_Adult_02', 'Female_Child_01', 'Female_Adult_04', 'Male_Adult_03', 'Business_Female_01',
+    'Female_Adult_05', 'Male_Adult_06', 'Male_Child_02', 'Female_Adult_06', 'Male_Adult_08', 'Business_Male_04', 'Female_Adult_09',
+    'Male_Adult_14', 'Female_Child_02', 'Female_Adult_13', 'Male_Adult_16', 'Sports_Female_02', 'Female_Adult_17', 'Male_Adult_18'],
+  laterDelay: 6000,   // ms nach dem Laden der ersten Figuren, bevor nachgeladen wird
 };
+const isChild = n => /_Child_/.test(n || '');
 
 const PeopleModels = {
-  figs: {}, clips: {}, speed: {}, ready: false,
+  figs: {}, clips: {}, speed: {}, ready: false, adults: [], children: [],
   on() {
     return !!window.QUALITY && window.QUALITY.level === 'voll' && /build\/three\.module\.js$/.test(window.THREE_SRC || '') &&
       !/[?&]people=0\b/.test(location.search) && /^https?:$/.test(location.protocol);
@@ -23,18 +29,11 @@ const PeopleModels = {
     const base = window.THREE_SRC.replace(/build\/three\.module\.js$/, '');
     const [gl, su] = await Promise.all([import(base + 'examples/jsm/loaders/GLTFLoader.js'), import(base + 'examples/jsm/utils/SkeletonUtils.js')]);
     this.SU = su;
-    const L = new gl.GLTFLoader();
-    const names = PEOPLE.adults.concat(PEOPLE.children);
+    const L = this.L = new gl.GLTFLoader();
+    const names = PEOPLE.boot;
     const [anim, ...figs] = await Promise.all(['anim'].concat(names).map(n => L.loadAsync('assets/people/' + n + '.glb')));
     for (const c of anim.animations) this.clips[c.name] = c;
-    figs.forEach((g, i) => {
-      g.scene.traverse(o => {
-        if (!o.isSkinnedMesh) return;
-        o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;   // liegende Figuren verlassen die Ruhe-Kugel
-        if (o.material) o.material.side = THREE.FrontSide;
-      });
-      this.figs[names[i]] = g.scene;
-    });
+    figs.forEach((g, i) => this.add(names[i], g.scene));
     // Laufgeschwindigkeit der Bewegungen am Ort (m/s bei timeScale 1): größter Fußabstand = Schrittlänge, zwei Schritte
     // je Durchlauf
     const ref = figs[0].scene;
@@ -42,6 +41,26 @@ const PeopleModels = {
     this.ready = true;
     console.info('Menschen:', Object.keys(this.figs).length + ' Figuren, ' + Object.keys(this.clips).length + ' Bewegungen, Schritt ' +
       Object.entries(this.speed).map(([k, v]) => k + ' ' + v.toFixed(2) + ' m/s').join(', '));
+    setTimeout(() => this.more(), PEOPLE.laterDelay);
+  },
+  add(name, scene) {
+    scene.traverse(o => {
+      if (!o.isSkinnedMesh) return;
+      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;   // liegende Figuren verlassen die Ruhe-Kugel
+      if (o.material) o.material.side = THREE.FrontSide;
+    });
+    this.figs[name] = scene;
+    (isChild(name) ? this.children : this.adults).push(name);
+  },
+  // übrige Figuren nacheinander nachladen (eine nach der anderen, damit das Spiel nicht stockt); fehlende überspringen
+  async more() {
+    let n = 0;
+    for (const name of PEOPLE.later) {
+      if (this.figs[name]) continue;
+      try { this.add(name, (await this.L.loadAsync('assets/people/' + name + '.glb')).scene); n++; }
+      catch (e) { console.warn('Figur nicht geladen:', name, e.message); }
+    }
+    console.info('Menschen: ' + n + ' weitere Figuren nachgeladen, zusammen ' + Object.keys(this.figs).length);
   },
   stride(scene, name) {
     const clip = this.clips[name]; if (!clip) return 1.3;
@@ -65,7 +84,7 @@ class Crowd {
   get on() { return PeopleModels.ready; }
   figOf(p) {
     if (!p.fig) {
-      const A = p.scale < 0.8 ? PEOPLE.children : PEOPLE.adults;
+      const A = p.scale < 0.8 && PeopleModels.children.length ? PeopleModels.children : PeopleModels.adults;
       p.fig = A[Math.floor(Math.random() * A.length)];
       p.idleClip = Math.random() < 0.35 ? 'Idle_Talking' : 'Idle';
       p.sitClip = Math.random() < 0.45 ? 'Sitting_Talking' : 'Sitting_Idle';
@@ -122,7 +141,7 @@ class Crowd {
     return want;
   }
   pose(s, p, d, dt) {
-    const R = s.root, sc = p.fig && PEOPLE.children.includes(p.fig) ? 1 : Math.max(0.94, Math.min(1.05, p.scale));
+    const R = s.root, sc = isChild(p.fig) ? 1 : Math.max(0.94, Math.min(1.05, p.scale));
     R.position.set(p.x, p.y, p.z); R.rotation.set(0, p.heading, 0); R.scale.setScalar(sc);
     const near = d < PEOPLE.lod0;
     if (s.meshes.lod0) s.meshes.lod0.visible = near;
