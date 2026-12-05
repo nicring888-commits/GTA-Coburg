@@ -6,7 +6,7 @@
 
 NodeKit.facade = function (nm, tex, detail, archDebug) {
   const T = this.T, A = this.A, K = this;
-  const { Fn, If, float, vec2, vec3, vec4, floor, fract, sin, dot, mix, clamp, max, min, abs, step, smoothstep, fwidth, dFdx, dFdy,
+  const { Fn, If, Loop, Break, float, bool, vec2, vec3, vec4, floor, fract, sin, sqrt, exp2, dot, mix, clamp, max, min, abs, step, smoothstep, fwidth, dFdx, dFdy,
     normalize, length, pow, select, texture, uv, attribute, positionWorld, cameraPosition, normalWorld, property, reflect, vertexColor } = T;
   const v = (a, b, c) => vec3(a, b, c);
   const mod = (a, b) => a.sub(floor(a.div(b)).mul(b));
@@ -15,16 +15,127 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
     glass: property('float', 'fcGlass'), shop: property('float', 'fcShop'), curtain: property('float', 'fcCurtain'),
     gvar: property('float', 'fcGlassVar'), flat: property('float', 'fcFlat'), lit: property('float', 'fcLit'),
     rural: property('float', 'fcRural'), uvg: property('vec2', 'fcUvG'), hb: property('float', 'fcHb'), diff: property('vec3', 'fcDiff'),
+    keepE: property('float', 'fcKeepE'), nsh: property('float', 'fcNicheSh'), nrm: property('vec3', 'fcNormal'),
   };
   // Wandprofil (Attribute, je Wand gleich)
   // Int32-Puffer: in WebGPU ganzzahlige Vektoren, deshalb ausdrücklich in Gleitkomma umwandeln (sonst rechnet × 0,1 ganzzahlig)
   const aA = vec4(attribute('aProfA')), aB = vec4(attribute('aProfB')), aC = vec2(attribute('aProfC'));
   const pA0 = vec4(aA.xyz.mul(0.1), aA.w), pB0 = aB.mul(0.1), pC0 = vec2(aC.x.mul(0.1), aC.y);
-  // PROJECT COBURG REALITY (P1/P2, js/facade-layout.js): aBldg = (1000 + Zeile, Achsen der Wand); im WebGPU-Modus hat jede
-  // Wandgeometrie das Attribut (sonst 0). Übertragen sind Achsen, Zufall aus der ID und Ladenzone; Geschossraster und
-  // Fensternische gibt es bisher nur im WebGL-Shader (der TSL-Zwilling hat auch den Altstadt-Zweig noch nicht).
-  const FLt = window.FacadeLayout && window.FacadeLayout.rows.length > 1 ? window.FacadeLayout.texture(THREE) : null;
+  // PROJECT COBURG REALITY (js/facade-layout.js): aBldg = (1000 + Zeile, Achsen der Wand); im WebGPU-Modus hat jede
+  // Geometrie das Attribut (sonst 0). Seit 05.12.2026 hat der TSL-Zwilling alle Merkmale des WebGL-Shaders: Altstadt-Raster
+  // (v3.33.0), Geschosse und EG aus der DB, Achsrhythmus, Fensterformat, Fensternische (P2), Materialtexturen (P3),
+  // Gliederung (P4), Ladenzone mit Arkaden (P4/P5) und die Rückstrahlung. Datentextur: 7 Texel je Haus (FacadeLayout.TEX_W).
+  const FL = window.FacadeLayout && window.FacadeLayout.rows.length > 1 ? window.FacadeLayout : null;
+  const FLt = FL ? FL.texture(THREE) : null, TW = FL ? FL.TEX_W : 7;
   const aBl = FLt ? vec2(attribute('aBldg')) : vec2(0, 0);
+  const FLm = FL ? FL.materials(THREE) : null;
+  const matReady = FLm ? K.u(FLm.ready) : float(0);
+  const MS = FLm ? K.u(FLm.scale) : vec3(2, 3, 1.6);
+  const MM = FLm ? FLm.mean.value.map(m => K.u({ value: m })) : [vec3(1), vec3(1), vec3(1)];
+  const HS = K.u(ATMO.uniforms.uHorSun), BO = K.u(ATMO.uniforms.uBounce);
+  const bit = (x, k) => mod(floor(x.div(Math.pow(2, k))), 2).greaterThan(0.5);
+  // P2: Oberkante der Öffnung an der Stelle x (Familie 4 Segmentbogen, 5 Rundbogen, sonst gerade)
+  const nTop = (x, wsz, fam) => {
+    const rise = select(fam.greaterThan(4.5), wsz.x.mul(0.5), select(fam.greaterThan(3.5), wsz.x.mul(0.14), float(0)));
+    const u = x.sub(wsz.x.mul(0.5)).div(wsz.x.mul(0.5));
+    return wsz.y.sub(rise).add(rise.mul(sqrt(max(0, u.mul(u).oneMinus()))));
+  };
+  const nIn = (p, wsz, fam) => p.x.greaterThan(0).and(p.x.lessThan(wsz.x)).and(p.y.greaterThan(0)).and(p.y.lessThan(nTop(p.x, wsz, fam)));
+  const box = ALTSTADT_BOX;
+
+  // Grundraster einer Wand (Farbe und Normale rechnen es beide, weil die Normale getrennt übersetzt wird): Zufall je Haus,
+  // DB-Zeile, Wandbreite, Achsen (mit Achsrhythmus „a+b“ der DB), Geschosse. Nur innerhalb eines Fn aufrufen.
+  function grid(wpos, vUv, vcol, pA, pB) {
+    const wy = wpos.y;
+    const qc = floor(vcol.mul(255).add(0.5));
+    const bh = fh(qc.xy.add(qc.z.mul(0.37))).toVar(), bh2 = fh(qc.yz.mul(1.31).add(7.7)).toVar();
+    const dbH = aBl.x.greaterThan(999.5).toVar();
+    const db = [0, 1, 2, 3, 4, 5, 6].map(() => vec4(0).toVar());
+    if (FLt) {
+      const ty = aBl.x.sub(999.5).div(FLt.image.height);
+      If(dbH, () => {
+        for (let k = 0; k < 7; k++) db[k].assign(texture(FLt, vec2((k + 0.5) / TW, ty)));
+        bh.assign(db[1].x); bh2.assign(db[1].y);
+      });
+    }
+    const f2b = fract(bh2.mul(13.7));
+    const kk = vec2(select(bh2.lessThan(0.3), float(1.1), select(bh2.lessThan(0.72), float(1), float(0.89))), select(f2b.lessThan(0.35), float(1.07), select(f2b.lessThan(0.75), float(1), float(0.9)))).toVar();
+    const hasProf = pA.z.sub(pA.x).greaterThan(0.25).toVar();
+    const uAl = vUv.x.mul(12.8);
+    const W = select(hasProf, pA.z.sub(pA.x), float(1e4)).toVar();
+    const uLoc = select(hasProf, uAl.sub(pA.x), uAl).toVar();
+    const base = select(hasProf, pB.w, wy.sub(vUv.y.mul(12.4))).toVar();
+    const h = wy.sub(base).toVar();
+    const eave = select(hasProf, min(pB.x, pB.z), float(1e4)).toVar();
+    const bwB = float(3.2).div(kk.x).toVar(), fHB = float(3.1).div(kk.y).toVar();
+    const bw = select(hasProf, select(dbH.and(aBl.y.greaterThan(0.5)), W.div(max(aBl.y, 1)), W.div(max(1, floor(W.div(bwB).add(0.5))))), bwB).toVar();
+    // P4 Teil 3: Achsrhythmus „a+b“ – nach a Achsen eine Pause (db5.w Achsweiten) ohne Fenster, dahinter verschoben weiter
+    const uLoc0 = uLoc.add(0).toVar(), Weff = W.add(0).toVar(), rGap = bool(false).toVar();
+    const db5 = db[5];
+    If(dbH.and(hasProf).and(db5.z.greaterThan(0.5)).and(aBl.y.greaterThan(db5.z.add(0.5))), () => {
+      bw.assign(W.div(aBl.y.add(db5.w)));
+      const r0 = db5.z.mul(bw).toVar(), r1 = r0.add(db5.w.mul(bw)).toVar();
+      If(uLoc.greaterThan(r0).and(uLoc.lessThan(r1)), () => { rGap.assign(true); })
+        .ElseIf(uLoc.greaterThanEqual(r1), () => { uLoc.subAssign(db5.w.mul(bw)); });
+      Weff.assign(W.sub(db5.w.mul(bw)));
+    });
+    const Hs = eave.sub(base).toVar();
+    const fH = select(hasProf.and(Hs.greaterThan(2)), clamp(Hs.div(max(1, floor(Hs.div(fHB).add(0.5)))), 2.6, 4.2), fHB).toVar();
+    const gp = vec2(uLoc.div(bw), h.div(fH)).toVar();
+    const cell = floor(gp).toVar(), loc = fract(gp).mul(vec2(bw, fH)).toVar();
+    return { bh, bh2, dbH, db, hasProf, W, uLoc, uLoc0, Weff, rGap, base, h, eave, bwB, fHB, bw, Hs, fH, gp, cell, loc };
+  }
+
+  // Altstadt (v3.33.0): unregelmäßig wie gewachsene Häuser – EG höher, Obergeschosse nach oben etwas niedriger, Fenster je
+  // Haus schmaler oder breiter, je Achse leicht versetzt, oberstes Geschoss kleiner. DB-Häuser: Geschosse, EG, Fensterformat
+  // aus der Recherche. Ändert gp, cell, loc des Rasters; gibt Höhe/Unterkante des Geschosses und Fenstermaße zurück.
+  function altGrid(G, wpos) {
+    const { bh, dbH, db, hasProf, Hs, fH, fHB, bw, h, gp, cell, loc } = G, db0 = db[0], db2 = db[2], db5 = db[5];
+    const fHl = fH.add(0).toVar(), flB = cell.y.mul(fH).toVar(), sxW = float(1).toVar(), syW = float(1).toVar(), jxW = float(0).toVar(), egTop = fH.add(0).toVar();
+    const altU = hasProf.and(wpos.x.greaterThan(box.minX)).and(wpos.x.lessThan(box.maxX)).and(wpos.z.greaterThan(box.minZ)).and(wpos.z.lessThan(box.maxZ)).toVar();
+    If(altU, () => {
+      const nF = max(1, floor(Hs.div(fHB).add(0.5))).toVar();
+      const dbF = bool(false).toVar(), egDb = float(0).toVar();
+      If(dbH.and(db0.x.greaterThan(1.5)).and(Hs.greaterThan(5.5)), () => {
+        egDb.assign(Hs.mul(db0.y).div(db0.x.sub(1).add(db0.y)));
+        const ogDb = Hs.sub(egDb).div(db0.x.sub(1)).toVar();
+        dbF.assign(ogDb.greaterThanEqual(2.5).and(ogDb.lessThanEqual(5)).and(egDb.greaterThanEqual(2.8)).and(egDb.lessThanEqual(5.6)));
+        If(dbF, () => { nF.assign(db0.x); });
+      });
+      If(Hs.greaterThan(5.5).and(nF.greaterThan(1.5)), () => {
+        const eg = select(dbF, egDb, clamp(fH.mul(mix(1.1, 1.32, fract(bh.mul(17.3)))), 3, 4.6)).toVar();
+        const dk = select(dbF, float(0), mix(0, 0.08, fract(bh.mul(29.1)))).toVar(), nU = nF.sub(1).toVar();
+        const fu = Hs.sub(eg).div(max(0.5, nU.sub(dk.mul(nU).mul(nU.sub(1)).mul(0.5)))).toVar();
+        const ci = float(0).toVar(), bot = float(0).toVar(), fk = eg.add(0).toVar();
+        const gieF = dbH.and(db2.w.greaterThan(3.5)).toVar();   // Fensterreihen im Giebel über der Traufe (merkmale.giebelFenster)
+        If(h.greaterThanEqual(eg), () => {
+          bot.assign(eg); ci.assign(1); fk.assign(fu);
+          Loop(10, () => {
+            If(h.lessThan(bot.add(fk)).or(ci.greaterThanEqual(nF.sub(1)).and(gieF.and(h.greaterThan(Hs)).and(ci.lessThan(nF.add(1.5))).not())), () => { Break(); });
+            bot.addAssign(fk); ci.addAssign(1); fk.assign(fu.mul(dk.mul(ci.sub(1)).oneMinus()));
+          });
+        });
+        fHl.assign(fk); flB.assign(bot); egTop.assign(eg);
+        gp.assign(vec2(gp.x, select(h.lessThan(0), h.div(eg), ci.add(clamp(h.sub(bot).div(fk), 0, 0.9999)))));
+        syW.assign(select(ci.greaterThan(1.5).and(ci.greaterThanEqual(nF.sub(1))), float(0.84), float(1)));   // oberstes Geschoss: kleinere Fenster
+      });
+      cell.assign(floor(gp));
+      // DB-Häuser: Glas etwa halb so breit wie die Achse, höchstens 1,15 m; sonst Zufall je Haus
+      sxW.assign(select(dbH, clamp(min(1.15, bw.mul(0.5)).div(bw.mul(0.375)), 0.9, 1.45), mix(0.86, 1.16, fract(bh.mul(23.7)))));
+      // P4 Teil 3: Fensterformat aus den Fotos (Breite als Anteil der Achse, Höhe aus dem Seitenverhältnis)
+      If(dbH.and(db5.x.greaterThan(0.2)), () => {
+        sxW.assign(clamp(db5.x.div(0.375), 0.55, 1.6));
+        const hWin = sxW.mul(0.375).mul(bw).mul(select(db5.y.greaterThan(0.5), db5.y, float(1.5)));
+        syW.assign(clamp(hWin.div(fHl.mul(0.539)), 0.55, 1.1).mul(select(syW.lessThan(0.99), float(0.92), float(1))));
+      });
+      jxW.assign(select(dbH.and(aBl.y.greaterThan(0.5)), float(0), fh(vec2(cell.x.mul(3.1).add(0.7), bh.mul(17))).sub(0.5).mul(0.15)));   // DB-Achsen: regelmäßig
+      const lf = fract(gp).toVar();
+      lf.assign(vec2(lf.x.sub(0.5).sub(jxW).div(sxW).add(0.5), lf.y.sub(0.566).div(syW).add(0.566)));
+      gp.assign(cell.add(clamp(lf, 0.001, 0.999)));
+      loc.assign(fract(gp).mul(vec2(bw, fHl)));
+    });
+    return { altU, fHl, flB, sxW, syW, jxW, egTop };
+  }
   const topAtOf = (pA, pB) => u => select(u.lessThan(pA.y),
     mix(pB.x, pB.y, clamp(u.sub(pA.x).div(max(pA.y.sub(pA.x), 1e-3)), 0, 1)),
     mix(pB.y, pB.z, clamp(u.sub(pA.y).div(max(pA.z.sub(pA.y), 1e-3)), 0, 1)));
@@ -34,7 +145,7 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
   const winDiv = k => select(k.lessThan(2.5), float(2), select(k.lessThan(4.5), float(1), select(k.lessThan(5.5), float(0), select(k.lessThan(6.5), float(1), float(0)))));
   const archCol = (a, fw) => select(fw.greaterThan(0.5), v(0.42, 0.05, 0.04), select(a.lessThan(1.5), v(0.85, 0.2, 0.12), select(a.lessThan(2.5), v(0.9, 0.45, 0.12),
     select(a.lessThan(3.5), v(0.9, 0.8, 0.25), select(a.lessThan(4.5), v(0.3, 0.7, 0.3), select(a.lessThan(5.5), v(0.2, 0.5, 0.95), select(a.lessThan(6.5), v(0.62, 0.35, 0.8), v(0.3, 0.8, 0.85))))))));
-  const box = ALTSTADT_BOX, dbg = K.u(archDebug);
+  const dbg = K.u(archDebug);
   nm.vertexColors = false;
 
   nm.colorNode = Fn(() => {
@@ -46,52 +157,35 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
     const vcol = attribute('color', 'vec3').toVar();
     const c = K.color.mul(S).mul(vcol).toVar();                  // diffuseColor
     P.glass.assign(0); P.shop.assign(0); P.curtain.assign(0); P.gvar.assign(0); P.flat.assign(0); P.lit.assign(0); P.rural.assign(0);
-    const qc = floor(vcol.mul(255).add(0.5));
-    const bh = fh(qc.xy.add(qc.z.mul(0.37))).toVar(), bh2 = fh(qc.yz.mul(1.31).add(7.7)).toVar();
-    const f2 = fract(bh2.mul(13.7));
-    const dbH = aBl.x.greaterThan(999.5).toVar();
-    const db0 = vec4(0).toVar();
-    if (FLt) {
-      const ty = aBl.x.sub(999.5).div(FLt.image.height);
-      If(dbH, () => {
-        db0.assign(texture(FLt, vec2(0.5 / 3, ty)));
-        const db1 = texture(FLt, vec2(1.5 / 3, ty));
-        bh.assign(db1.x); bh2.assign(db1.y);
-      });
-    }
-    const f2b = fract(bh2.mul(13.7));
-    const kk = vec2(select(bh2.lessThan(0.3), float(1.1), select(bh2.lessThan(0.72), float(1), float(0.89))), select(f2b.lessThan(0.35), float(1.07), select(f2b.lessThan(0.75), float(1), float(0.9)))).toVar();
-    const hasProf = pA.z.sub(pA.x).greaterThan(0.25).toVar();
+    P.keepE.assign(0); P.nsh.assign(0);
+    const G = grid(wpos, vUv, vcol, pA, pB);
+    const { bh, bh2, dbH, hasProf, W, uLoc, uLoc0, Weff, rGap, base, h, eave, fHB, bw, Hs, fH, gp, cell, loc } = G;
+    const [db0, db1, db2, db3, db4, db5, db6] = G.db;
     const styleRaw = select(hasProf, pA.w, float(0));
     const winK = floor(styleRaw.div(2048).add(0.001)).toVar(), sr = styleRaw.sub(winK.mul(2048));
     const matK = floor(sr.div(256).add(0.001)).toVar(), sr2 = sr.sub(matK.mul(256));
     const fwBit = floor(sr2.div(128).add(0.001)).toVar(), sr3 = sr2.sub(fwBit.mul(128));
     const arch = floor(sr3.div(8).add(0.001)).toVar(), style = sr3.sub(arch.mul(8)).toVar();
+    If(dbH.and(db0.w.greaterThan(0.5)), () => { winK.assign(db0.w); });   // Fensterart aus der DB
     const histA = arch.lessThan(2.5).toVar(), sied = abs(arch.sub(3)).lessThan(0.5).toVar(), efh = abs(arch.sub(4)).lessThan(0.5).toVar(), neu = abs(arch.sub(5)).lessThan(0.5).toVar();
-    const uAl = vUv.x.mul(12.8);
-    const W = select(hasProf, pA.z.sub(pA.x), float(1e4)).toVar();
-    const uLoc = select(hasProf, uAl.sub(pA.x), uAl).toVar();
-    const base = select(hasProf, pB.w, wy.sub(vUv.y.mul(12.4))).toVar();
-    const h = wy.sub(base).toVar();
-    const eave = select(hasProf, min(pB.x, pB.z), float(1e4)).toVar();
-    const bwB = float(3.2).div(kk.x), fHB = float(3.1).div(kk.y);
-    const bw = select(hasProf, select(dbH.and(aBl.y.greaterThan(0.5)), W.div(max(aBl.y, 1)), W.div(max(1, floor(W.div(bwB).add(0.5))))), bwB).toVar();
-    const Hs = eave.sub(base);
-    const fH = select(hasProf.and(Hs.greaterThan(2)), clamp(Hs.div(max(1, floor(Hs.div(fHB).add(0.5)))), 2.6, 4.2), fHB).toVar();
-    const gp = vec2(uLoc.div(bw), h.div(fH)).toVar();
     const fUv = gp.mul(0.25).toVar();
     P.uvg.assign(fUv);
-    const cell = floor(gp).toVar(), loc = fract(gp).mul(vec2(bw, fH)).toVar();
     const frameC = select(bh.lessThan(0.5), v(0.86, 0.84, 0.79), select(bh.lessThan(0.78), v(0.56, 0.45, 0.33), v(0.5, 0.5, 0.49))).toVar();
     const wallBase = vec3(c).toVar();
+    // P4 Teil 2: Farbe der Gliederung (Gesimse, Faschen, Lisenen, Verdachungen) aus merkmale.gliederung
+    const glC = select(dbH.and(db3.w.greaterThan(0.5)), db4.rgb.mul(S), wallBase.mul(1.12)).toVar();
+    const lisI = floor(db3.z.add(0.5)).toVar(), verI = floor(db3.y.add(0.5)).toVar();
+    const sunN = normalize(HS.xyz.add(1e-5));
+    const orn = float(0).toVar();   // Pixel gehört zur Gliederung (P4) – die Materialtextur lässt ihn aus
     const glass = float(0).toVar(), frame = float(0).toVar(), relief = float(1).toVar(), reveal = float(0).toVar();
-    const Vw = normalize(cameraPosition.sub(wpos)), Nw = normalize(normalWorld);
+    const Vw = normalize(cameraPosition.sub(wpos)), Nw = normalize(T.normalWorldGeometry);   // geometrisch: normalWorld wäre die eigene Normale (unten)
     const Tw0 = normalize(vec3(Nw.z, 0, Nw.x.negate()).add(1e-5));
     const su = dot(dFdx(wpos), Tw0).mul(dFdx(vUv.x)).add(dot(dFdy(wpos), Tw0).mul(dFdy(vUv.x)));
     const Tw = Tw0.mul(select(su.lessThan(0), float(-1), float(1)));
     const vt = vec3(dot(Vw, Tw), Vw.y, max(dot(Vw, Nw), 0.12)).toVar();
     const shop = float(0).toVar();
     const wr = fh(cell.add(bh.mul(7))).toVar();
+    const matOn = float(0).toVar(), matUv = vec3(0).toVar();   // P3: Material-UV (Meter / Kachel, Ebene) für die Normal Map
 
     If(style.greaterThan(3.5).and(style.lessThan(5.5)), () => {
       // ===== Garage =====
@@ -329,30 +423,39 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
       If(reveal.greaterThan(0.5), () => { c.assign(fasche.mul(0.55)); });
       c.assign(mix(c, frameC.mul(S), frame));
     }).Else(() => {
-      // ===== Stadt =====
+      // ===== Stadt: Fensterachsen aus der Textur, nur vollständig passende Fenster; Altstadt unregelmäßig (v3.33.0) =====
+      const { altU, fHl, flB, sxW, syW, jxW, egTop } = altGrid(G, wpos);
+      fUv.assign(gp.mul(0.25)); P.uvg.assign(fUv);
       const fm = (texture(tex.mask, fUv)).toVar();
       glass.assign(fm.r); frame.assign(fm.g); relief.assign(fm.b);
       const winOK = select(style.lessThan(2.5), float(1), float(0)).toVar();
       If(hasProf, () => {
-        const wl = (cell.x.add(0.23).mul(bw)).toVar(), wrr = (cell.x.add(0.77).mul(bw)).toVar();
-        const wt = (base.add(cell.y.add(0.914).mul(fH))).toVar(), wbt = (base.add(cell.y.add(0.254).mul(fH))).toVar();
+        const wl = (cell.x.add(0.5).add(jxW).sub(sxW.mul(0.27)).mul(bw)).toVar(), wrr = (cell.x.add(0.5).add(jxW).add(sxW.mul(0.27)).mul(bw)).toVar();
+        const wt = (base.add(flB).add(syW.mul(0.348).add(0.566).mul(fHl))).toVar(), wbt = (base.add(flB).add(syW.mul(-0.312).add(0.566).mul(fHl))).toVar();
         const tp = (min(topAt(pA.x.add(wl)), topAt(pA.x.add(wrr)))).toVar();
-
-
-        If(W.lessThan(1.7).or(wl.lessThan(0.15)).or(wrr.greaterThan(W.sub(0.15))).or(wt.greaterThan(tp.sub(0.25))).or(wbt.lessThan(pC.x.add(0.15))), () => { winOK.assign(0); });
+        const wEdge = select(dbH.and(db5.x.greaterThan(0.2)), float(0.05), float(0.15)).toVar();   // breite DB-Fenster: Faschen näher an die Kante
+        If(W.lessThan(1.7).or(rGap).or(wl.lessThan(wEdge)).or(wrr.greaterThan(Weff.sub(wEdge))).or(wt.greaterThan(tp.sub(0.25))).or(wbt.lessThan(pC.x.add(0.15))), () => { winOK.assign(0); });
+        // DB-Häuser mit Laden: das Erdgeschoss ist die Ladenzone, keine Wohnungsfenster darin
+        If(dbH.and(db0.z.greaterThan(0.5)).and(db0.z.lessThan(1.5)).and(cell.y.lessThan(0.5)), () => { winOK.assign(0); });
+        // Altstadt: blinde Achsen (über dem Erdgeschoss) und vereinzelt zugemauerte Fenster
+        If(altU.and(dbH.not()).and(cell.y.greaterThan(0.5)).and(fh(vec2(cell.x.mul(1.7).add(11), bh.mul(5))).lessThan(0.09).or(fh(cell.mul(2.3).add(bh.mul(9))).lessThan(0.04))), () => { winOK.assign(0); });
       });
       If(winOK.lessThan(0.5), () => { glass.assign(0); frame.assign(0); relief.assign(1); P.flat.assign(1); })
         .ElseIf(texture(tex.depth, fUv).r.greaterThan(0.5), () => {
+          // Fenstertiefe (Parallaxe): durch die Öffnung sieht man das Glas 22 cm tiefer, am Rand die Laibung
           const offM = (vt.xy.div(vt.z).mul(-0.22)).toVar();
-          const g2 = (fUv.add(offM.div(vec2(bw.mul(4), fH.mul(4))))).toVar();
+          const g2 = (fUv.add(offM.div(vec2(bw.mul(4).mul(sxW), fHl.mul(4).mul(syW))))).toVar();
           P.uvg.assign(g2);
           If(texture(tex.depth, g2).r.lessThan(0.5), () => { reveal.assign(1); glass.assign(0); frame.assign(0); relief.assign(1); })
             .Else(() => { const fm2 = texture(tex.mask, g2); glass.assign(fm2.r); frame.assign(fm2.g); relief.assign(fm2.b); });
         });
+      // Fensterart der Innenstadt (CITY_KIT): 1 Sandstein-Gewände, 2 Putzfaschen + Läden, 3 Gründerzeit, 4 Barock, 5 ochsenblutrot
       const gew = float(0).toVar();
       const gewC = (select(winK.greaterThan(4.5), v(0.62, 0.2, 0.15), select(winK.greaterThan(1.5).and(winK.lessThan(2.5)), wallBase.mul(1.1), v(0.8, 0.73, 0.6).mul(S)))).toVar();
+      If(dbH.and(db3.w.greaterThan(0.5)).and(winK.greaterThan(1.5)).and(winK.lessThan(2.5)), () => { gewC.assign(glC); });
+      If(dbH.and(bit(lisI, 4)), () => { gewC.assign(wallBase); });   // Fenster ohne Faschen (Nr. 30)
       const grz = (winK.greaterThan(2.5).and(winK.lessThan(3.5))).toVar();
-      const ox0 = (bw.mul(0.3125)).toVar(), ox1 = (bw.mul(0.6875)).toVar(), oy0 = (fH.mul(0.297)).toVar(), oy1 = (fH.mul(0.836)).toVar();
+      const ox0 = (bw.mul(0.3125)).toVar(), ox1 = (bw.mul(0.6875)).toVar(), oy0 = (fHl.mul(0.297)).toVar(), oy1 = (fHl.mul(0.836)).toVar();
       const inOp = (loc.x.greaterThan(ox0).and(loc.x.lessThan(ox1)).and(loc.y.greaterThan(oy0)).and(loc.y.lessThan(oy1))).toVar();
       If(winK.greaterThan(0.5).and(winOK.greaterThan(0.5)), () => {
         If(frame.greaterThan(0.3).and(inOp.not()), () => { gew.assign(1); });
@@ -364,7 +467,8 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
               .ElseIf(dA.greaterThan(Rr), () => { gew.assign(1); frame.assign(1); glass.assign(0); reveal.assign(0); relief.assign(0.95); });
           });
         });
-        If(winK.greaterThan(1.5).and(winK.lessThan(2.5)).or(winK.greaterThan(3.5).and(winK.lessThan(4.5))).and(loc.y.greaterThan(oy0)).and(loc.y.lessThan(oy1)), () => {
+        // Klappläden (DB-Häuser: keine, auf keinem Foto)
+        If(dbH.not().and(winK.greaterThan(1.5).and(winK.lessThan(2.5)).or(winK.greaterThan(3.5).and(winK.lessThan(4.5)))).and(loc.y.greaterThan(oy0)).and(loc.y.lessThan(oy1)), () => {
           const swd = (ox1.sub(ox0).mul(0.5)).toVar();
           If(loc.x.lessThan(ox0.sub(0.15)).and(loc.x.greaterThan(ox0.sub(0.15).sub(swd))).or(loc.x.greaterThan(ox1.add(0.15)).and(loc.x.lessThan(ox1.add(0.15).add(swd)))), () => {
             const f7 = (fract(bh.mul(7.7))).toVar();
@@ -375,19 +479,128 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
           });
         });
       });
+      // ----- P2: analytische Fensternische nur für DB-Häuser (Glas dN hinter der Wand, Laibung nach Sonne schattiert,
+      // Schlagschatten von Sturz und Laibung, Fensterbank, Fensterfamilie aus der DB)
+      If(dbH.and(winOK.greaterThan(0.5)).and(hasProf), () => {
+        const fam = db1.z.add(0).toVar(), dN = select(db1.w.greaterThan(0.01), db1.w, float(0.16)).toVar();
+        If(bit(lisI, 3).and(cell.y.greaterThan(0.5)).and(cell.y.greaterThan(db0.x.sub(1.5))), () => { fam.assign(4); });   // oberste Reihe Segmentbogen
+        const hwN = (bw.mul(0.1875).mul(sxW)).toVar(), cxN = (cell.x.add(0.5).add(jxW).mul(bw)).toVar();
+        const wsz = (vec2(hwN.mul(2), syW.mul(0.539).mul(fHl))).toVar();
+        const q = (vec2(uLoc.sub(cxN.sub(hwN)), h.sub(flB.add(syW.mul(-0.269).add(0.566).mul(fHl))))).toVar();
+        const sW = normalize(HS.xyz);
+        const sT = (vec3(dot(sW, Tw), sW.y, dot(sW, Nw))).toVar();
+        const inRect = (q.x.greaterThan(0).and(q.x.lessThan(wsz.x)).and(q.y.greaterThan(0)).and(q.y.lessThan(wsz.y))).toVar();
+        If(inRect.and(nIn(q, wsz, fam).not()), () => {
+          // über dem Bogen: Wand statt Atlasfenster
+          glass.assign(0); frame.assign(0); reveal.assign(0); relief.assign(1); P.flat.assign(1); c.assign(wallBase);
+        }).ElseIf(inRect, () => {
+          P.flat.assign(1); reveal.assign(0);
+          const sl = (vt.xy.div(vt.z)).toVar();          // Versatz je Meter Tiefe
+          const q2 = (q.sub(sl.mul(dN))).toVar();         // Treffpunkt auf der Glasebene
+          If(nIn(q2, wsz, fam), () => {
+            const tp = nTop(q2.x, wsz, fam).toVar();
+            const fMod = fam.greaterThan(2.5).and(fam.lessThan(3.5)).toVar();
+            const bord = step(min(min(q2.x, wsz.x.sub(q2.x)), min(q2.y, tp.sub(q2.y))), select(fMod, float(0.05), float(0.065)));
+            const mull = select(fMod.and(wsz.x.lessThan(1)), float(0), step(abs(q2.x.sub(wsz.x.mul(0.5))), 0.032));
+            const trY = (select(fam.greaterThan(3.5), wsz.y.sub(select(fam.greaterThan(4.5), wsz.x.mul(0.5), wsz.x.mul(0.14))), wsz.y.mul(0.68))).toVar();
+            const trans = select(fMod, float(0), step(abs(q2.y.sub(trY)), 0.032));
+            const mun = select(fam.lessThan(1.5), step(abs(q2.y.sub(trY.mul(0.5))), 0.016), float(0));
+            frame.assign(max(max(bord, mull), max(trans, mun)));
+            frame.assign(mix(frame, 0.3, smoothstep(0.02, 0.05, fwidth(q2.x))));   // aus der Ferne gemittelt
+            glass.assign(frame.oneMinus());
+            const rm = mod(db2.w, 4);   // Rahmenfarbe aus merkmale.rahmen
+            frameC.assign(select(rm.greaterThan(1.5), v(0.2, 0.21, 0.22), select(rm.greaterThan(0.5), v(0.34, 0.2, 0.11), v(0.9, 0.9, 0.87))));
+            P.uvg.assign(fUv); P.keepE.assign(1);
+            // Schlagschatten: Strahl vom Glaspunkt zur Sonne trifft die Wandebene außerhalb der Öffnung → Schatten
+            If(sT.z.greaterThan(0.02), () => { P.nsh.assign(select(nIn(q2.add(sT.xy.div(sT.z).mul(dN)), wsz, fam), float(0), float(1))); });
+          }).Else(() => {
+            // Laibung: erste Seite, die der Sichtstrahl in der Tiefe trifft
+            const tL = select(sl.x.greaterThan(0), q.x.div(sl.x), float(1e3)).toVar(), tR = select(sl.x.lessThan(0), wsz.x.sub(q.x).div(sl.x.negate()), float(1e3)).toVar();
+            const tB = select(sl.y.greaterThan(0), q.y.div(sl.y), float(1e3)).toVar(), tT = select(sl.y.lessThan(0), nTop(q.x, wsz, fam).sub(q.y).div(sl.y.negate()), float(1e3)).toVar();
+            const t = min(min(tL, tR), min(tB, tT)).toVar();
+            const nF = select(t.equal(tL), vec2(1, 0), select(t.equal(tR), vec2(-1, 0), select(t.equal(tB), vec2(0, 1), vec2(0, -1)))).toVar();
+            // Licht der Laibungsfläche im Verhältnis zur Wand (die Szene beleuchtet mit der Wandnormale)
+            const sun = max(dot(nF, sT.xy), 0).mul(step(0, sT.z)).mul(A.night.oneMinus()).toVar();
+            const shade = clamp(sun.mul(0.58).add(0.42).div(max(sT.z, 0).mul(A.night.oneMinus()).mul(0.58).add(0.42)), 0.35, 1.35).toVar();
+            const pL = q.sub(sl.mul(t)).toVar();
+            const shL = select(sT.z.greaterThan(0.02).and(sun.greaterThan(0)).and(nIn(pL.add(sT.xy.div(sT.z).mul(t)).add(nF.mul(0.01)), wsz, fam).not()), float(1), float(0));
+            shade.mulAssign(shL.mul(-0.45).add(1));
+            const ao = mix(1, 0.68, clamp(t.div(dN), 0, 1));
+            const revC = select(winK.greaterThan(0.5).and(winK.lessThan(1.5)), v(0.8, 0.73, 0.6).mul(S), wallBase.mul(0.96)).toVar();
+            If(nF.y.greaterThan(0.5), () => { revC.assign(v(0.72, 0.68, 0.6).mul(S)); });   // Sohlbank innen
+            c.assign(revC.mul(shade).mul(ao).mul(select(nF.y.lessThan(-0.5), float(0.82), float(1))));
+            glass.assign(0); frame.assign(0); relief.assign(1);
+          });
+        }).ElseIf(q.y.lessThan(0).and(q.y.greaterThan(-0.075)).and(q.x.greaterThan(-0.07)).and(q.x.lessThan(wsz.x.add(0.07))), () => {
+          // Fensterbank mit Kante
+          c.assign(v(0.74, 0.71, 0.66).mul(S).mul(step(-0.02, q.y).mul(0.1).add(0.9)));
+          glass.assign(0); frame.assign(0); reveal.assign(0); relief.assign(1); P.flat.assign(1);
+        }).ElseIf(q.y.lessThanEqual(-0.075).and(q.y.greaterThan(max(sT.y, 0).mul(-0.14).sub(0.075))).and(q.x.greaterThan(-0.07)).and(q.x.lessThan(wsz.x.add(0.07))).and(sT.z.greaterThan(0)), () => {
+          relief.mulAssign(0.8);   // Schatten der Fensterbank auf der Wand
+        });
+        // P4 Teil 2: gerade Verdachung in den recherchierten Obergeschossen, helle Ober-, dunkle Unterkante, Schlagschatten
+        const verOn = cell.y.greaterThan(0.5).and(mod(floor(verI.div(exp2(max(cell.y.sub(1), 0)))), 2).greaterThan(0.5));
+        const hy = q.y.sub(wsz.y).toVar();
+        If(verOn.and(inRect.not()).and(q.x.greaterThan(-0.27)).and(q.x.lessThan(wsz.x.add(0.27))), () => {
+          If(hy.greaterThan(0.17).and(hy.lessThan(0.33)), () => {
+            orn.assign(1); c.assign(glC.mul(select(hy.greaterThan(0.29), float(1.15), select(hy.lessThan(0.2), float(0.72), float(1)))));
+            glass.assign(0); frame.assign(0); reveal.assign(0); relief.assign(1); P.flat.assign(1);
+          }).ElseIf(hy.greaterThan(max(sT.y, 0).mul(-0.12).add(0.1)).and(hy.lessThanEqual(0.17)).and(sT.z.greaterThan(0)), () => { relief.mulAssign(0.72); });
+        });
+        // Brüstungsfeld unter dem Fenster (Obergeschosse), hell mit feiner Kante
+        If(bit(lisI, 2).and(cell.y.greaterThan(0.5)).and(q.y.lessThan(-0.14)).and(q.y.greaterThan(-0.8)).and(q.x.greaterThan(0)).and(q.x.lessThan(wsz.x)), () => {
+          const e = min(min(q.x, wsz.x.sub(q.x)), min(q.y.add(0.8), q.y.negate().sub(0.14)));
+          c.assign(v(0.9, 0.89, 0.86).mul(S).mul(select(e.lessThan(0.035), float(0.84), float(1))));
+          glass.assign(0); frame.assign(0); reveal.assign(0); relief.assign(1); P.flat.assign(1);
+        });
+      });
       // Schaufenster im Erdgeschoss der Altstadt
-      const isShop = (wpos.x.greaterThan(box.minX).and(wpos.x.lessThan(box.maxX)).and(wpos.z.greaterThan(box.minZ)).and(wpos.z.lessThan(box.maxZ)) .and(select(dbH.and(db0.z.greaterThan(0.5)), db0.z.lessThan(1.5), bh.lessThan(0.82))).and(h.greaterThan(-0.3)).and(h.lessThan(3.1)).and(W.greaterThan(2.2))).toVar();
+      const isShop = (wpos.x.greaterThan(box.minX).and(wpos.x.lessThan(box.maxX)).and(wpos.z.greaterThan(box.minZ)).and(wpos.z.lessThan(box.maxZ))
+        .and(select(dbH.and(db0.z.greaterThan(0.5)), db0.z.lessThan(1.5), bh.lessThan(0.82))).and(h.greaterThan(-0.3))
+        .and(h.lessThan(select(dbH, max(3.1, egTop.sub(0.1)), float(3.1)))).and(W.greaterThan(2.2))).toVar();
       If(isShop, () => {
         shop.assign(1);
-        const door = (step(0.72, fh(cell.add(bh.mul(13))))).toVar(), lx = (fract(gp.x)).toVar();
+        const door = (step(0.72, fh(cell.add(bh.mul(13))))).toVar();
+        const lx = (select(dbH, fract(uLoc.div(bw)), fract(gp.x))).toVar();   // DB: echte Lage in der Achse (gp.x ist um sxW gestaucht)
         const gx0 = (select(door.greaterThan(0.5), float(0.33), float(0.08))).toVar(), gx1 = (select(door.greaterThan(0.5), float(0.67), float(0.92))).toVar();
-        const gy0 = (select(door.greaterThan(0.5), float(0.02), float(0.5))).toVar(), gy1 = (min(2.55, eave.sub(base).sub(0.4))).toVar();
+        const gy0 = (select(door.greaterThan(0.5), float(0.02), float(0.5))).toVar();
+        const gy1 = (min(select(dbH, clamp(egTop.sub(0.9), 2.55, 3.6), float(2.55)), eave.sub(base).sub(0.4))).toVar();   // DB: bis unter das Ladenschild
+        const egArt = select(dbH, db6.w, float(0)).toVar();
+        If(egArt.greaterThan(1.5).and(egArt.lessThan(2.5)), () => { gx0.assign(0.17); gx1.assign(0.83); gy0.assign(0.02); });   // Pfeilerhalle
+        // P5: Arkade (Rundbögen, Nr. 1) bzw. Segmentbögen (Nr. 19) – Öffnungen bis zum Boden mit gebogenem Sturz
+        const arcT = gy1.add(0).toVar();
+        If(egArt.greaterThan(4.5), () => {
+          gx0.assign(0.14); gx1.assign(0.86); gy0.assign(0.02);
+          const rw = (gx1.sub(gx0).mul(0.5).mul(bw)).toVar(), xm = (lx.sub(0.5).mul(bw)).toVar();
+          const rise = (select(egArt.greaterThan(5.5), rw.mul(0.3), rw)).toVar(), Rr = (rw.mul(rw).add(rise.mul(rise)).div(rise.mul(2))).toVar();
+          gy1.assign(min(egTop.sub(0.25), eave.sub(base).sub(0.4)));
+          arcT.assign(gy1.sub(rise).add(sqrt(max(0, Rr.mul(Rr).sub(xm.mul(xm)))).sub(Rr.sub(rise))));
+        });
         const ex = 0.025;
-        const inG = (step(gx0, lx).mul(step(lx, gx1)).mul(step(gy0, h)).mul(step(h, gy1))).toVar();
+        const inG = (step(gx0, lx).mul(step(lx, gx1)).mul(step(gy0, h)).mul(step(h, select(egArt.greaterThan(4.5), arcT, gy1)))).toVar();
         const inF = (step(gx0.sub(ex), lx).mul(step(lx, gx1.add(ex))).mul(step(gy0.sub(0.08), h)).mul(step(h, gy1.add(0.08)))).toVar();
         glass.assign(inG); frame.assign(inF.sub(inG)); relief.assign(inG.mul(smoothstep(gy1.sub(0.3), gy1, h)).mul(-0.35).add(1)); reveal.assign(0);
+        P.keepE.assign(0); P.nsh.assign(0);   // P2-Fensternische gilt nicht im Schaufenster
         P.flat.assign(1); frameC.assign(v(0.12, 0.12, 0.13));
+        If(egArt.greaterThan(4.5), () => {
+          inF.assign(step(gx0.sub(0.02), lx).mul(step(lx, gx1.add(0.02))).mul(step(gy0.sub(0.05), h)).mul(step(h, arcT.add(0.04))));
+          frame.assign(inF.sub(inG));
+        });
         c.mulAssign(step(2.65, h).mul(-0.18).add(1));
+        // P4 Teil 3: Ladenzone der DB-Häuser in recherchierter Art und Farbe: Putz, Steinquader, polierter Granit, Fliesen
+        If(egArt.greaterThan(0.5).and(inF.lessThan(0.5)), () => {
+          const eC = db6.rgb.mul(S);
+          const jt = float(0).toVar();
+          If(egArt.greaterThan(1.5).and(egArt.lessThan(2.5)), () => {
+            const row = floor(h.div(0.42));
+            jt.assign(max(step(fract(h.div(0.42)), 0.06), step(fract(uLoc.add(mod(row, 2).mul(0.45)).div(0.9)), 0.025)));
+          }).ElseIf(egArt.greaterThan(3.5), () => { jt.assign(max(step(fract(h.div(0.25)), 0.07), step(fract(uLoc.div(0.25)), 0.07))); })
+            .ElseIf(egArt.greaterThan(2.5), () => { jt.assign(step(fract(uLoc.div(1.2)), 0.012)); });
+          jt.assign(mix(jt, 0.12, smoothstep(0.02, 0.06, fwidth(h))));
+          c.assign(eC.mul(jt.mul(-0.3).add(1)).mul(fh(floor(vec2(uLoc.div(0.9), h.div(0.42)))).mul(0.12).add(0.94)));
+          If(egArt.greaterThan(4.5).and(h.lessThan(arcT.add(0.18))).and(lx.greaterThan(gx0.sub(0.06))).and(lx.lessThan(gx1.add(0.06))), () => { c.mulAssign(1.16); });   // Bogenlaibung heller
+          relief.assign(jt.mul(-0.2).add(1));
+        });
         P.shop.assign(inG);
       }).ElseIf(h.lessThan(0.45).and(h.greaterThan(-2.5)), () => {
         c.assign(mix(c, v(0.42, 0.41, 0.39).mul(S), 0.75));
@@ -407,33 +620,97 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
           const bi = (floor(h.div(0.38))).toVar(), wq = (select(mod(bi, 2).lessThan(0.5), float(0.55), float(0.32))).toVar();
           If(uLoc.lessThan(wq).or(uLoc.greaterThan(W.sub(wq))), () => { c.assign(sand.mul(step(fract(h.div(0.38)), 0.06).mul(-0.3).add(1))); });
         });
-        If(fwBit.greaterThan(0.5).and(h.greaterThan(fH)).and(wy.lessThan(eave.sub(0.1))), () => {
+        // Fachwerk (nur belegte Häuser): rotbraunes Gebälk auf Putz über dem Erdgeschoss
+        If(fwBit.greaterThan(0.5).and(h.greaterThan(flB.add(select(cell.y.greaterThan(0.5), float(0), fHl)))).and(wy.lessThan(eave.sub(0.1))), () => {
           const b2 = 0.1, ly = (loc.y).toVar(), lx = (loc.x).toVar();
-          const beam = (step(ly, 0.2).add(step(fH.sub(0.12), ly)).add(step(abs(ly.sub(oy0.sub(0.1))), b2)).add(step(abs(ly.sub(oy1.add(0.1))), b2)) .add(step(lx, b2)).add(step(bw.sub(b2), lx)).add(step(abs(lx.sub(ox0.sub(0.12))), b2 * 0.9)).add(step(abs(lx.sub(ox1.add(0.12))), b2 * 0.9)) .add(step(abs(lx.div(ox0).mul(oy0.sub(0.15)).sub(ly)), 0.11).mul(step(lx, ox0.sub(0.2))).mul(step(ly, oy0.sub(0.15))))).toVar();
+          const beam = (step(ly, 0.2).add(step(fHl.sub(0.12), ly)).add(step(abs(ly.sub(oy0.sub(0.1))), b2)).add(step(abs(ly.sub(oy1.add(0.1))), b2)) .add(step(lx, b2)).add(step(bw.sub(b2), lx)).add(step(abs(lx.sub(ox0.sub(0.12))), b2 * 0.9)).add(step(abs(lx.sub(ox1.add(0.12))), b2 * 0.9)) .add(step(abs(lx.div(ox0).mul(oy0.sub(0.15)).sub(ly)), 0.11).mul(step(lx, ox0.sub(0.2))).mul(step(ly, oy0.sub(0.15))))).toVar();
           c.assign(mix(v(0.93, 0.9, 0.83).mul(S), v(0.5, 0.2, 0.14).mul(S), min(beam, 1)));
         });
       });
       If(reveal.greaterThan(0.5), () => { c.assign(mix(wallBase, frameC.mul(S), 0.5).mul(smoothstep(2.2, 0.9, loc.y).mul(0.18).add(0.5))); });
       If(gew.greaterThan(0.5), () => { c.assign(mix(c, gewC, frame)); }).Else(() => { c.assign(mix(c, frameC.mul(S), frame)); });
-      const flh = (fract(h.div(fH)).mul(fH)).toVar();
+      const flh = (select(altU, h.sub(flB), fract(h.div(fH)).mul(fH))).toVar();
       If(grz.and(shop.lessThan(0.5)).and(h.greaterThan(1)), () => {
         const sand = (v(0.8, 0.73, 0.6).mul(S)).toVar();
         const band = (step(flh, 0.26).mul(step(0.02, flh)).mul(step(wy, eave.sub(0.6)))).toVar();
         const cor = (step(eave.sub(0.55), wy).mul(step(wy, eave.add(0.02)))).toVar();
         c.assign(mix(c, sand, max(band, cor)));
         relief.mulAssign(step(0.26, flh).mul(smoothstep(0.26, 0.4, flh).oneMinus()).add(step(eave.sub(0.75), wy).mul(step(wy, eave.sub(0.55)))).mul(-0.35).add(1));
-      }).ElseIf(bh.greaterThan(0.33).and(h.greaterThan(2)).and(shop.lessThan(0.5)).and(wy.lessThan(eave.sub(0.2))), () => {
+      }).ElseIf(dbH.and(db3.x.greaterThan(0.5)).not().and(bh.greaterThan(0.33)).and(h.greaterThan(2)).and(shop.lessThan(0.5)).and(wy.lessThan(eave.sub(0.2))), () => {
         const band = (step(0.02, flh).mul(step(flh, 0.16))).toVar();
         c.assign(mix(c, frameC.mul(1.05), band.mul(0.85)));
         relief.mulAssign(step(0.16, flh).mul(smoothstep(0.16, 0.3, flh).oneMinus()).mul(-0.3).add(1));
       });
+      // ----- P4 Teil 2: Gliederung der DB-Häuser – Gurtgesimse, Traufgesims (Konsolen, Zahnschnitt), Lisenen
+      If(dbH.and(hasProf).and(shop.lessThan(0.5)).and(glass.lessThan(0.5)).and(frame.lessThan(0.5)).and(reveal.lessThan(0.5)), () => {
+        const gurtN = mod(db3.x, 4).toVar();
+        const trauf = bit(db3.x, 2).toVar(), kons = bit(db3.x, 3).toVar(), zahn = bit(db3.x, 4).toVar();
+        const egStark = bit(db3.x, 5).toVar(), gStark = db3.x.greaterThan(63.5).toVar();   // kräftig über dem EG (Nr. 24) bzw. alle (Nr. 30)
+        const lisK = mod(lisI, 4).toVar(), de = eave.sub(wy).toVar(), ci = cell.y, shY = max(sunN.y, 0).mul(0.1).add(0.05).toVar();
+        const strong0 = egStark.and(ci.lessThan(0.5)).or(gStark).toVar();
+        const gH = select(egStark.and(ci.lessThan(1.5)).or(gStark), float(0.4), float(0.24)).toVar();
+        If(altU.and(gurtN.greaterThan(0.5)), () => {
+          If(ci.greaterThan(0.5).and(ci.lessThan(gurtN.add(0.5))).and(flh.lessThan(gH)), () => {
+            orn.assign(1); c.assign(glC.mul(select(flh.greaterThan(gH.sub(0.05)), float(1.12), select(flh.lessThan(0.05), float(0.8), select(flh.lessThan(gH.mul(0.5)), float(0.94), float(1))))));
+            relief.assign(1); P.flat.assign(1);
+          }).ElseIf(ci.lessThan(gurtN.sub(0.5)).and(flh.greaterThan(fHl.sub(shY.mul(select(strong0, float(2), float(1)))))), () => { relief.mulAssign(select(strong0, float(0.6), float(0.7))); });   // Schatten unter dem Band
+        });
+        If(trauf.and(de.greaterThan(-0.02)).and(h.greaterThan(egTop)), () => {
+          If(de.lessThan(0.3), () => { orn.assign(1); c.assign(glC.mul(select(de.lessThan(0.07), float(1.12), select(de.greaterThan(0.25), float(0.82), float(1))))); relief.assign(1); P.flat.assign(1); })
+            .ElseIf(kons.and(de.lessThan(0.78)), () => {   // Konsolen (Nr. 20: ≈ 0,5 m hoch, alle 0,62 m), unten verjüngt
+              const kx = fract(uLoc.div(0.62)).toVar(), kd = de.sub(0.3).div(0.48).toVar(), kw = mix(0.32, 0.16, kd).toVar();
+              If(kx.lessThan(kw), () => { orn.assign(1); c.assign(glC.mul(mix(1, 0.76, kd)).mul(select(kx.greaterThan(kw.sub(0.04)), float(0.8), select(kx.lessThan(0.03), float(1.1), float(1))))); relief.assign(1); P.flat.assign(1); })
+                .Else(() => { relief.mulAssign(mix(0.6, 0.8, kd)); });
+            }).ElseIf(zahn.and(de.lessThan(0.42)), () => {
+              If(fract(uLoc.div(0.16)).lessThan(0.55), () => { orn.assign(1); c.assign(glC.mul(0.94)); relief.assign(1); P.flat.assign(1); }).Else(() => { relief.mulAssign(0.68); });
+            }).ElseIf(de.lessThan(select(kons, float(0.78), select(zahn, float(0.42), float(0.3))).add(shY)), () => { relief.mulAssign(0.74); });   // Schatten unter dem Gesims
+        });
+        // P5: Lisenen zwischen je zwei Achsen (paarweise gruppierte Fenster, Nr. 5-7), dazu glatte Ecklisenen
+        If(lisK.greaterThan(2.5).and(aBl.y.greaterThan(2.5)).and(h.greaterThan(egTop)).and(de.greaterThan(0)), () => {
+          const pu = uLoc.div(bw.mul(2)), pe = abs(pu.sub(floor(pu.add(0.5)))).mul(2).mul(bw).toVar();
+          const inW = uLoc.greaterThan(0.5).and(uLoc.lessThan(W.sub(0.5))).toVar();
+          If(pe.lessThan(0.28).and(inW), () => { orn.assign(1); c.assign(glC.mul(select(pe.greaterThan(0.23), float(0.72), float(1.12)))); relief.assign(1); P.flat.assign(1); })
+            .ElseIf(pe.lessThan(0.4).and(inW), () => { relief.mulAssign(0.78); });   // Schatten neben der Lisene
+        });
+        If(lisK.greaterThan(0.5).and(aBl.y.greaterThan(0.5)).and(h.greaterThan(egTop)).and(de.greaterThan(0)), () => {
+          const lw = min(0.48, bw.mul(0.24)).toVar(), e = min(uLoc0, W.sub(uLoc0)).toVar();
+          const quad = abs(lisK.sub(2)).lessThan(0.5).toVar(), bi = floor(h.sub(egTop).div(0.36));
+          const wq = select(quad.and(mod(bi, 2).greaterThan(0.5)), lw.mul(0.7), lw).toVar();
+          If(e.lessThan(wq), () => {
+            orn.assign(1); c.assign(glC.mul(select(quad, step(fract(h.sub(egTop).div(0.36)), 0.07).mul(-0.3).add(1), float(1))).mul(select(e.greaterThan(wq.sub(0.035)), float(0.86), float(1))));
+            relief.assign(1); P.flat.assign(1);
+          });
+        });
+      });
     });
+    // ----- P3: Materialtextur der Wand (nur DB-Häuser, Stufe „voll“): Struktur, Fugen und Relief; Farbe aus der Recherche
+    if (FLm) {
+      If(dbH.and(matReady.greaterThan(0.5)).and(hasProf).and(glass.lessThan(0.5)).and(frame.lessThan(0.5)).and(shop.lessThan(0.5)).and(orn.lessThan(0.5)).and(db2.x.greaterThan(0.5).or(db2.y.greaterThan(0.5))), () => {
+        const egM = db2.y.greaterThan(0.5).and(cell.y.lessThan(0.5)).toVar();   // Zeile 0 des Geschossrasters = Erdgeschoss
+        const ml = select(egM, db2.y, db2.x).toVar();
+        If(ml.greaterThan(0.5), () => {
+          const li = floor(ml.sub(0.5).add(0.001)).toVar();
+          const sc = select(li.lessThan(0.5), MS.x, select(li.lessThan(1.5), MS.y, MS.z)).toVar();
+          const mean = select(li.lessThan(0.5), MM[0], select(li.lessThan(1.5), MM[1], MM[2])).toVar();
+          // Sandstein: Ausschnitt aus zwei Quaderlagen (1,82 m hoch bei 3 m Breite), senkrecht gestreckt
+          const mUv = vec2(uLoc.div(sc), h.div(select(abs(li.sub(1)).lessThan(0.5), sc.mul(0.605), sc)));
+          const mc = texture(FLm.color, mUv).depth(li).rgb.toVar(), tx = mc.div(max(mean, vec3(0.02)));
+          matOn.assign(1); matUv.assign(vec3(mUv, li));
+          If(li.greaterThan(1.5), () => { c.assign(mc.mul(S)); })   // Klinker: echte Ziegel- und Fugenfarbe
+            .Else(() => {
+              If(egM, () => { c.assign(v(0.8, 0.73, 0.6).mul(S)); });   // Sandstein-Erdgeschoss
+              c.mulAssign(mix(vec3(1), tx, select(li.lessThan(0.5), float(0.6), float(0.45))));
+            });
+        });
+      });
+    }
     // Glas: dunkel, je Fenster etwas anders; manche mit hellem Vorhang
     const glassC = mix(v(0.035, 0.045, 0.055), v(0.07, 0.075, 0.07), wr).toVar();
     P.curtain.assign(step(0.62, wr).mul(shop.oneMinus()));
     glassC.assign(mix(glassC, v(0.55, 0.5, 0.42), P.curtain.mul(0.55)));
     If(shop.greaterThan(0.5), () => { glassC.assign(mix(v(0.03, 0.03, 0.035), mix(v(0.2, 0.17, 0.13), v(0.14, 0.15, 0.17), wr), smoothstep(0.6, 2.5, h).mul(0.8))); });
     c.assign(mix(c, glassC, glass));
+    c.mulAssign(P.nsh.mul(0.5).mul(A.night.oneMinus()).mul(step(0.5, glass.add(frame))).oneMinus());   // P2: Nischenschatten nur auf Glas und Rahmen
     P.glass.assign(glass); P.gvar.assign(fh(cell.mul(1.7).add(bh.mul(3))));
     // Putz: großflächige Flecken und senkrechte Schmutzfahnen
     const wp2 = vec2(wpos.x.add(wpos.z), wy);
@@ -443,31 +720,26 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
     c.mulAssign(A.wet.mul(0.22).mul(glass.oneMinus()).oneMinus());
     If(dbg.greaterThan(0.5).and(arch.greaterThan(0.5)), () => { c.assign(mix(archCol(arch, fwBit), c, glass.mul(0.6))); });
     P.hb.assign(wy.sub(pB.w)); P.diff.assign(c);
+    // Normale wie im WebGL-Shader: Normal Map am Fassadenraster (fUv), bei Materialtextur deren Relief (P3), gemischt mit der
+    // flachen Normale nach fFlat. Hier in der Farbstufe statt in einem eigenen normalNode, weil der WebGPURenderer die
+    // Normale getrennt übersetzt – das ganze Raster (Altstadt-Schleife, DB) stünde sonst zweimal im Shader (≈ doppelte
+    // Übersetzungszeit). Tangentenbasis aus Bildschirm-Ableitungen von Lage und Wand-UV (wie three.js ohne Tangenten).
+    const mapN = texture(tex.normal, fUv).xyz.mul(2).sub(1).toVar();
+    if (FLm) If(matOn.greaterThan(0.5), () => { mapN.assign(texture(FLm.normal, matUv.xy).depth(matUv.z).xyz.mul(2).sub(1)); });
+    const Ng = normalize(T.normalViewGeometry), pv = T.positionView;
+    const q0 = dFdx(pv), q1 = dFdy(pv), st0 = dFdx(vUv), st1 = dFdy(vUv);
+    const q1p = T.cross(q1, Ng), q0p = T.cross(Ng, q0);
+    const Tn = q1p.mul(st0.x).add(q0p.mul(st1.x)), Bn = q1p.mul(st0.y).add(q0p.mul(st1.y));
+    const det = max(dot(Tn, Tn), dot(Bn, Bn)), isc = select(det.equal(0), float(0), T.inverseSqrt(det));
+    const pN = normalize(Tn.mul(mapN.x.mul(isc)).add(Bn.mul(mapN.y.mul(isc))).add(Ng.mul(mapN.z)));
+    P.nrm.assign(normalize(mix(pN, Ng, clamp(P.flat, 0, 1))));
     return c;
   })();
 
-  // Normal Map nur auf der Stadtfassade mit Fensterachsen (Stil 0, über dem Sockel). Eigene Rechnung, weil die Normale
-  // vor der Farbe entsteht und die Eigenschaften der Farbstufe dort noch nicht gesetzt sind
-  nm.normalNode = Fn(() => {
-    const vUv = uv(), vcol = attribute('color', 'vec3'), qc = floor(vcol.mul(255).add(0.5));
-    const bh2 = fh(qc.yz.mul(1.31).add(7.7)), f2 = fract(bh2.mul(13.7));
-    const kk = vec2(select(bh2.lessThan(0.3), float(1.1), select(bh2.lessThan(0.72), float(1), float(0.89))), select(f2.lessThan(0.35), float(1.07), select(f2.lessThan(0.75), float(1), float(0.9))));
-    const pA = pA0, pB = pB0;
-    const hasProf = pA.z.sub(pA.x).greaterThan(0.25), W = select(hasProf, pA.z.sub(pA.x), float(1e4));
-    const style = select(hasProf, mod(pA.w, 8), float(0));
-    const uAl = vUv.x.mul(12.8), uLoc = select(hasProf, uAl.sub(pA.x), uAl);
-    const base = select(hasProf, pB.w, positionWorld.y.sub(vUv.y.mul(12.4))), h = positionWorld.y.sub(base);
-    const eave = select(hasProf, min(pB.x, pB.z), float(1e4)), Hs = eave.sub(base);
-    const bwB = float(3.2).div(kk.x), fHB = float(3.1).div(kk.y);
-    const bw = select(hasProf, W.div(max(1, floor(W.div(bwB).add(0.5)))), bwB);
-    const fH = select(hasProf.and(Hs.greaterThan(2)), clamp(Hs.div(max(1, floor(Hs.div(fHB).add(0.5)))), 2.6, 4.2), fHB);
-    const fUv = vec2(uLoc.div(bw), h.div(fH)).mul(0.25);
-    const city = style.lessThan(0.5).and(h.greaterThan(0.45));
-    return select(city, T.normalMap(texture(tex.normal, fUv), vec2(1, 1)), T.normalView);
-  })();
+  nm.normalNode = P.nrm;   // in der Farbstufe gerechnet (siehe dort)
   // nachts erleuchtete Fenster der Stadt (Emissive-Textur am Glas)
   nm.emissiveNode = T.materialReference('emissive', 'color').mul(T.materialReference('emissiveIntensity', 'float'))
-    .mul(texture(tex.lit, P.uvg).rgb).mul(P.flat.oneMinus()).mul(step(0.5, P.glass)).mul(P.rural.oneMinus());
+    .mul(texture(tex.lit, P.uvg).rgb).mul(max(P.flat.oneMinus(), P.keepE)).mul(step(0.5, P.glass)).mul(P.rural.oneMinus());
   // Spiegelung im Glas, Schaufensterlicht, Widerschein der Laternen, Licht in Landhaus-Fenstern
   nm.outputNode = Fn(() => {
     const o = T.output, wpos = positionWorld;
@@ -480,6 +752,11 @@ NodeKit.facade = function (nm, tex, detail, archDebug) {
     col.addAssign(v(1, 0.74, 0.45).mul(0.085).mul(A.night).mul(P.shop).mul(P.gvar.mul(0.5).add(0.5)).mul(smoothstep(0.5, 2.5, P.hb).mul(0.4).add(0.6)));
     col.addAssign(P.diff.mul(v(1, 0.58, 0.26)).mul(A.night).mul(0.14).mul(smoothstep(0, 8, P.hb).oneMinus()).mul(P.glass.oneMinus()));
     col.addAssign(v(1, 0.78, 0.48).mul(0.55).mul(A.night).mul(P.lit).mul(P.curtain.mul(-0.3).add(1)));
+    // Rückstrahlung (P4 Teil 2b, wie im WebGL-Shader): warmes Licht vom sonnigen Pflaster und vom Gegenüber auf senkrechte
+    // Wände, als zusätzliche Bestrahlung × Lambert (Albedo / π); nicht auf Glas
+    const sdB = normalize(HS.xyz.add(1e-5)), vert = abs(N.y).oneMinus(), up = max(sdB.y, 0);
+    const opp = max(dot(normalize(N.xz.add(1e-5)), normalize(sdB.xz.add(1e-5))).negate(), 0).mul(smoothstep(0, 0.2, up));
+    col.addAssign(P.diff.mul(BO.rgb).mul(BO.w).mul(A.night.oneMinus()).mul(vert).mul(up.mul(0.11).add(opp.mul(0.09))).mul(P.glass.oneMinus()).mul(1 / Math.PI));
     // Spiegelstärke für die Nachbearbeitung (js/tsl-post.js, zweiter Ausgabekanal), grün: Glas (Normale aus dem Bild)
     property('vec4', 'tslRefl').assign(vec4(0, clamp(P.glass.mul(P.curtain.mul(-0.5).add(1)).mul(P.shop.mul(-0.45).add(1)).mul(P.lit.mul(-0.7).add(1)).mul(P.gvar.mul(0.45).add(0.55)), 0, 1), 0, 1));
     return vec4(col, o.a);

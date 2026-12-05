@@ -154,7 +154,9 @@ class Bucket {
       g.setAttribute('aProfC', new THREE.Int16BufferAttribute(C, 2));
     }
     if (this.bldg) g.setAttribute('aBldg', new THREE.Int16BufferAttribute(new Int16Array(this.bldg), 2));
-    else if (this.prof && typeof GfxProbe !== 'undefined' && GfxProbe.wanted && window.FacadeLayout && window.FacadeLayout.rows.length > 1)
+    // WebGPU-Modus: jede Geometrie bekommt das Attribut (Nullen), weil Fassaden- und Dachshader es lesen und three.js
+    // sonst bei jeder Geometrie ohne das Attribut warnt (Dächer haben kein Wandprofil, lesen aber die Dachdeckung)
+    else if (typeof GfxProbe !== 'undefined' && GfxProbe.wanted && window.FacadeLayout && window.FacadeLayout.rows.length > 1)
       g.setAttribute('aBldg', new THREE.Int16BufferAttribute(new Int16Array(this.pos.length / 3 * 2), 2));
     g.computeBoundingSphere();
     // Smartphones: feste Geometrie liegt nach dem Hochladen auf der Grafikkarte, die Kopie im Speicher wird frei

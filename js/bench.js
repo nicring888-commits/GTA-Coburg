@@ -115,7 +115,9 @@ const Bench = {
   // Bild der Leinwand als JPEG (gleich nach dem Zeichnen, sonst ist der Zeichenpuffer leer)
   snap(quality = 0.9) {
     this.frame();
-    return new Promise(res => this.g.post.renderer.domElement.toBlob(res, 'image/jpeg', quality));
+    // WebGPU-Modus (?gfx=webgpu): die Probe zeichnet auf ihre eigene Leinwand unter der unsichtbaren WebGL-Leinwand
+    const G = this.g.gfx, cnv = G && G.ready ? G.r.domElement : this.g.post.renderer.domElement;
+    return new Promise(res => cnv.toBlob(res, 'image/jpeg', quality));
   },
   async save(label, file, body) {
     const r = await fetch(`/api/bench-save?label=${encodeURIComponent(label)}&file=${encodeURIComponent(file)}`, { method: 'POST', body });
@@ -126,10 +128,13 @@ const Bench = {
   fix(w = 1280, h = 720) {
     const g = this.g, r = g.post.renderer;
     r.setPixelRatio(1); r.setSize(w, h, false);
+    // WebGPU-Modus: die Probe hat eigene Leinwand und Größe (die Nachbearbeitungskette folgt der Leinwand)
+    if (g.gfx && g.gfx.ready) { g.gfx.r.setPixelRatio(1); g.gfx.r.setSize(w, h, false); }
     g.camera.aspect = w / h; g.camera.updateProjectionMatrix();
   },
   restore() {
     const g = this.g;
+    if (g.gfx && g.gfx.ready) { g.gfx.r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); g.gfx.r.setSize(innerWidth, innerHeight); }
     if (g.post.eye) g.post.eye.fixedDt = 0;
     g.hold = false; g.debugCam = null;
     g.post.cool = 0; g.post.apply();

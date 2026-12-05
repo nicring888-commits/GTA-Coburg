@@ -141,9 +141,18 @@ const NodeKit = {
   // Mittelfarbe des Fotos (World.roofShader)
   roof(nm, tex) {
     const T = this.T, { Fn, texture, positionWorld, normalWorld, normalView, cameraViewMatrix, materialColor, uv, smoothstep, length, fract, floor, mod,
-      fwidth, max, cos, sin, dot, mix, vec2, vec3, vec4, normalize, float, If } = T, A = this.A;
+      fwidth, max, cos, sin, dot, mix, vec2, vec3, vec4, normalize, float, If, attribute, sqrt, select } = T, A = this.A;
     const map = nm.map;
     const h = Fn(([p]) => fract(T.sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)));
+    // P3 (PROJECT COBURG REALITY): Dachdeckung der DB-Häuser aus der Datentextur (Texel 2, z: 1 Biberschwanz, 2 Schiefer,
+    // 3 Falzziegel) wie im WebGL-Shader. Die Vertexfarbe (DB-Dachfarbe) wird hier selbst verrechnet, weil die Deckung sie
+    // ohne Luftbild braucht (vertexColors aus; für alle übrigen Dächer bleibt das Ergebnis gleich)
+    const FL = window.FacadeLayout && window.FacadeLayout.rows.length > 1 ? window.FacadeLayout : null;
+    const FLt = FL ? FL.texture(THREE) : null, FLm = FL ? FL.materials(THREE) : null;
+    const useVC = !!nm.vertexColors;
+    if (FL) nm.vertexColors = false;
+    const vcol = () => FL && useVC ? attribute('color', 'vec3') : vec3(1);
+    const ready = FLm ? this.u(FLm.ready) : float(0), RM = FLm ? FLm.roofMean.value.map(m => this.u({ value: m })) : null;
     // Lage im Ziegelraster: hangabwärts dn, quer ac, Reihe r, Spalte cc, Ausblenden nach Bildschirmgröße
     const grid = () => {
       const N = normalize(normalWorld), sl = length(N.xz), P = positionWorld;
@@ -153,13 +162,48 @@ const NodeKit = {
       const fade = smoothstep(0.3, 0.85, max(fwidth(r), fwidth(cc))).oneMinus();
       return { N, sl, P, dn, ac, row, fr, cc, col: floor(cc), fc: fract(cc), fade, tiled: sl.greaterThan(0.22).and(N.y.greaterThan(0.05)) };
     };
+    // Deckung je Pixel (0 = keine DB-Deckung) und Biberschwanz-Raster (Reihen 16 cm, Breite 18 cm, runde Unterkante)
+    const deckOf = g => {
+      const d = float(0).toVar();
+      if (FLt) {
+        const aRB = vec2(attribute('aBldg'));
+        If(aRB.x.greaterThan(999.5).and(g.tiled), () => { d.assign(texture(FLt, vec2(2.5 / FL.TEX_W, aRB.x.sub(999.5).div(FLt.image.height))).z); });
+      }
+      return d;
+    };
+    const biber = g => {
+      const sAlong = g.P.y.div(max(g.sl, 1e-4)), sAcross = dot(g.P.xz, g.ac);
+      const r = sAlong.div(0.16), row = floor(r), fr = fract(r);
+      const cB = sAcross.div(0.18).add(mod(row, 2).mul(0.5)), cl = floor(cB), fc = fract(cB);
+      const fade = smoothstep(0.3, 0.85, max(fwidth(r), fwidth(cB))).oneMinus();
+      const u2 = fc.mul(2).sub(1), edge = sqrt(max(0, u2.mul(u2).oneMinus())).oneMinus().mul(0.32);   // runde Unterkante
+      const sh = smoothstep(edge, edge.add(0.1), fr);                                                // Schatten unter der Kante darüber
+      const joint = smoothstep(0, 0.04, fc).mul(smoothstep(1, 0.96, fc));
+      return { sAlong, sAcross, row, cl, sh, joint, fade };
+    };
     nm.colorNode = Fn(() => {
       const g = grid(), { N, P, row, fr, col, fc, fade } = g;
       const big = texture(tex, P.xz.mul(0.11)).r;
-      const c = materialColor.xyz.toVar();
+      const vc = vcol();
+      const c = materialColor.xyz.mul(vc).toVar();
       // steile Flächen: das von oben projizierte Foto wäre verschmiert, dort die unscharfe Mittelfarbe
-      if (map) c.assign(mix(c, this.map().rgb.mul(this.color), smoothstep(0.55, 0.3, N.y)));
-      If(g.tiled, () => {
+      if (map) c.assign(mix(c, this.map().rgb.mul(this.color).mul(vc), smoothstep(0.55, 0.3, N.y)));
+      const deck = deckOf(g);
+      If(deck.greaterThan(0.5), () => {
+        // Dachfarbe aus der DB (Vertexfarbe) statt Luftbild; dunkler und gedeckter als der Fotoeindruck
+        const rc = vc.mul(this.color);
+        c.assign(mix(vec3(dot(rc, vec3(0.2126, 0.7152, 0.0722))), rc, 0.75).mul(select(deck.lessThan(1.5), float(0.68), float(0.9))));
+        If(deck.lessThan(1.5), () => {
+          const b = biber(g);
+          const vv = h(vec2(b.row, b.cl)).mul(0.3).add(0.84).mul(mix(0.55, 1, b.sh)).mul(mix(0.75, 1, b.joint));
+          c.mulAssign(mix(1, vv, b.fade));
+        }).ElseIf(ready.greaterThan(0.5), () => {
+          const b = biber(g), li = select(deck.lessThan(2.5), float(0), float(1));
+          const mc = texture(FLm.roofColor, vec2(b.sAcross.div(2), b.sAlong.div(2))).depth(li).rgb;
+          c.mulAssign(mc.div(max(select(li.lessThan(0.5), RM[0], RM[1]), vec3(0.02))));
+        });
+        c.mulAssign(big.mul(0.16).add(0.92));
+      }).ElseIf(g.tiled, () => {
         const tileV = h(vec2(row, col)).mul(0.28).add(0.86), wave = cos(fc.mul(6.2831853));
         const pat = tileV.mul(wave.mul(0.07).add(0.93)).mul(mix(1, 0.58, smoothstep(0.72, 1, fr)))
           .mul(mix(0.7, 1, smoothstep(0, 0.05, fc).mul(smoothstep(1, 0.95, fc)))).div(0.86);
@@ -172,11 +216,22 @@ const NodeKit = {
       });
       return c.mul(A.wet.mul(-0.3).add(1));
     })();
-    // Relief der Ziegel als Neigung der Normale
+    // Relief der Ziegel als Neigung der Normale; DB-Deckung: Biber-Kanten bzw. Normal Map der Dachtextur
     nm.normalNode = Fn(() => {
       const g = grid(), { ac, dn, fr, fc, fade } = g;
-      const b = vec3(ac.x, 0, ac.y).mul(sin(fc.mul(6.2831853)).mul(0.22)).add(vec3(dn.x, 0, dn.y).mul(smoothstep(0.6, 1, fr).mul(0.35))).mul(fade).mul(g.tiled.select(1, 0));
-      return normalize(normalView.add(cameraViewMatrix.mul(vec4(b, 0)).xyz));
+      const nrm = normalize(normalView.add(cameraViewMatrix.mul(vec4(vec3(ac.x, 0, ac.y).mul(sin(fc.mul(6.2831853)).mul(0.22)).add(vec3(dn.x, 0, dn.y).mul(smoothstep(0.6, 1, fr).mul(0.35))).mul(fade).mul(g.tiled.select(1, 0)), 0)).xyz)).toVar();
+      const deck = deckOf(g);
+      If(deck.greaterThan(0.5).and(deck.lessThan(1.5)), () => {
+        const b = biber(g);
+        nrm.assign(normalize(normalView.add(cameraViewMatrix.mul(vec4(vec3(dn.x, 0, dn.y).mul(b.sh.oneMinus()).mul(0.4).mul(b.fade), 0)).xyz)));
+      }).ElseIf(deck.greaterThan(1.5).and(ready.greaterThan(0.5)), () => {
+        const b = biber(g), li = select(deck.lessThan(2.5), float(0), float(1));
+        const tn = texture(FLm.roofNormal, vec2(b.sAcross.div(2), b.sAlong.div(2))).depth(li).xyz.mul(2).sub(1);
+        const Nw = g.N, rT = vec3(ac.x, 0, ac.y), rB = normalize(vec3(dn.x.negate().mul(Nw.y), g.sl, dn.y.negate().mul(Nw.y)));   // Tangente quer, Bitangente aufwärts
+        const nw = normalize(rT.mul(tn.x).add(rB.mul(tn.y)).add(Nw.mul(max(tn.z, 0.2))));
+        nrm.assign(normalize(cameraViewMatrix.mul(vec4(nw, 0)).xyz));
+      });
+      return nrm;
     })();
   },
 

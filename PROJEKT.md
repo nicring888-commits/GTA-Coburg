@@ -3,7 +3,7 @@
 > Lebendes Projektdokument. Wird bei jeder Arbeitssitzung aktualisiert:
 > Stand, Änderungen und **nächste Schritte** stehen immer hier.
 
-**Version:** 3.34.0 „Tutorial“ (01.12.2026, Branch `fix/strassen-gelaende-tutorial`; zuletzt auf `main`: 3.33.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 02.12.2026
+**Version:** 3.34.0 „Tutorial“ (01.12.2026, Branch `fix/strassen-gelaende-tutorial`; zuletzt auf `main`: 3.33.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 05.12.2026
 
 ---
 
@@ -368,8 +368,7 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
     - Satellitenschüsseln an 13 % der Südseiten.
     - An Brandwänden zu Nachbarhäusern kommt nichts dazu.
   - **Offen:**
-    - Der WebGPU-Zwilling (`js/tsl-facade.js`, nur mit `?gfx=webgpu`) hat die Unregelmäßigkeit noch nicht, dort
-      bleibt das alte Raster.
+    - ~~Der WebGPU-Zwilling hat die Unregelmäßigkeit noch nicht~~ – seit 05.12.2026 nachgezogen (7.8).
     - Blumenkästen fehlen. Die Fensterlagen entstehen im Shader, dazu passende Bauteile müssten dieselbe Rechnung in
       JavaScript nachbilden.
     - Erker, Regenrinnen an Giebelseiten und Antennen sind ebenfalls noch nicht da.
@@ -1716,8 +1715,8 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   `merkmale.dach.farbe` statt Luftbild, gemalter Biber dunkler und gedeckter (Sonne hellt geneigte Flächen stark auf).
   GPU-Speicher aller Materialtexturen auf „voll“ ca. 37 MB (Budget 40 MB). Messlauf `cr-steinweg-p3c` im Budget:
   GPU-Median 4,52 ms, 1.124 Aufrufe, 5,62 Mio. Dreiecke (Ist 5,13 ms / 1.162 / 5,48 Mio.; GPU-Werte schwanken je Lauf).
-- [ ] TSL-Zwilling (WebGPU) für Nische, Wandmaterial und Dachdeckung; Feinabstimmung der Putzfarben (Nr. 19 wirkt
-  grauer als das Foto).
+- [ ] ~~TSL-Zwilling (WebGPU) für Nische, Wandmaterial und Dachdeckung~~ (erledigt 05.12.2026); Feinabstimmung der
+  Putzfarben (Nr. 19 wirkt grauer als das Foto).
 - [x] **P4 Umsetzung im Pilot, Teil 1** (02.12.2026):
   - „Fenster im Gehweg“: Ursache war die feste Ladenzone (3,1 m) bei höherem recherchiertem Erdgeschoss – die oberen
     Hälften der Erdgeschossfenster ragten darüber. DB-Läden reichen jetzt bis zur EG-Oberkante, ohne Wohnfenster darin.
@@ -1900,8 +1899,30 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   Offen:
   - **ohne eigenes Foto**: Nr. 6, 13, 16, 25, 26, 28 (nur Nachbarfoto), Nr. 8–14 (kein Foto). Commons und Mapillary sind
     ausgeschöpft – neue Fotos nötig.
-  - TSL-Zwilling (WebGPU) für alle P2–P5-Merkmale.
-- [ ] Danach P5 Premium Nr. 1, 5-7, 19, 31; TSL-Zwilling für Nische, Material, Dachdeckung, Gliederung, Fenster, EG. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der
+  - ~~TSL-Zwilling (WebGPU) für alle P2–P5-Merkmale~~ → erledigt 05.12.2026 (unten).
+- [x] **TSL-Zwilling für PROJECT COBURG REALITY** (05.12.2026, nur `?gfx=webgpu`, WebGL unverändert):
+  - `js/tsl-facade.js`: Stadtzweig auf den Stand des WebGL-Fassadenshaders gebracht – Datentextur mit 7 Texeln je Haus
+    (vorher fälschlich /3 gerechnet), Achsen/Rhythmus/Lücken, Geschossraster für Altstadt und DB-Häuser (`altGrid`),
+    Ladenzone mit EG-Art (Pfeilerhalle, Arkaden, Segmentbögen, EG-Material), P2-Fensternische mit Rahmenfamilien und
+    Rahmenfarbe, Laibungsschatten, Fensterbank, Verdachung, Brüstungsfeld, P3-Wandmaterial aus den Material-Arrays (mit
+    Normal Map), P4-Gliederung (Gurt-/Traufgesims, Konsolen, Zahnschnitt, Lisenen paarweise und an Ecken), Rückstrahlung
+    vom Boden wie in WebGL. Die Normale wird jetzt in der Farbstufe mitgerechnet (vorher stand Raster und Schleife doppelt
+    im WGSL).
+  - `js/tsl-materials.js` (`roof`): Dachdeckung der DB-Häuser (Biberschwanz als Form, Schiefer/Falzziegel aus den
+    Dach-Arrays mit Relief), Dachfarbe aus der DB.
+  - `js/world.js`: im WebGPU-Modus bekommt jede Topf-Geometrie `aBldg` (Nullen, wo kein DB-Haus), sonst warnt three.js.
+  - `js/bench.js`: `snap`/`fix`/`restore` nutzen im WebGPU-Modus die Leinwand der Probe (vorher kamen Aufnahmen aus
+    der unsichtbaren WebGL-Leinwand).
+  - Vergleich gegen WebGL (Ordner `bench/shots/cr-webgl-ref` ↔ `cr-webgpu-neu2`, Nr. 1, 5-7, 19, 20, 24, 30, 31, 33):
+    Fassaden praktisch gleich. Restunterschiede sind keine Fehler der Portierung, sondern die bekannte Lücke „WebGPU ohne
+    PBR“ (`surfaceMat` nimmt dort Lambert, Nachzug G10): Schieferdächer wirken dunkler (in WebGL hellt die
+    Himmelsspiegelung sie auf), Erker und Gauben (Topf `plain`) dunkelgrau statt hellgrau, Nachbardächer etwas röter.
+  - Beobachtet, schon vorher so: WebGPU-Start ca. 45 s mit ~1 Bild/s, bis alle Pipelines übersetzt sind (Stand vor der
+    Änderung gleich langsam). Nach vielen Größenwechseln in derselben Sitzung (`bench.fix`) kann die Schattenkarte
+    ungültig werden („Destroyed texture ShadowDepthTexture“), dann zeichnen beschattete Lambert-Flächen schwarz – nach
+    Neuladen nicht mehr. Die CSM-Schatten der Probe werden nie aufgebaut (`csm.mainFrustum` bleibt leer, Zuweisung des
+    `shadowNode` kommt zu spät) – eigener Punkt für G10.
+- [ ] Danach P5 Premium Nr. 1, 5-7, 19, 31. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der
   neuen `data/reality.js`) bleiben unverändert.
 
 ### 7.7 Nach v3.34.0 (Straßen und Tutorial)
