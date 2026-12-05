@@ -185,7 +185,7 @@
     Q.hd && { src: 'data/region/ortho-hd.js', what: 'scharfe Luftbilder' },
   ].filter(Boolean);
   const CODE = ['mp/protocol.js', 'js/mp-config.js'].concat(['settings', 'util', 'materials', 'post', 'atmosphere', 'water', 'landscape', 'reality', 'facade-layout', 'world', 'urbanground', 'houses', 'archetypes', 'tile-worker', 'signals', 'region',
-    'vehicle', 'parking', 'carlights', 'lightcarpet', 'traffic', 'player', 'ui', 'fx', 'pedestrians', 'people', 'landmarks', 'props', 'townlife', 'bus', 'heli', 'driver', 'police', 'race', 'places', 'weapons', 'interiors',
+    'vehicle', 'parking', 'carlights', 'lightcarpet', 'traffic', 'player', 'ui', 'fx', 'pedestrians', 'people', 'worldmodels', 'landmarks', 'props', 'townlife', 'bus', 'heli', 'driver', 'police', 'race', 'places', 'weapons', 'interiors',
     'property', 'venues', 'net-p2p', 'net', 'tsl-materials', 'tsl-facade', 'tsl-post', 'gfx-webgpu', 'mainmenu', 'story-dialogue', 'story-core', 'story-k1', 'story-k2', 'story-k3', 'story-k4', 'story-k5', 'story-k6', 'story-k7', 'tutorial'].concat(/[?&]bench\b/.test(location.search) ? ['bench'] : [], ['game', 'touch']).map(n => `js/${n}.js`));
 
   const TIMEOUT = 90000;  // ohne jeden Fortschritt; große Dateien bei langsamer Mobilverbindung
@@ -293,12 +293,15 @@
     await Promise.all(early.map(src => loadScript(src).then(() => true, e => e).then(settle({ src, need: true, what: 'Spiel' }))));
     if (failed) return;
     // dazu die Menschen (js/people.js, seit 05.12.2026, nur Stufe „voll“), gleichzeitig mit den Autos
+    // und die Weltobjekte (js/worldmodels.js, seit 05.12.2026, nur Stufe „voll“): Laternen, Bänke, Café-Möbel
     const cm = window.CarModels && window.CarModels.on(), pm = window.PeopleModels && window.PeopleModels.on();
-    if (cm || pm) {
+    const wm = window.WorldModels && window.WorldModels.on();
+    if (cm || pm || wm) {
       setText(cm ? 'Lade Automodelle …' : 'Lade Figuren …', SCRIPT_SHARE);
       await Promise.race([Promise.all([
         cm ? window.CarModels.load().catch(e => console.warn('Automodelle nicht geladen:', e.message)) : null,
-        pm ? window.PeopleModels.load().catch(e => console.warn('Figuren nicht geladen:', e.message)) : null]), new Promise(r => setTimeout(r, 25000))]);
+        pm ? window.PeopleModels.load().catch(e => console.warn('Figuren nicht geladen:', e.message)) : null,
+        wm ? window.WorldModels.load().catch(e => console.warn('Weltobjekte nicht geladen:', e.message)) : null]), new Promise(r => setTimeout(r, 25000))]);
     }
     await Promise.all(late.map(src => loadScript(src).then(() => true, e => e).then(settle({ src, need: true, what: 'Spiel' }))));
   }

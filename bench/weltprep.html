@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weltobjekte aufbereiten</title>
+<!-- Entwicklerwerkzeug (seit 05.12.2026, PROJEKT.md 7.9 „Weltobjekte mit Modellen“): bereitet Poly-Haven-Modelle (CC0,
+     assets/welt/roh, glTF 1k) für js/props.js auf und speichert je Objektart eine GLB über /api/bench-save nach
+     bench/shots/welt/ (danach nach assets/welt/ kopieren). Nur lokal mit node server.js.
+     Je Objektart:
+     - nur die gebrauchten Teile (Bank aus dem Baukasten zusammengesetzt), Maßstab m, Boden y = 0, Mitte x = z = 0,
+       Vorderseite +z (wie die gebauten Formen in js/props.js)
+     - Netz „main“ mit einem Material (bei mehreren Ausgangsmaterialien Farb- und Normalenatlas 1024² im Raster),
+       Netz „head“ für Glas und Glühbirne der Laternen (bekommt im Spiel das Laternenmaterial, leuchtet nachts)
+     - vereinfacht mit meshoptimizer auf das Ziel in Dreiecken (instanziert, oft wiederholt) -->
+<style>
+  :root { --bg: #f2f4f6; --fg: #1d232a; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #1b1f24; --fg: #e8edf1; } }
+  :root[data-theme="dark"] { --bg: #1b1f24; --fg: #e8edf1; }
+  body { margin: 16px; background: var(--bg); color: var(--fg); font: 13px/1.45 system-ui, sans-serif; }
+  pre { white-space: pre-wrap; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/" } }</script>
+</head>
+<body>
+<pre id="log">Bereit. Start mit WELTPREP.run() oder WELTPREP.run(['lantern'])</pre>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as BGU from 'three/addons/utils/BufferGeometryUtils.js';
+import { MeshoptSimplifier } from 'https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_simplifier.module.js';
+
+const logEl = document.getElementById('log');
+const log = s => { logEl.textContent += '\n' + s; console.log(s); };
+const ATLAS = 1024;
+
+// Objektart → Quelle. nodes: nur diese Knoten (sonst alle); head: Materialien, die ins Netz „head“ gehen; drop: weglassen;
+// shift: Verschiebung nach dem Zusammensetzen; center: Grundriss auf die Mitte; plain: Knotendrehung nicht anwenden
+const JOBS = {
+  lantern: { src: 'street_lamp_01', tris: 2500, head: ['glass', 'bulb'], metal: 0.4, rough: 0.55 },
+  wallLantern: { src: 'street_lamp_02', tris: 2000, head: ['glass', 'bulb'], metal: 0.4, rough: 0.55 },
+  table: { src: 'outdoor_table_chair_set_01', nodes: ['outdoor_table_chair_set_01_table'], tris: 900, center: true },
+  chair: { src: 'outdoor_table_chair_set_01', nodes: ['outdoor_table_chair_set_01_chair_02'], plain: true, tris: 900, center: true },
+  bench: { src: 'modular_street_seating', tris: 2500, center: true,
+    nodes: ['crossbar', 'legs_double', 'legs_single', 'suspended_support_01', 'back_support_r', 'back_support_l', 'arm_rest_01', 'arm_rest_02', 'seat', 'seat_back'] },
+  chalkboard: { src: 'standing_chalkboard_01', tris: 800, center: true },
+  crate: { src: 'plastic_crate_02', tris: 1200, center: true, alpha: true, size: 512 },   // PNG (Alpha): halbe Größe
+  utilityBox: { src: 'utility_box_02', tris: 800, center: true },
+};
+
+const canvasOf = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); return c; };
+const kindOf = (m, src) => m.name.replace(src + '_', '');
+
+async function load(src) {
+  return (await new GLTFLoader().loadAsync(`../assets/welt/roh/${src}/${src}_1k.gltf`)).scene;
+}
+
+// Teile einsammeln: je Primitiv Geometrie in Modellkoordinaten und Material
+function collect(scene, job) {
+  scene.updateMatrixWorld(true);
+  const parts = [];
+  scene.traverse(o => {
+    if (!o.isMesh) return;
+    let node = o; while (node.parent && node.parent !== scene && !(job.nodes || []).includes(node.name)) node = node.parent;
+    if (job.nodes && !job.nodes.includes(node.name) && !job.nodes.includes(o.name)) return;
+    const g = o.geometry.clone();
+    if (job.plain) {
+      // Knotendrehung weglassen (Stuhl steht im Satz schräg), Lage bleibt
+      const m = new THREE.Matrix4().compose(o.getWorldPosition(new THREE.Vector3()), new THREE.Quaternion(), o.getWorldScale(new THREE.Vector3()));
+      g.applyMatrix4(m);
+    } else g.applyMatrix4(o.matrixWorld);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    parts.push({ g, mat: o.material, kind: kindOf(o.material, job.src) });
+  });
+  return parts;
+}
+
+// Farb- bzw. Normalenatlas aus mehreren Materialien (Raster n × n); bei einem Material die Textur selbst
+function atlas(mats, key, fill, A = ATLAS) {
+  const n = Math.ceil(Math.sqrt(mats.length)), cell = A / n;
+  const cv = document.createElement('canvas'); cv.width = cv.height = A;
+  const c = cv.getContext('2d'); c.fillStyle = fill; c.fillRect(0, 0, A, A);
+  mats.forEach((m, i) => {
+    const t = m[key]; if (!t || !t.image) return;
+    c.drawImage(canvasOf(t.image), (i % n) * cell, Math.floor(i / n) * cell, cell, cell);
+  });
+  return { cv, n };
+}
+
+function simplify(geo, tris) {
+  const g0 = BGU.mergeVertices(geo, 1e-5);
+  const pos = g0.attributes.position.array, idx = new Uint32Array(g0.index.array);
+  if (idx.length / 3 <= tris) return { g: g0, err: 0 };
+  const nv = g0.attributes.position.count, nor = g0.attributes.normal.array, uv = g0.attributes.uv.array, A = new Float32Array(nv * 5);
+  for (let i = 0; i < nv; i++) A.set([nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2], uv[i * 2] * 4, uv[i * 2 + 1] * 4], i * 5);
+  const [out, err] = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, A, 5, [0.5, 0.5, 0.5, 1, 1], null, tris * 3, 0.05, []);
+  const g = g0.clone(); g.setIndex(new THREE.BufferAttribute(new Uint32Array(out), 1));
+  return { g: compact(g), err };
+}
+function compact(g) {
+  const idx = g.index.array, map = new Int32Array(g.attributes.position.count).fill(-1); let k = 0;
+  for (const i of idx) if (map[i] < 0) map[i] = k++;
+  const ng = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(g.attributes)) {
+    const arr = new a.array.constructor(k * a.itemSize);
+    for (let i = 0; i < map.length; i++) if (map[i] >= 0) for (let c = 0; c < a.itemSize; c++) arr[map[i] * a.itemSize + c] = a.array[i * a.itemSize + c];
+    ng.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize, a.normalized));
+  }
+  ng.setIndex(new THREE.BufferAttribute(Uint32Array.from(idx, i => map[i]), 1));
+  return ng;
+}
+const uvRange = g => { const u = g.attributes.uv.array; let lo = Infinity, hi = -Infinity; for (const v of u) { lo = Math.min(lo, v); hi = Math.max(hi, v); } return [lo, hi]; };
+
+async function prep(name) {
+  const job = JOBS[name], scene = await load(job.src), parts = collect(scene, job);
+  const heads = parts.filter(p => (job.head || []).includes(p.kind)), mains = parts.filter(p => !(job.head || []).includes(p.kind));
+  // Materialien des Hauptnetzes; UV ins Atlasfeld
+  const mats = [...new Set(mains.map(p => p.mat))].filter((m, i, a) => a.findIndex(x => x.name === m.name) === i);
+  const n = Math.ceil(Math.sqrt(mats.length)), warn = [];
+  for (const p of mains) {
+    const i = mats.findIndex(m => m.name === p.mat.name), [lo, hi] = uvRange(p.g);
+    if (n > 1 && (lo < -0.001 || hi > 1.001)) warn.push(`${p.kind} UV ${lo.toFixed(2)}..${hi.toFixed(2)}`);
+    if (n > 1) {
+      const uv = p.g.attributes.uv, cx = i % n, cy = Math.floor(i / n);
+      // Leinwand y = 0 oben, glTF-UV (flipY = false) ebenfalls von oben
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, (cx + uv.getX(k)) / n, (cy + uv.getY(k)) / n);
+    }
+  }
+  let main = BGU.mergeGeometries(mains.map(p => p.g.index ? p.g : p.g), false);
+  let head = heads.length ? BGU.mergeGeometries(heads.map(p => { const g = p.g.clone(); g.deleteAttribute('uv'); return g; }), false) : null;
+  // Boden auf 0, Grundriss mittig, Verschiebung
+  main.computeBoundingBox();
+  const b = main.boundingBox, off = new THREE.Vector3(job.center ? -(b.min.x + b.max.x) / 2 : 0, -b.min.y, job.center ? -(b.min.z + b.max.z) / 2 : 0);
+  main.translate(off.x, off.y, off.z); if (head) head.translate(off.x, off.y, off.z);
+  const t0 = main.index.count / 3;
+  await MeshoptSimplifier.ready; MeshoptSimplifier.useExperimentalFeatures = true;
+  const s = simplify(main, job.tris);
+  main = s.g;
+  // Material: Atlas bzw. Einzeltextur
+  const col = atlas(mats, 'map', '#808080', job.size), nrm = atlas(mats, 'normalMap', '#8080ff', job.size);
+  const map = new THREE.CanvasTexture(col.cv), nmap = new THREE.CanvasTexture(nrm.cv);
+  map.colorSpace = THREE.SRGBColorSpace; map.flipY = nmap.flipY = false;
+  map.userData.mimeType = job.alpha ? 'image/png' : 'image/jpeg'; nmap.userData.mimeType = 'image/jpeg';
+  const mat = new THREE.MeshStandardMaterial({ name: name, map, normalMap: nmap, roughness: job.rough ?? 0.8, metalness: job.metal ?? 0, alphaTest: job.alpha ? 0.5 : 0 });
+  const root = new THREE.Group(); root.name = name;
+  const mm = new THREE.Mesh(main, mat); mm.name = 'main'; root.add(mm);
+  if (head) { const hm = new THREE.Mesh(BGU.mergeVertices(head, 1e-5), new THREE.MeshStandardMaterial({ name: 'head', color: 0xfff4d6 })); hm.name = 'head'; root.add(hm); }
+  main.computeBoundingBox(); const bb = main.boundingBox;
+  root.userData = { quelle: 'Poly Haven (CC0) ' + job.src, art: name };
+  log(`${name}: ${t0} → ${main.index.count / 3} Dreiecke (Fehler ${s.err.toFixed(4)})${head ? ', head ' + head.index.count / 3 : ''} · Maße x ${(bb.max.x - bb.min.x).toFixed(2)} y ${bb.max.y.toFixed(2)} z ${(bb.max.z - bb.min.z).toFixed(2)} · Materialien ${mats.map(m => kindOf(m, job.src)).join(', ')}${warn.length ? ' · WARNUNG ' + warn.join('; ') : ''}`);
+  return root;
+}
+
+async function save(root) {
+  const ab = await new GLTFExporter().parseAsync(root, { binary: true });
+  const r = await fetch('/api/bench-save?label=welt&file=' + root.name + '.glb', { method: 'POST', body: ab });
+  log(`  gespeichert ${root.name}.glb (${(ab.byteLength / 1048576).toFixed(2)} MB): ${r.status}`);
+}
+
+// Ansicht nebeneinander, Bild nach bench/shots/welt/<file>; o.turn dreht, o.cam/o.at Kamera
+async function view(list, file, o = {}) {
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0xb8c4cc);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x667788, 1.4));
+  const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(2, 4, 3); sc.add(dl);
+  const grid = new THREE.GridHelper(20, 20, 0x556677, 0x8899aa); sc.add(grid);
+  let x = -(list.length - 1) / 2 * (o.gap || 1.6);
+  for (let it of list) {
+    if (typeof it === 'string') it = (await new GLTFLoader().loadAsync(it)).scene;
+    it.position.x = x; x += o.gap || 1.6; if (o.turn) it.rotation.y = o.turn; sc.add(it);
+  }
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(1000, 600);
+  const cam = new THREE.PerspectiveCamera(o.fov || 35, 1000 / 600, 0.05, 80);
+  cam.position.set(...(o.cam || [0, 2, 9])); cam.lookAt(...(o.at || [0, 1, 0]));
+  r.render(sc, cam);
+  const bl = await new Promise(res => r.domElement.toBlob(res, 'image/jpeg', 0.9));
+  await fetch('/api/bench-save?label=welt&file=' + file, { method: 'POST', body: bl });
+  r.dispose(); log(`  Ansicht ${file}`);
+}
+
+async function run(names = Object.keys(JOBS)) {
+  const roots = [];
+  for (const n of names) { try { const r = await prep(n); await save(r); roots.push(r); } catch (e) { log(`${n}: FEHLER ${e.message}`); console.error(e); } }
+  return roots;
+}
+
+window.WELTPREP = { JOBS, run, prep, save, view, load };
+</script>
+</body>
+</html>

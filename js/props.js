@@ -154,7 +154,10 @@ class CityProps {
       const y = this.world.heightAt(x, z);
       const facing = Math.atan2(dz * side, -dx * side); // zur Wegmitte
       const r = R();
-      if (r < 0.38) { this.add('bench', { x, y, z, ry: facing }); this.solid(x, z, 0.5); if (R() < 0.35) this.peds.addSitter(x + Math.sin(facing) * 0.15, z + Math.cos(facing) * 0.15, facing); }
+      if (r < 0.38) {
+        this.add('bench', { x, y, z, ry: facing }); this.solid(x, z, 0.5);
+        if (this.model('bench')) for (const e of [-0.85, 0.85]) this.solid(x + Math.cos(facing) * e, z - Math.sin(facing) * e, 0.4); if (R() < 0.35) this.peds.addSitter(x + Math.sin(facing) * 0.15, z + Math.cos(facing) * 0.15, facing);
+      }
       else if (r < 0.58) { this.add('bin', { x, y, z, ry: 0 }); this.solid(x, z, 0.25); }
       else if (r < 0.82) { this.add('planter', { x, y, z, ry: R() * 3 }); this.add('bush', { x, y: y + 0.95, z, ry: R() * 3, s: [1, 0.8 + R() * 0.4, 1], c: new THREE.Color(R() < 0.3 ? '#a8486a' : '#3f7a34') }); this.solid(x, z, 0.65); }
       else {
@@ -499,6 +502,13 @@ class CityProps {
           if (R() < 0.55) this.peds.addSitter(sx, sz, face);
         }
       }
+      if (this.model('chalkboard')) {
+        const e = (n + 1) / 2 * 2.7 * (R() < 0.5 ? -1 : 1), x = cx + dx * e, z = cz + dz * e;
+        if (this.free(x, z, 0.6) && !this.onCarriageway(x, z, 0.6, true)) {
+          this.add('chalkboard', { x, y: W.heightAt(x, z), z, ry: Math.atan2(dx, dz) });
+          this.solid(x, z, 0.45);
+        }
+      }
     }
   }
 
@@ -531,6 +541,10 @@ class CityProps {
         this.add('goods', { x: x + fx, y: y + 0.95, z: z + fz, ry, c: new THREE.Color(['#d93a2a', '#f2b632', '#5aa83a', '#e8762a', '#7a3a9a'][Math.floor(R() * 5)]) });
       }
       this.solid(x, z, 1.4);
+      if (this.model('crate')) for (const [e, h, t] of [[1.85, 0, 0.2], [1.85, 0.25, -0.1], [-1.85, 0, -0.3]]) {
+        const cx = x + Math.cos(ry) * e, cz = z - Math.sin(ry) * e;
+        this.add('crate', { x: cx, y: y + h, z: cz, ry: ry + Math.PI / 2 + t });
+      }
       // Verkäufer hinter dem Stand
       this.peds.addSitter(x + Math.sin(ry + Math.PI / 2) * -1.4, z + Math.cos(ry + Math.PI / 2) * -1.4, ry + Math.PI / 2, 'stand');
     });
@@ -567,6 +581,9 @@ class CityProps {
       this.fountains.push({ x: p.x, y, z: p.z });
     }
   }
+
+  // Modell für diese Art geladen? (js/worldmodels.js)
+  model(kind) { return typeof WorldModels !== 'undefined' && WorldModels.has(kind); }
 
   // ---------- Meshes ----------
   makeMeshes() {
@@ -622,6 +639,8 @@ class CityProps {
       fountain: [[mergeGeos([[CYL(1.8, 1.95, 0.6, 20), 0, 0.3, 0], [CYL(0.22, 0.3, 1.7, 8), 0, 0.85, 0], [CYL(0.75, 0.3, 0.3, 12), 0, 1.75, 0]]), lam(stone)]],
       water: [[mergeGeos([[CYL(1.62, 1.62, 0.06, 20), 0, 0, 0]]), new THREE.MeshLambertMaterial({ color: '#6fa7c9', emissive: '#1d4a66', emissiveIntensity: 0.4 })]],
     };
+    // Modelle (js/worldmodels.js) statt gebauter Formen, wo geladen
+    for (const k of ['lantern', 'bench', 'table', 'chair', 'chalkboard', 'crate']) if (this.model(k)) D[k] = WorldModels.defs(k, this.lampMat);
     this.meshes = [];
     const dummy = new THREE.Object3D();
     for (const kind in this.items) {

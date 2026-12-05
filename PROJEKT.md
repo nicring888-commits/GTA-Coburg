@@ -1743,6 +1743,32 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
     Story-Figuren (weitere Rocketbox-Männer, Download mit Freigabe); Sitzen/Fahren der Spielfigur (Clips Sitting_*,
     Driving vorhanden).
 
+- [x] **Weltobjekte mit Modellen** (05.12.2026, Freigabe der Nutzerin, 18,6 MB Rohdaten in `assets/welt/roh/`, nicht im
+  Git): Poly Haven (CC0, 522 Modelle gesichtet über api.polyhaven.com, Übersicht `bench/shots/welt/ph_auswahl.html`,
+  Herkunft `assets/welt/LIZENZEN.md`). Geladen: `street_lamp_01`, `street_lamp_02`, `modular_street_seating`,
+  `outdoor_table_chair_set_01`, `standing_chalkboard_01`, `utility_box_02`, `plastic_crate_02`. Nicht passend: Mülltonne,
+  Hydrant (amerikanisch), Kanaldeckel („WATER“), Bauernbank. Fehlt bei Poly Haven: moderne Mastleuchten, Fahrräder,
+  Poller, Sonnenschirme, Marktstände, deutsche Mülleimer, Tauben (bleiben gebaut).
+  - `bench/weltprep.html` (`WELTPREP.run()`): je Objektart nur die gebrauchten Teile (Bank aus dem Baukasten
+    zusammengesetzt, Stuhl ohne die Schrägstellung im Satz), Boden y = 0, Mitte, Vorderseite +z; Netz `main` mit einem
+    Material (mehrere Ausgangsmaterialien → Farb-/Normalenatlas 1024² im Raster), Netz `head` = Glas + Glühbirne der
+    Laternen; meshoptimizer: Laterne 30.050 → 2.500, Wandlaterne 19.778 → 2.000, Bank 12.500 → 2.500, Stuhl 3.752 →
+    1.856, Tisch 2.324 → 1.567, Aufsteller 800, Kiste 1.236 (Atlas 512², PNG wegen Alpha), Verteilerkasten 800 Dreiecke.
+    Ergebnis `assets/welt/*.glb`, zusammen 2,7 MB. Ansichten `prep_vorn.jpg`, `prep_seite.jpg`.
+  - `js/worldmodels.js` (`WorldModels`, lädt in `js/boot.js` gleichzeitig mit Autos und Menschen; nur Stufe „voll“,
+    `?worldmodels=0` schaltet ab). `js/props.js` `makeMeshes`: Modell statt gebauter Form für `lantern` (114
+    Altstadtlaternen; Glas/Birne bekommen das Laternenmaterial und leuchten nachts), `bench` (58; Enden zusätzlich als
+    Hindernis, Modell 2,45 m lang), `table` (74), `chair` (148; Gäste sitzen ohne Anpassung richtig). Neu, nur mit Modell:
+    Aufsteller am Ende jeder Café-Terrasse (34), je Marktstand drei Gemüsekisten (18).
+  - Geprüft: `bench/shots/welt/spiel_montage.jpg` (Café, Aufsteller, Markt, Laterne, Bank), `spiel_laterne_nacht.jpg`,
+    `spiel_cafe_webgpu.jpg` (`?gfx=webgpu`).
+  - **Messung** (Altstadt beim Café, 1280×720, je 3×45 Bilder): GPU 14,2–15,5 ms mit Modellen gegen 14,2–15,9 ms ohne
+    (Rauschen; dieser Blick ist teuer, auch ohne Modelle), CPU gleich, Zeichenaufrufe gleich, Dreiecke +2,5 Mio.
+    (Instanzen inkl. Schattendurchgänge).
+- [ ] Wandlaternen (`wallLantern`, an Fassaden der Fußgängerzone) und Verteilerkästen (`utilityBox`, an Gehwegen) sind
+  aufbereitet und geladen, aber noch nicht aufgestellt. Danach: Bäume (EZ-Tree, MIT, ohne Download), deutsche
+  Verkehrszeichen (amtliche Werke, gemeinfrei).
+
 ### 7.8 PROJECT COBURG REALITY – realistische normale Gebäude (seit 01.12.2026)
 
 - [x] Phase 1 Bestandsanalyse und Umsetzungsplan: `recherche/coburg-reality-phase1.md` (Ist-Zustand, Schwachstellen,
