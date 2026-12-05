@@ -2491,7 +2491,8 @@ class Region {
       const A = treeAssets(0, this.world.renderer);
       this.world.leafShader(A.leafMat);
       this._trees = { trunk: A.trunk, trunkFar: A.trunkFar, leaf: A.crowns[1], leafFar: A.crownsFar[1], bush: A.bush, bushFar: A.bushFar,
-        pine: A.pine, pineFar: A.pineFar, trunkMat: A.trunkMat, leafMat: A.leafMat };
+        pine: A.pine, pineFar: A.pineFar, trunkMat: A.trunkMat, leafMat: A.leafMat,
+        pineWood: A.pineWood || A.trunk, pineWoodFar: A.pineWoodFar || A.trunkFar };   // Fichtenholz (js/treegen.js)
     }
     return this._trees;
   }
@@ -2507,15 +2508,15 @@ class Region {
     try {
       const A = this.treeAssets(), S = 256, cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -50, 50);
       const leafM = new THREE.MeshBasicMaterial({ map: A.leafMat.map, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
-      const trunkM = new THREE.MeshBasicMaterial({ color: A.trunkMat.color });
+      const trunkM = new THREE.MeshBasicMaterial({ color: A.trunkMat.color, map: A.trunkMat.map });
       const prevRT = r.getRenderTarget(), prevCol = r.getClearColor(new THREE.Color()), prevA = r.getClearAlpha();
-      const out = [[A.leafFar, true], [A.pineFar, true], [A.bushFar, false]].map(([g, trunk]) => {
+      const out = [[A.leafFar, A.trunkFar], [A.pineFar, A.pineWoodFar], [A.bushFar, null]].map(([g, trunk]) => {
         g.computeBoundingBox();
         const b = g.boundingBox, w = Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) * 2.08;
         const y0 = trunk ? 0 : Math.max(0, b.min.y), y1 = b.max.y * 1.02, side = Math.max(w, y1 - y0), cy = (y0 + y1) / 2;
         const scene = new THREE.Scene();
         scene.add(new THREE.Mesh(g, leafM));
-        if (trunk) scene.add(new THREE.Mesh(A.trunkFar, trunkM));
+        if (trunk) scene.add(new THREE.Mesh(trunk, trunkM));
         Object.assign(cam, { left: -side / 2, right: side / 2, top: cy + side / 2, bottom: cy - side / 2 });
         cam.position.set(0, 0, 20); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
         const rt = new THREE.WebGLRenderTarget(S, S, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
@@ -2644,9 +2645,9 @@ class Region {
     if (!pts.length) { if (t.canopy) t.canopy.visible = false; return; }   // auch ohne Bäume keine Hülle mehr in der Nähe
     yield;
     const A = this.treeAssets(), rnd = U.rng(t.key);
-    // je Art (0 Laubbaum, 1 Nadelbaum, 2 Busch, 3 Stamm) und Zelle (4 × 4 je Kachel) Matrizen und Farben sammeln
+    // je Art (0 Laubbaum, 1 Nadelbaum, 2 Busch, 3 Laubholz, 4 Fichtenholz) und Zelle (4 × 4 je Kachel) Matrizen und Farben sammeln
     const N = TREE_CELLS, cw = this.tw / N, ch = this.th / N;
-    const bins = [0, 1, 2, 3].map(() => Array.from({ length: N * N }, () => ({ m: [], c: [] })));
+    const bins = [0, 1, 2, 3, 4].map(() => Array.from({ length: N * N }, () => ({ m: [], c: [] })));
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     const greens = ['#5f8d3e', '#4f7d35', '#6a9a45', '#577f3a', '#7a9e4a', '#46703a'];
     const bushGreens = ['#5a7f38', '#6b8c3f', '#4d7334', '#7d9445', '#5f7a3a'];
@@ -2665,7 +2666,7 @@ class Region {
         add(2, cell, col);
         continue;
       }
-      add(3, cell, null);
+      add(kind ? 4 : 3, cell, null);
       col.set(kind ? '#3f6634' : greens[Math.floor(rnd() * greens.length)]).multiplyScalar(0.85 + rnd() * 0.3);
       add(kind, cell, col);
       trees.push(p[0], p[1], 0.35 * s);
@@ -2684,7 +2685,7 @@ class Region {
     t.trees = trees; t.treeGrid = treeGrid; // Kollision erst, wenn die Bäume zu sehen sind
     if (t.canopy) t.canopy.visible = false;
     t.treeMeshes = [];
-    const forms = [[A.leaf, A.leafFar, A.leafMat], [A.pine, A.pineFar, A.leafMat], [A.bush, A.bushFar, A.leafMat], [A.trunk, A.trunkFar, A.trunkMat]];
+    const forms = [[A.leaf, A.leafFar, A.leafMat], [A.pine, A.pineFar, A.leafMat], [A.bush, A.bushFar, A.leafMat], [A.trunk, A.trunkFar, A.trunkMat], [A.pineWood, A.pineWoodFar, A.trunkMat]];
     const imps = this.treeImpostors(); // Laubbaum, Nadelbaum, Busch; Stämme ohne
 
     bins.forEach((cells, kind) => {
@@ -2692,7 +2693,7 @@ class Region {
       cells.forEach((b, c) => { start[c + 1] = start[c] + b.m.length / 16; });
       const n = start[N * N];
       if (!n) return;
-      const mats = new Float32Array(n * 16), cols = kind === 3 ? null : new Float32Array(n * 3);
+      const mats = new Float32Array(n * 16), cols = kind >= 3 ? null : new Float32Array(n * 3);
       cells.forEach((b, c) => { mats.set(b.m, start[c] * 16); if (cols) cols.set(b.c, start[c] * 3); });
       const set = new TreeSet(t, forms[kind][0], forms[kind][1], forms[kind][2], mats, cols, start, cw, ch, imps ? imps[kind] : null);
       set.update(this.px !== undefined ? this.px : t.x0, this.pz !== undefined ? this.pz : t.z0);

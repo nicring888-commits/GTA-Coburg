@@ -122,6 +122,16 @@ const NodeKit = {
   },
   // Laub: geschärfte Transparenz (bleibt aus der Ferne dicht), etwas entsättigt, nass dunkler (World.leafShader; das Wiegen
   // im Wind fehlt hier noch)
+  // Holz der Bäume aus js/treegen.js: wiegt sich wie das Laub (gleiche Phase je Instanz, die Instanzen von Holz und Laub
+  // liegen in derselben Reihenfolge), World.woodShader
+  wood(nm) { this.sway(nm); },
+  sway(nm) {
+    const T = this.T, A = this.A;
+    nm.positionNode = T.Fn(() => {
+      const p = T.positionLocal, ph = this.hash(T.vec2(T.instanceIndex.toFloat().mul(0.37), 1.3)).mul(6.28), sway = T.max(p.y.sub(2.6), 0);
+      return p.add(T.vec3(T.sin(A.time.mul(1.3).add(ph).add(p.z.mul(0.7))).mul(0.035).mul(sway), 0, T.cos(A.time.mul(1.1).add(ph.mul(1.3)).add(p.x.mul(0.6))).mul(0.03).mul(sway)));
+    })();
+  },
   leaf(nm) {
     const T = this.T, { Fn, texture, materialColor, fwidth, max, dot, mix, vec3, vec4 } = T, A = this.A;
     if (!nm.map) return;

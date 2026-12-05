@@ -165,6 +165,7 @@ und müssen dort bleiben.
 | `js/region.js` | Umland (seit v2.0.0): Kacheln laden und abbauen (`update`, `ensure`), feines Gelände je Kachel (`makeHeights`, Catmull-Rom wie in der Innenstadt), Luftbild je Kachel (Thüringer Mischkacheln im Canvas zusammengesetzt), Straßen aus dem Netz, OSM-Häuser, Bäume nur in der Nähe; Abfragen `heightAt`, `insideBuilding`, `nearestRoad`, `collide`, `clamp` (Landkreisrand), `anchor` (Säulen und Schilder auf die echte Höhe setzen), Übersichtskarte `paintMap`, Minikarte `drawNear` |
 | `js/signals.js` | Verkehrsregelung (seit v3.14.0, `TrafficControl` als `region.control`): Ampelkreuzungen (Knoten mit ≥ 3 Straßen und OSM-Ampel/Furt bis 32 m) und Fußgängerampeln auf der Strecke, Schaltung je Ort (`state`: Gruppe 0 = Arme parallel zum ersten, Gruppe 1 quer; 13 s grün, 2,5 s gelb, 1,5 s alles rot, 1 s rot-gelb; Fußgängerampel 40-s-Umlauf), Regeln je Arm (`rules`: Halt-/Wartelinie, Haifischzähne, Fahrbahnpfeile, Lage der Linie hinter einer Furt), Haltepunkte je Kante für den Verkehr (`stopsOn`), Masten mit Lichtern als Instanzen je Kachel bzw. Innenstadt (`build`, Lichter alle 0,15 s in der Nähe geschaltet) |
 | `js/tile-worker.js` | Höhengitter einer Umland-Kachel (seit v3.12.0, `TileHeights`): Catmull-Rom aus dem groben Raster, Kleinrelief (an Straßen auslaufend), ausgehobene Gewässer, `roadNear`. Läuft als normales Skript (Region rechnet damit dringende Kacheln) und als Worker (Region bestellt die Höhen der nächsten Kacheln vorab, `prefetch`; Ergebnis bitgleich). Ohne Worker: `file://` oder `?worker=0` |
+| `js/treegen.js` | Baumgenerator (seit 05.12.2026, siehe 7.10): `TreeGen.broadleaf(art, seed, detail)` (Linde, Ahorn, Eiche: Stamm, Hauptäste im goldenen Winkel, Seitenäste, Blattbüschel-Karten nach außen; nah und fern), `TreeGen.conifer(seed, detail)` (Fichte mit Astquirlen aus gekreuzten Zweigkarten), Blatt-/Nadeltextur `leafCanvas()` und Rinde `barkCanvas()` aus der Leinwand, kein Download. `?treegen=0` schaltet ab (alte Formen) |
 | `js/world.js` | Baut die Welt: Höhenmodell (Catmull-Rom auf 12,5 m verfeinert), Bodentextur (Leinwand, 1 px/m), Straßenbänder, Gebäude (LoD2-Flächen bzw. eigene Extrusion aus OSM, in 250-m-Kacheln für Sichtbarkeitsprüfung), Bäume (instanziert), Stadtplan. Dazu Kollision (`collideCircle`), `heightAt`, `insideBuilding`, `nearestRoad` |
 | `js/vehicle.js` | Automodelle (Pkw, Sportwagen mit Spoiler, Supersportwagen mit Heckflügel (aus dem Sportwagen abgeleitet, `CarModels.deriveSuper`), Taxi mit Dachschild, Streifenwagen mit Blaulicht), Fahrwerte je Typ, Arcade-Fahrphysik (Längs- und Seitenhaftung, Handbremse, Steigung, Teilschritte gegen Durchtunneln), Schaden, Brand, Wrack, Auto-gegen-Auto-Kollision |
 | `js/traffic.js` | KI-Verkehr auf dem Straßennetz: fährt rechts, beachtet Einbahnstraßen, bremst vor Kurven, Hindernissen und dem Spieler; seit v3.14.0 Verkehrsregeln (`ruleLimit`: rote Ampel, Stopp, Vorfahrt achten mit `clear`, Zebrastreifen mit `crossingBusy`) |
@@ -1623,6 +1624,33 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
 
 ## 7. Nächste Schritte
 
+### 7.10 Bäume aus dem Generator (seit 05.12.2026)
+
+- [x] **Baumgenerator `js/treegen.js`** (Idee wie EZ-Tree, aber eigener Code, nichts heruntergeladen). Die Bäume werden
+  beim Start erzeugt: Stamm mit Hauptästen (goldener Winkel) und Seitenästen als Röhren, Blattbüschel-Karten an den
+  äußeren Zweigen, schräg nach außen gedreht und nie flach liegend, runde Normalen und Eigenschatten aus der Krone.
+  - **Arten:** Linde, Ahorn und Eiche in der Innenstadt, je Baum zufällig wie bisher die drei Kronenformen; im Umland
+    die Ahorn-Form. Dazu die **Fichte** mit Stamm bis zur Spitze und Astquirlen alle ≈ 0,5 m (flache und steile
+    Zweigkarte gekreuzt). Büsche und die Hüllen ganz weit weg bleiben aus `treeCrown` (mit der neuen Blatttextur).
+  - **Texturen aus der Leinwand:** Blatttextur 1024² (Büschel mit gezeichneten Blättern an Zweigen, Nadelzweig, dichtes
+    Laub für Hüllen) und Rinde 256×512 (Längsrisse, wiederholt).
+  - **Holz je Art** statt eines Stamms für alle, mit eigener Detailstufe (Innenstadt über `addTreeLod` wie das Laub,
+    jetzt auch für Holz und Fichten; Umland: Laubholz und Fichtenholz als eigene Gruppen im `TreeSet`, ferne Impostoren
+    mit Rinde). **Das Holz wiegt sich im Wind wie das Laub** (`World.woodShader`, WebGPU `NodeKit.wood`, gleiche Phase).
+  - **Dreiecke** (nah / fern): Linde 372 Laub + 532 Holz / 124 + 44, Ahorn 434 + 610 / 146 + 50, Eiche 304 + 424 /
+    102 + 32, Fichte 324 + 36 / 100 + 8 (vorher Krone 172–298 + Stamm 92 / 20–40, Fichte 99 / 12).
+  - **Werkzeug:** `bench/trees.html` (`TREES.view(datei, {fern, list, cam})`) zeigt die Bäume einzeln, nah und fern,
+    und speichert nach `bench/shots/baeume/`.
+  - **Geprüft** (1280×720, `game.bench`): Park in der Innenstadt, Wald bei Dörfles-Esbach (Tag und Nacht), Feldflur
+    bei Meeder (ferne Bäume), Rosengarten, WebGPU, `?treegen=0`. Vergleich alt/neu: `bench/shots/baeume/vergleich.jpg`.
+  - **Messung** (je 45 Bilder, neu gegen `?treegen=0`): Park GPU 5,2 gegen 8,4 ms, Park 2 5,4 gegen 5,2 ms, Wald 5,4
+    gegen 5,7 ms, Rosengarten 4,8 gegen 6,8 ms; Zeichenaufrufe Park 1782 gegen 2218 (Fichten jetzt mit Detailstufe).
+    Kein Mehraufwand messbar (Rauschen; Dreiecke im Wald +0,9 Mio.).
+- [ ] **WebGPU:** Laub (alt wie neu) deutlich dunkler als unter WebGL, weil `NodeKit.leaf` die runde
+  Kronenschattierung und das Gegenlicht von `World.leafShader` nicht hat. Nachziehen.
+- [ ] Mögliche Feinarbeit: weitere Arten (Birke, Kastanie, Kiefer), Herbstfärbung, Fichten im Umland mit eigener
+  ferner Hülle statt der Zweigkarten.
+
 ### 7.9 Realistische Menschen (seit 05.12.2026)
 
 - **Entscheidung (05.12.2026, Freigabe der Nutzerin):** Figuren aus der **Microsoft Rocketbox Avatar Library** (MIT,
@@ -1766,8 +1794,8 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
     (Rauschen; dieser Blick ist teuer, auch ohne Modelle), CPU gleich, Zeichenaufrufe gleich, Dreiecke +2,5 Mio.
     (Instanzen inkl. Schattendurchgänge).
 - [ ] Wandlaternen (`wallLantern`, an Fassaden der Fußgängerzone) und Verteilerkästen (`utilityBox`, an Gehwegen) sind
-  aufbereitet und geladen, aber noch nicht aufgestellt. Danach: Bäume (EZ-Tree, MIT, ohne Download), deutsche
-  Verkehrszeichen (amtliche Werke, gemeinfrei).
+  aufbereitet und geladen, aber noch nicht aufgestellt. Danach deutsche Verkehrszeichen (amtliche Werke, gemeinfrei).
+  (Bäume: erledigt, siehe 7.10.)
 
 ### 7.8 PROJECT COBURG REALITY – realistische normale Gebäude (seit 01.12.2026)
 

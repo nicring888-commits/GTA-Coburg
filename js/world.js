@@ -288,6 +288,8 @@ function leafTexture(renderer) {
   return t;
 }
 const SOLID_U = [0.78, 0.97];  // Bereich des dichten Laubs in der Textur
+// Bereich des Blattbüschels für Karten (alte Textur; mit js/treegen.js der Büschel links oben, siehe treeAssets)
+let CARD_UV = [0, 0.75, 0, 1];
 // Laubkrone: dunklerer, geschlossener Kern plus viele schräg stehende Blattbüschel-Karten auf der Hülle.
 // Normalen zeigen von der Kronenmitte nach außen (weiche, runde Schattierung statt flacher Karten).
 function treeCrown(seed, cards, r, cx, cy, cz, coreDetail = 1, coreScale = 0.62) {
@@ -318,7 +320,8 @@ function treeCrown(seed, cards, r, cx, cy, cz, coreDetail = 1, coreScale = 0.62)
     t.crossVectors(n, q).normalize(); b.crossVectors(n, t).normalize();
     const sz = r * (0.42 + 0.22 * rnd());
     const ao = U.clamp(0.5 + 0.38 * (dist / r) + 0.18 * (d.y * 0.5 + 0.5), 0.4, 1.05);
-    const cn = [[-1, -1, 0, 0], [1, -1, 0.75, 0], [1, 1, 0.75, 1], [-1, 1, 0, 1]].map(([u, v, tu, tv]) =>
+    const [cu0, cu1, cv0, cv1] = CARD_UV;
+    const cn = [[-1, -1, cu0, cv0], [1, -1, cu1, cv0], [1, 1, cu1, cv1], [-1, 1, cu0, cv1]].map(([u, v, tu, tv]) =>
       [px + (t.x * u + b.x * v) * sz, py + (t.y * u + b.y * v) * sz, pz + (t.z * u + b.z * v) * sz, tu, tv]);
     for (const k of [0, 1, 2, 0, 2, 3]) push(cn[k][0], cn[k][1], cn[k][2], cn[k][3], cn[k][4], ao);
   }
@@ -352,6 +355,7 @@ const _treeAssets = {};
 // detail 1 für die Innenstadt, 0 für das Umland (viele Bäume)
 function treeAssets(detail, renderer) {
   if (_treeAssets[detail]) return _treeAssets[detail];
+  if (window.TreeGen && TreeGen.on()) return (_treeAssets[detail] = treeAssetsGen(detail, renderer));
   const n = detail ? 46 : 26;
   // Kronenformen: nah mit Blattkarten, fern (LOD) nur eine grobe geschlossene Laubhülle
   const shapes = [[[11, 1, 2.4, 0, 4.6, 0]], [[23, 1, 2.1, 0.5, 4.4, 0.2], [29, 0.5, 1.5, -1.0, 5.5, -0.5]], [[37, 1, 2.0, 0, 5.1, 0], [41, 0.5, 1.4, 0.4, 3.9, 1.0]]];
@@ -390,7 +394,53 @@ function treeAssets(detail, renderer) {
   return _treeAssets[detail];
 }
 
+// Bäume aus dem Generator (js/treegen.js, seit 05.12.2026): drei Laubbaumarten (Linde, Ahorn, Eiche) mit eigenem Holz,
+// Fichte mit Astquirlen; Büsche und ferne Hüllen weiter aus treeCrown (mit der neuen Blatttextur)
+function treeAssetsGen(detail, renderer) {
+  if (!_treeAssets.genTex) {
+    const t = new THREE.CanvasTexture(TreeGen.leafCanvas());
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer ? Mat.aniso(renderer) : 4;
+    const b = new THREE.CanvasTexture(TreeGen.barkCanvas());
+    b.colorSpace = THREE.SRGBColorSpace; b.wrapS = b.wrapT = THREE.RepeatWrapping; b.anisotropy = 4;
+    _treeAssets.genTex = t; _treeAssets.barkTex = b;
+  }
+  CARD_UV = [TreeGen.LEAF_U[0], TreeGen.LEAF_U[1], 0.25, 0.75];
+  const n = detail ? 46 : 26;
+  const kinds = [['linde', 11], ['ahorn', 23], ['eiche', 37]].map(([k, s]) => TreeGen.broadleaf(k, s, detail));
+  const fi = TreeGen.conifer(5, detail);
+  const bushShape = [[53, 0.7, 1.3, 0, 1.0, 0], [59, 0.4, 0.95, 0.85, 0.75, 0.35]];
+  const bush = treeMergeGeos(bushShape.map(([seed, f, r, x, y, z]) => treeCrown(seed, Math.round(n * f), r, x, y, z)));
+  const bushFar = treeMergeGeos([treeCrown(53, 0, 1.45, 0.3, 1.0, 0.1, 0, 0.92)]);
+  const trunkMat = new THREE.MeshLambertMaterial({ color: '#ffffff', map: _treeAssets.barkTex });
+  World.woodShader(trunkMat);
+  return {
+    gen: true,
+    crowns: kinds.map(k => k.leaves), crownsFar: kinds.map(k => k.leavesFar),
+    woods: kinds.map(k => k.wood), woodsFar: kinds.map(k => k.woodFar),
+    trunk: kinds[1].wood, trunkFar: kinds[1].woodFar,   // Umland: Ahorn-Form (crowns[1])
+    pine: fi.leaves, pineFar: fi.leavesFar, pineWood: fi.wood, pineWoodFar: fi.woodFar,
+    bush, bushFar, trunkMat,
+    leafMat: new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true, map: _treeAssets.genTex, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }),
+  };
+}
+
 class World {
+  // Holz wiegt sich im Wind wie das Laub (gleiche Formel wie leafShader), sonst schwingen die Blätter vom Ast weg
+  static woodShader(mat) {
+    mat.userData.tsl = nm => NodeKit.wood(nm); // WebGPU (js/tsl-materials.js)
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uTime = ATMO.uniforms.uTime;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float uTime;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          #ifdef USE_INSTANCING
+            float ph = dot(instanceMatrix[3].xz, vec2(0.13, 0.21));
+            float sway = max(position.y - 2.6, 0.0);
+            transformed.x += sin(uTime * 1.3 + ph + position.z * 0.7) * 0.035 * sway;
+            transformed.z += cos(uTime * 1.1 + ph * 1.3 + position.x * 0.6) * 0.03 * sway;
+          #endif`);
+    };
+  }
   constructor(data, scene, renderer) {
     this.archDebug = { value: 0 };            // Testansicht der Bautypen (Umland), siehe Region.debugArch
     this.data = data;
@@ -3689,9 +3739,12 @@ class World {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
     const greens = ['#5a8a3a', '#4b7a33', '#679845', '#557d38', '#77994a', '#43703a', '#6e8f3f'];
     for (const list of byChunk.values()) {
-      const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, list.length);
-      // drei Kronenformen, je Baum zufällig
+      // drei Kronenformen, je Baum zufällig; Holz je Form (Generator) bzw. ein Stamm für alle (alte Formen)
       const kind = list.map(t => t[2] ? -1 : Math.floor(rnd() * TA.crowns.length));
+      const woodOf = v => v < 0 ? (TA.pineWood || trunkGeo) : (TA.woods ? TA.woods[v] : trunkGeo);
+      const woodFarOf = v => v < 0 ? (TA.pineWoodFar || TA.trunkFar) : (TA.woodsFar ? TA.woodsFar[v] : TA.trunkFar);
+      const wkeys = [-1, 0, 1, 2], wcount = wkeys.map(v => kind.filter(k => k === v).length);
+      const wms = wkeys.map((v, j) => wcount[j] ? new THREE.InstancedMesh(woodOf(v), trunkMat, wcount[j]) : null), wi = [0, 0, 0, 0];
       const lms = TA.crowns.map((geo, v) => { const c = kind.filter(k => k === v).length; return c ? new THREE.InstancedMesh(geo, leafMat, c) : null; });
       const lcount = TA.crowns.map(() => 0);
       const pines = list.filter(t => t[2]);
@@ -3703,7 +3756,7 @@ class World {
         q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
         ps.set(t[0], y, t[1]); sc.set(s, s * (0.85 + rnd() * 0.3), s);
         m4.compose(ps, q, sc);
-        trunks.setMatrixAt(i, m4);
+        const wj = kind[i] + 1; wms[wj].setMatrixAt(wi[wj]++, m4);
         const col = new THREE.Color(t[2] ? '#3f6634' : greens[Math.floor(rnd() * greens.length)]).multiplyScalar(0.85 + rnd() * 0.3);
         if (t[2]) { pm.setMatrixAt(pi, m4); pm.setColorAt(pi++, col); }
         else { const lm = lms[kind[i]], li = lcount[kind[i]]++; lm.setMatrixAt(li, m4); lm.setColorAt(li, col); }
@@ -3711,13 +3764,17 @@ class World {
         const ti = this.trees.length / 3 - 1;
         this.treeGrid.insert(ti, t[0] - 1, t[1] - 1, t[0] + 1, t[1] + 1);
       });
-      for (const m of [trunks, pm, ...lms]) {
+      for (const m of [...wms, pm, ...lms]) {
         if (!m) continue;
         m.castShadow = true; m.receiveShadow = true;
         m.computeBoundingSphere();
         this.group.add(m);
       }
       lms.forEach((m, v) => { if (m) this.addTreeLod(m, TA.crowns[v], TA.crownsFar[v], list); });
+      if (TA.gen) {
+        wms.forEach((m, j) => { if (m) this.addTreeLod(m, woodOf(wkeys[j]), woodFarOf(wkeys[j]), list); });
+        if (pm) this.addTreeLod(pm, TA.pine, TA.pineFar, list);
+      }
     }
   }
 
