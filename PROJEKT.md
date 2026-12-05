@@ -1698,7 +1698,24 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
     Sitting_Talking). Messung Bench-Ansicht: GPU 4,06–4,11 ms, CPU 5,6–6,1 ms – unverändert gegenüber Stufe 1 (die Zahl
     verschiedener Figuren kostet nur Speicher: 20 Atlanten à 1024²).
 - [ ] Danach KTX2-Texturen, falls Speicher oder Ladezeit im Netz knapp werden (35 MB GLB, Vercel).
-- [ ] Polizei-Figuren (`Police_Male_01/06/07`, blaue Uniform) für `js/police.js`, mit eigener Download-Freigabe.
+- [x] **Polizei** (05.12.2026, Freigabe der Nutzerin, 333 MB Rohdaten): `Police_Male_01` (blau), `Police_Male_03` (dunkle
+  Uniform, Schirmmütze), `Police_Male_07` (Hemd + Schutzweste) als Streife, `Police_Male_02` als SEK ab 4 Sternen.
+  - `bench/peopleprep.html`: Zusatzmaterialien (Ausrüstung, Helm, Pistole; Rocketbox schreibt einmal „equpiment“) teilen
+    sich das Atlasfeld unten rechts in Streifen (`slots()`); `PATCH` übermalt die Aufnäher: afghanische Flagge und Wappen
+    (Police_Male_01) mit Stoff aus der Nachbarschaft, „POLICE“/„S.W.A.T.“ (Brust, Rücken, Mützenband) → „POLIZEI“, in der
+    Normalenkarte flach. `PEOPLEPREP.POLICE`. Ansichten `pol_vorn.jpg`, `pol_hinten.jpg`, `pol_arm*.jpg`, `pol_weste*.jpg`.
+  - `js/people.js` `PoliceLook`: die Blockfigur (`Player`) bleibt für Lage, Kollision, Spiellogik; ihre Teile werden
+    versteckt und die Rocketbox-Figur als Kind der Gruppe angehängt. Bewegung: Zielen → Pistol_Aim_Neutral, stehen →
+    Pistol_Idle, rennen → Sprint (Tempo 0,8–1,8×), gehen → Walk, umgefallen → Death01 (Kippen der Blockfigur wird
+    zurückgenommen). Pistole aus `weaponModel` an `R_Hand`, Lage einmal aus der Zielhaltung berechnet, nur beim Zielen
+    sichtbar (sonst im Holster der Figur). Polizeifiguren werden als Erste nachgeladen, nicht als Passanten benutzt.
+  - `js/police.js`: `dress` beim Aussteigen (nur wenn geladen, sonst Blockfigur), `pose` je Bild (auch liegend),
+    `down` in `downOfficer`, `undress` vor `disposeFigure` (Geometrie/Material gehören allen Kopien).
+  - Geprüft im Bench: Zielen (`pol_ziel.jpg`, `pol_sek_ziel.jpg`), Rennen (`pol_rennen.jpg`), Liegen (`pol_liegt.jpg`),
+    echter Ablauf Streifenwagen → Aussteigen (`pol_aussteigen.jpg`), Aufräumen am Ende der Fahndung.
+  - Nebenbefund (alt, nicht geändert): Streifenwagen kommen nicht in die Fußgängerzone am Marktplatz und bleiben ≈ 70 m
+    entfernt stehen; dort steigt niemand aus.
+- [ ] Polizisten in den Streifenwagen (Fahrer) und Polizei-Story-Figuren; eine Polizistin gibt es bei Rocketbox nur als SEK.
 - [ ] Stufe 2 (nur falls nötig): vorberechnete Animation als Textur für 25–60 m (viele Figuren je Zeichenaufruf).
 - [ ] Spielfigur und Story-Figuren zuletzt.
 

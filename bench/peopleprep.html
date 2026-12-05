@@ -48,8 +48,16 @@ const ATLAS = 1024, LOD1_TRIS = 2500;
 // Knochen, die bleiben (ohne „Bip01_“); alle übrigen gehen an den nächsten bleibenden Vorfahren
 const KEEP = ['Bip01', 'Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
   ...['L', 'R'].flatMap(s => ['Clavicle', 'UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot', 'Toe0'].map(b => s + '_' + b))];
-// Atlasfelder je Materialart (x, y in Feldern zu je halber Atlasbreite; y = 0 oben)
-const SLOT = { body: [0, 0], head: [1, 0], opacity: [0, 1] };
+// Atlasfelder je Materialart [x, y, b, h] in Atlasbreiten, y = 0 oben: Körper oben links, Kopf oben rechts, Haar unten
+// links; Zusatzteile (Polizei: Ausrüstung, Helm, Pistole) teilen sich das Feld unten rechts in waagrechte Streifen
+const EXTRA = ['equipment', 'helmet', 'pistol'];
+const POLICE = ['Police_Male_01', 'Police_Male_02', 'Police_Male_03', 'Police_Male_07'];
+function slots(mats) {
+  const S = { body: [0, 0, 0.5, 0.5], head: [0.5, 0, 0.5, 0.5], opacity: [0, 0.5, 0.5, 0.5] };
+  const ex = EXTRA.filter(k => mats.some(m => kindOf(m) === k));
+  ex.forEach((k, i) => { S[k] = [0.5, 0.5 + i * 0.5 / ex.length, 0.5, 0.5 / ex.length]; });
+  return S;
+}
 // Kinder heißen Bip02_*; einheitlich ohne Vorsilbe, Wurzel „Bip01“
 const short = n => /^Bip0\d$/.test(n) ? 'Bip01' : n.replace(/^Bip0\d_/, '');
 
@@ -73,18 +81,59 @@ function canvasOf(tex) {
   } else c.drawImage(img, 0, 0);
   return cv;
 }
-const kindOf = m => (/_(body|head|opacity)$/.exec(m.name) || [])[1];
+// Polizei: amerikanische/afghanische Aufnäher übermalen (Coburg: „POLIZEI“). Maße in Texturbreiten/1024, y = 0 oben.
+// erase: [x, y, b, h, dx, dy] mit Stoff von (x+dx, y+dy) überdecken; label: [x, y, b, h] Feld mit Schrift, rot 180 = auf dem
+// Kopf (Rückenteile liegen gedreht in der Textur)
+const PATCH = {
+  m220_body: [{ erase: [114, 512, 70, 48, 0, 96] }, { erase: [838, 506, 68, 66, 0, 100] }],   // afghanische Flagge, Wappen
+  m176_body: [{ label: [458, 276, 114, 44], rot: 180 }, { label: [527, 583, 57, 25] }],
+  m172_body: [{ label: [440, 194, 138, 52], rot: 180 }, { label: [601, 568, 46, 20] }],
+  m172_head: [{ label: [676, 942, 68, 28], bg: '#141414' }],                                    // Mützenband
+  m158_body: [{ label: [450, 268, 122, 46], rot: 180, fg: '#c9c9c9', bg: '#121212' }, { label: [406, 438, 84, 32], fg: '#c9c9c9', bg: '#121212' }],
+};
+function patch(cv, name) {
+  const P = PATCH[name]; if (!P) return cv;
+  const c = cv.getContext('2d'), s = cv.width / 1024;
+  for (const p of P) {
+    if (p.erase) {
+      const [x, y, w, h, dx, dy] = p.erase.map(v => v * s);
+      c.drawImage(cv, x + dx, y + dy, w, h, x, y, w, h);
+    } else {
+      const [x, y, w, h] = p.label.map(v => v * s);
+      c.save(); c.fillStyle = p.bg || '#0c0c0c'; c.fillRect(x, y, w, h);
+      c.translate(x + w / 2, y + h / 2); if (p.rot) c.rotate(p.rot * Math.PI / 180);
+      let fs = h * 0.6; c.font = `bold ${fs}px Arial, sans-serif`;
+      const mw = c.measureText('POLIZEI').width; if (mw > w * 0.86) { fs *= w * 0.86 / mw; c.font = `bold ${fs}px Arial, sans-serif`; }
+      c.fillStyle = p.fg || '#f2f2f2'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('POLIZEI', 0, fs * 0.04);
+      c.restore();
+    }
+  }
+  return cv;
+}
+// Normalen an den übermalten Stellen: Aufnäher flach (keine alte Schrift als Relief), Radierstellen wie in der Farbe
+function patchNormal(cv, name) {
+  const c = cv.getContext('2d'), s = cv.width / 1024;
+  for (const p of PATCH[name]) {
+    if (p.erase) { const [x, y, w, h, dx, dy] = p.erase.map(v => v * s); c.drawImage(cv, x + dx, y + dy, w, h, x, y, w, h); }
+    else { const [x, y, w, h] = p.label.map(v => v * s); c.fillStyle = '#8080ff'; c.fillRect(x, y, w, h); }
+  }
+}
+// Materialart aus dem Namen (Rocketbox schreibt bei Police_Male_03 „equpiment“)
+const kindOf = m => { const k = (/_(body|head|opacity|equipment|equpiment|helmet|pistol)$/.exec(m.name) || [])[1]; return k === 'equpiment' ? 'equipment' : k; };
 
 function atlas(mats, key, fill) {
   const cv = document.createElement('canvas'); cv.width = cv.height = ATLAS;
-  const c = cv.getContext('2d'), h = ATLAS / 2;
-  c.fillStyle = fill; c.fillRect(0, 0, ATLAS, ATLAS);
+  const c = cv.getContext('2d'), A = ATLAS, S = slots(mats);
+  c.fillStyle = fill; c.fillRect(0, 0, A, A);
   for (const m of mats) {
     const k = kindOf(m), t = m[key];
     if (!k || !t || !t.image) continue;
-    const [sx, sy] = SLOT[k];
-    c.clearRect(sx * h, sy * h, h, h);
-    c.drawImage(canvasOf(t), sx * h, sy * h, h, h);
+    const [x, y, w, h] = S[k];
+    c.clearRect(x * A, y * A, w * A, h * A);
+    const src = canvasOf(t);
+    if (key === 'map') patch(src, m.name);
+    else if (PATCH[m.name]) patchNormal(src, m.name);
+    c.drawImage(src, x * A, y * A, w * A, h * A);
   }
   return cv;
 }
@@ -122,12 +171,13 @@ function buildFigure(src, name) {
   const mats = Array.isArray(sm.material) ? sm.material : [sm.material];
   const uv0 = g0.attributes.uv, UV = new Float32Array(n * 2);
   const groups = g0.groups.length ? g0.groups : [{ start: 0, count: n, materialIndex: 0 }];
+  const SL = slots(mats);
   for (const gr of groups) {
-    const k = kindOf(mats[gr.materialIndex]) || 'body', [sx, sy] = SLOT[k];
+    const [x, y, w, h] = SL[kindOf(mats[gr.materialIndex]) || 'body'];
     for (let i = gr.start; i < gr.start + gr.count; i++) {
-      // Leinwand: Feld (sx, sy) von oben; three-UV v = 1 oben
-      UV[i * 2] = (sx + uv0.getX(i)) / 2;
-      UV[i * 2 + 1] = 1 - (sy + 1 - uv0.getY(i)) / 2;
+      // Leinwand: Feld von oben; three-UV v = 1 oben
+      UV[i * 2] = x + uv0.getX(i) * w;
+      UV[i * 2 + 1] = 1 - (y + (1 - uv0.getY(i)) * h);
     }
   }
   g.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
@@ -381,7 +431,7 @@ async function anims(target = 'Male_Adult_01') {
   log('fertig');
   return clips.map(c => c.name);
 }
-window.PEOPLEPREP = { JOBS2, run, prep, save, view, retarget, saveAnims, strip, anims };
+window.PEOPLEPREP = { JOBS2, POLICE, loadFBX, run, prep, save, view, retarget, saveAnims, strip, anims };
 </script>
 </body>
 </html>

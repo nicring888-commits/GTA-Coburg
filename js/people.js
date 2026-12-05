@@ -15,6 +15,9 @@ const PEOPLE = {
     'Female_Adult_05', 'Male_Adult_06', 'Male_Child_02', 'Female_Adult_06', 'Male_Adult_08', 'Business_Male_04', 'Female_Adult_09',
     'Male_Adult_14', 'Female_Child_02', 'Female_Adult_13', 'Male_Adult_16', 'Sports_Female_02', 'Female_Adult_17', 'Male_Adult_18'],
   laterDelay: 6000,   // ms nach dem Laden der ersten Figuren, bevor nachgeladen wird
+  // Polizei (Aufnäher in bench/peopleprep.html auf „POLIZEI“ umgemalt): Streife und ab 4 Sternen SEK; werden als Erste
+  // nachgeladen und nicht als Passanten benutzt
+  police: ['Police_Male_01', 'Police_Male_03', 'Police_Male_07'], swat: 'Police_Male_02',
 };
 const isChild = n => /_Child_/.test(n || '');
 
@@ -43,21 +46,21 @@ const PeopleModels = {
       Object.entries(this.speed).map(([k, v]) => k + ' ' + v.toFixed(2) + ' m/s').join(', '));
     setTimeout(() => this.more(), PEOPLE.laterDelay);
   },
-  add(name, scene) {
+  add(name, scene, police) {
     scene.traverse(o => {
       if (!o.isSkinnedMesh) return;
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;   // liegende Figuren verlassen die Ruhe-Kugel
       if (o.material) o.material.side = THREE.FrontSide;
     });
     this.figs[name] = scene;
-    (isChild(name) ? this.children : this.adults).push(name);
+    if (!police) (isChild(name) ? this.children : this.adults).push(name);
   },
   // übrige Figuren nacheinander nachladen (eine nach der anderen, damit das Spiel nicht stockt); fehlende überspringen
   async more() {
     let n = 0;
-    for (const name of PEOPLE.later) {
+    for (const name of PEOPLE.police.concat(PEOPLE.swat, PEOPLE.later)) {
       if (this.figs[name]) continue;
-      try { this.add(name, (await this.L.loadAsync('assets/people/' + name + '.glb')).scene); n++; }
+      try { this.add(name, (await this.L.loadAsync('assets/people/' + name + '.glb')).scene, /^Police_/.test(name)); n++; }
       catch (e) { console.warn('Figur nicht geladen:', name, e.message); }
     }
     console.info('Menschen: ' + n + ' weitere Figuren nachgeladen, zusammen ' + Object.keys(this.figs).length);
@@ -159,3 +162,83 @@ class Crowd {
   count() { return this.active.size; }
 }
 window.Crowd = Crowd;
+
+// Polizisten zu Fuß (js/police.js): die Blockfigur (Player) bleibt für Lage, Kollision und Spiellogik; sichtbar ist statt
+// ihrer eine Rocketbox-Polizeifigur als Kind der Gruppe. Pistole (Modell aus js/weapons.js) in der rechten Hand, nur beim
+// Zielen; beim Rennen steckt sie im Holster (Teil der Figur).
+const PoliceLook = {
+  on() { return PeopleModels.ready && PEOPLE.police.some(n => PeopleModels.figs[n]); },
+  // Figur anziehen; swat = SEK (ab 4 Sternen). Gibt false zurück, wenn noch nichts geladen ist (dann bleibt die Blockfigur)
+  dress(fig, swat) {
+    const avail = PEOPLE.police.filter(n => PeopleModels.figs[n]);
+    const key = swat && PeopleModels.figs[PEOPLE.swat] ? PEOPLE.swat : avail[Math.floor(Math.random() * avail.length)];
+    if (!key) return false;
+    const root = PeopleModels.SU.clone(PeopleModels.figs[key]), meshes = {};
+    root.traverse(o => { if (o.isSkinnedMesh) meshes[o.name] = o; });
+    const hidden = [];
+    for (const c of fig.group.children) if (c.visible) { c.visible = false; hidden.push(c); }
+    fig.group.add(root);
+    const s = { key, root, meshes, mixer: new THREE.AnimationMixer(root), acts: {}, cur: null, hidden, gun: null };
+    const hand = root.getObjectByName('R_Hand');
+    if (hand && typeof weaponModel === 'function') {
+      const g = weaponModel('pistol');
+      if (g) { const o = this.grip(); g.position.copy(o.p); g.quaternion.copy(o.q); g.visible = false; hand.add(g); s.gun = g; }
+    }
+    fig.rb = s;
+    return true;
+  },
+  // Lage der Pistole in der Hand: aus der Zielhaltung (Pistol_Aim_Neutral, Figur blickt nach +z) so, dass der Lauf nach
+  // vorn zeigt; Griff in der Handfläche (8 cm vor dem Handgelenk). Einmal berechnet.
+  grip() {
+    if (this._grip) return this._grip;
+    const c = PeopleModels.SU.clone(PeopleModels.figs[PEOPLE.police.find(n => PeopleModels.figs[n])]);
+    const mx = new THREE.AnimationMixer(c), clip = PeopleModels.clips.Pistol_Aim_Neutral;
+    if (clip) { mx.clipAction(clip).play(); mx.update(0); }
+    c.updateMatrixWorld(true);
+    const h = c.getObjectByName('R_Hand'), qh = h.getWorldQuaternion(new THREE.Quaternion()), inv = qh.clone().invert();
+    this._grip = { q: inv, p: new THREE.Vector3(-0.01, -0.035, 0.085).applyQuaternion(inv) };
+    return this._grip;
+  },
+  play(s, name, once, fade = 0.2) {
+    if (s.cur === name) return s.acts[name];
+    const clip = PeopleModels.clips[name]; if (!clip) return null;
+    const a = s.acts[name] || (s.acts[name] = s.mixer.clipAction(clip)), old = s.cur && s.acts[s.cur];
+    a.reset(); a.enabled = true; a.setEffectiveWeight(1);
+    if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity);
+    a.play();
+    if (old) old.crossFadeTo(a, fade, false);
+    s.cur = name;
+    return a;
+  },
+  // je Bild nach fig.update (Lauftempo fig.moveSpeed, Zielen fig.pose.aim)
+  pose(fig, dt, down) {
+    const s = fig.rb; if (!s) return;
+    let gun = false;
+    if (down) this.play(s, 'Death01', true, 0.1);
+    else if (fig.pose.aim > 0) { this.play(s, 'Pistol_Aim_Neutral'); gun = true; }
+    else if (fig.moveSpeed > 2.2) { const a = this.play(s, 'Sprint'); if (a) a.timeScale = Math.min(1.8, Math.max(0.8, fig.moveSpeed / (PeopleModels.speed.Sprint || 3.2))); }
+    else if (fig.moveSpeed > 0.3) { const a = this.play(s, 'Walk'); if (a) a.timeScale = fig.moveSpeed / (PeopleModels.speed.Walk || 0.93); }
+    else { this.play(s, 'Pistol_Idle'); gun = true; }
+    if (s.gun) s.gun.visible = gun;
+    if (s.meshes.lod0 && s.meshes.lod1) {
+      const cam = window.game && window.game.camera, near = !cam || Math.hypot(cam.position.x - fig.x, cam.position.z - fig.z) < PEOPLE.lod0;
+      s.meshes.lod0.visible = near; s.meshes.lod1.visible = !near;
+    }
+    s.mixer.update(dt);
+  },
+  // umgefallen: die Blockfigur wird in js/police.js gekippt, die echte Figur fällt selbst (Death01) – Kippen zurücknehmen
+  down(fig) {
+    if (!fig.rb) return;
+    fig.group.rotation.x = 0; fig.group.position.y = fig.y;
+    this.pose(fig, 0, true);
+  },
+  // vor dem Aufräumen: echte Figur abnehmen (Geometrie und Material gehören allen Kopien)
+  undress(fig) {
+    const s = fig.rb; if (!s) return;
+    s.mixer.stopAllAction(); fig.group.remove(s.root);
+    if (s.gun) s.gun.parent && s.gun.parent.remove(s.gun);
+    for (const c of s.hidden) c.visible = true;
+    fig.rb = null;
+  },
+};
+window.PoliceLook = PoliceLook;
