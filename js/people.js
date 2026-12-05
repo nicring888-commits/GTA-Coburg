@@ -1,0 +1,142 @@
+// Realistische Menschen (seit 05.12.2026, PROJEKT.md 7.9): Rocketbox-Figuren (MIT) mit Quaternius-Bewegungen (CC0),
+// aufbereitet mit bench/peopleprep.html (assets/people/*.glb, Bewegungen in assets/people/anim.glb).
+// Die nächsten Fußgänger (bis PEOPLE.near m, höchstens PEOPLE.max) werden als animierte Figur gezeichnet, alle übrigen
+// weiter mit den Instanz-Figuren aus js/pedestrians.js. Nur Stufe „voll“, three.js als ES-Modul; ?people=0 schaltet ab.
+'use strict';
+
+const PEOPLE = {
+  max: 24,            // animierte Figuren gleichzeitig
+  near: 25, release: 29,   // ab hier echte Figur, ab release wieder Instanz-Figur (kein Flackern an der Grenze)
+  lod0: 12,           // bis hier volle Fassung, dahinter lod1 (2.500 Dreiecke)
+  fade: 0.25,         // Überblenden zwischen Bewegungen (s)
+  adults: ['Female_Adult_01', 'Male_Adult_01'], children: ['Male_Child_01'],
+};
+
+const PeopleModels = {
+  figs: {}, clips: {}, speed: {}, ready: false,
+  on() {
+    return !!window.QUALITY && window.QUALITY.level === 'voll' && /build\/three\.module\.js$/.test(window.THREE_SRC || '') &&
+      !/[?&]people=0\b/.test(location.search) && /^https?:$/.test(location.protocol);
+  },
+  async load() {
+    if (!this.on()) return;
+    const base = window.THREE_SRC.replace(/build\/three\.module\.js$/, '');
+    const [gl, su] = await Promise.all([import(base + 'examples/jsm/loaders/GLTFLoader.js'), import(base + 'examples/jsm/utils/SkeletonUtils.js')]);
+    this.SU = su;
+    const L = new gl.GLTFLoader();
+    const names = PEOPLE.adults.concat(PEOPLE.children);
+    const [anim, ...figs] = await Promise.all(['anim'].concat(names).map(n => L.loadAsync('assets/people/' + n + '.glb')));
+    for (const c of anim.animations) this.clips[c.name] = c;
+    figs.forEach((g, i) => {
+      g.scene.traverse(o => {
+        if (!o.isSkinnedMesh) return;
+        o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;   // liegende Figuren verlassen die Ruhe-Kugel
+        if (o.material) o.material.side = THREE.FrontSide;
+      });
+      this.figs[names[i]] = g.scene;
+    });
+    // Laufgeschwindigkeit der Bewegungen am Ort (m/s bei timeScale 1): größter Fußabstand = Schrittlänge, zwei Schritte
+    // je Durchlauf
+    const ref = figs[0].scene;
+    for (const k of ['Walk', 'Walk_Formal', 'Jog_Fwd', 'Sprint']) this.speed[k] = this.stride(ref, k);
+    this.ready = true;
+    console.info('Menschen:', Object.keys(this.figs).length + ' Figuren, ' + Object.keys(this.clips).length + ' Bewegungen, Schritt ' +
+      Object.entries(this.speed).map(([k, v]) => k + ' ' + v.toFixed(2) + ' m/s').join(', '));
+  },
+  stride(scene, name) {
+    const clip = this.clips[name]; if (!clip) return 1.3;
+    const c = this.SU.clone(scene), mx = new THREE.AnimationMixer(c), a = mx.clipAction(clip); a.play();
+    const lf = c.getObjectByName('L_Foot'), rf = c.getObjectByName('R_Foot'), p = new THREE.Vector3(), q = new THREE.Vector3();
+    let mxd = 0;
+    for (let i = 0; i < 24; i++) {
+      a.time = clip.duration * i / 24; mx.update(0); c.updateMatrixWorld(true);
+      lf.getWorldPosition(p); rf.getWorldPosition(q); mxd = Math.max(mxd, Math.abs(p.z - q.z));
+    }
+    return 2 * mxd / clip.duration;
+  },
+};
+window.PeopleModels = PeopleModels; // für js/boot.js (lädt die Modelle vor game.js)
+
+// Pool animierter Figuren für js/pedestrians.js
+class Crowd {
+  constructor(scene) {
+    this.scene = scene; this.pool = {}; this.active = new Set(); this.t = performance.now();
+  }
+  get on() { return PeopleModels.ready; }
+  figOf(p) {
+    if (!p.fig) {
+      const A = p.scale < 0.8 ? PEOPLE.children : PEOPLE.adults;
+      p.fig = A[Math.floor(Math.random() * A.length)];
+      p.idleClip = Math.random() < 0.35 ? 'Idle_Talking' : 'Idle';
+      p.sitClip = Math.random() < 0.45 ? 'Sitting_Talking' : 'Sitting_Idle';
+    }
+    return p.fig;
+  }
+  take(key) {
+    const P = this.pool[key] || (this.pool[key] = []);
+    let s = P.find(x => !x.p);
+    if (!s) {
+      const root = PeopleModels.SU.clone(PeopleModels.figs[key]);
+      const meshes = {}; root.traverse(o => { if (o.isSkinnedMesh) meshes[o.name] = o; });
+      s = { root, meshes, mixer: new THREE.AnimationMixer(root), acts: {}, cur: null, p: null };
+      P.push(s);
+    }
+    this.scene.add(s.root);
+    return s;
+  }
+  act(s, name) {
+    return s.acts[name] || (s.acts[name] = s.mixer.clipAction(PeopleModels.clips[name]));
+  }
+  play(s, name, once) {
+    if (s.cur === name) return s.acts[name];
+    const a = this.act(s, name), old = s.cur && s.acts[s.cur];
+    a.reset(); a.enabled = true; a.setEffectiveWeight(1);
+    if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity);
+    a.play();
+    if (old) old.crossFadeTo(a, PEOPLE.fade, false); else a.time = Math.random() * a.getClip().duration;
+    s.cur = name;
+    return a;
+  }
+  release(p) {
+    const s = p._rb; if (!s) return;
+    s.p = null; p._rb = null; s.cur = null; s.mixer.stopAllAction();
+    this.scene.remove(s.root);
+  }
+  // Auswahl der nächsten Figuren und Stellung; gibt die Menge der so gezeichneten Fußgänger zurück
+  update(cands, camX, camZ) {
+    const now = performance.now(), dt = Math.min(0.1, (now - this.t) / 1000); this.t = now;
+    const keep = [];
+    for (const p of cands) {
+      const d = Math.hypot(p.x - camX, p.z - camZ);
+      if (d < (p._rb ? PEOPLE.release : PEOPLE.near)) keep.push([d, p]);
+    }
+    keep.sort((a, b) => a[0] - b[0]);
+    const want = new Set(keep.slice(0, PEOPLE.max).map(e => e[1]));
+    for (const p of this.active) if (!want.has(p)) this.release(p);
+    this.active = want;
+    for (const [d, p] of keep) {
+      if (!want.has(p)) continue;
+      if (!p._rb) { const s = this.take(this.figOf(p)); s.p = p; p._rb = s; }
+      this.pose(p._rb, p, d, dt);
+    }
+    return want;
+  }
+  pose(s, p, d, dt) {
+    const R = s.root, sc = p.fig && PEOPLE.children.includes(p.fig) ? 1 : Math.max(0.94, Math.min(1.05, p.scale));
+    R.position.set(p.x, p.y, p.z); R.rotation.set(0, p.heading, 0); R.scale.setScalar(sc);
+    const near = d < PEOPLE.lod0;
+    if (s.meshes.lod0) s.meshes.lod0.visible = near;
+    if (s.meshes.lod1) s.meshes.lod1.visible = !near;
+    const mv = p.moving || 0;
+    let a;
+    if (p.state === 'down') a = this.play(s, 'Death01', true);
+    else if (p.state === 'sit') a = this.play(s, p.sitClip);
+    else if (p.state === 'flee' || mv > 3.5) { a = this.play(s, 'Sprint'); a.timeScale = Math.max(0.6, mv / (PeopleModels.speed.Sprint || 5) / sc); }
+    else if (mv > 2.2) { a = this.play(s, 'Jog_Fwd'); a.timeScale = mv / (PeopleModels.speed.Jog_Fwd || 3) / sc; }
+    else if (mv > 0.2) { a = this.play(s, 'Walk'); a.timeScale = mv / (PeopleModels.speed.Walk || 1.3) / sc; }
+    else { a = this.play(s, p.idleClip); a.timeScale = 1; }
+    s.mixer.update(dt);
+  }
+  count() { return this.active.size; }
+}
+window.Crowd = Crowd;

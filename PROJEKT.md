@@ -1665,9 +1665,28 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   - Übertragen auf `Male_Adult_01`, passt unverändert auf alle drei Figuren (Kind schwebt nicht: Becken liegt lokal unter
     `Bip01`, das bei jeder Figur auf eigener Hüfthöhe sitzt). Füße höchstens 2 cm im Boden. Bildreihen
     `bench/shots/people/anim_{walk,idle,jog,sit,death}.jpg`.
-- [ ] Einbau in Stufen: nahe Figuren (≈ 20–30 bis ≈ 25 m) als Skinned Mesh, dahinter vorberechnete Animation als Textur
-  (viele Figuren je Zeichenaufruf), fern die heutigen Figuren; Messlauf gegen das Budget. Danach größere Auswahl
-  (≈ 20–30 Figuren, erneute Freigabe mit Größe), Polizei aus `Police_*`, Spielfigur und Story-Figuren zuletzt.
+- [x] **Einbau Stufe 1** (05.12.2026, Freigabe der Nutzerin): `js/people.js` (`PeopleModels` lädt `anim.glb` und die
+  Figuren in `js/boot.js` gleichzeitig mit den Automodellen, Zeitlimit 25 s; `Crowd` = Pool je Figur mit
+  `SkeletonUtils.clone` + `AnimationMixer`). `js/pedestrians.js` `draw()`: Kandidaten (Gehende und Sitzende bis 40 m)
+  an `crowd.update()`, die nächsten **24 bis 25 m** (Freigabe erst ab 29 m, kein Flackern) werden echte Figuren, die
+  Instanz-Figuren lassen genau diese aus. lod0 bis 12 m, dahinter lod1. Bewegung je Zustand: `down` → Death01 (einmal,
+  liegen bleiben), `sit` → Sitting_Idle/Talking, `flee` oder > 3,5 m/s → Sprint, > 2,2 → Jog_Fwd, > 0,2 → Walk, sonst
+  Idle/Idle_Talking; Abspieltempo = Gehtempo / Schrittgeschwindigkeit des Clips (gemessen aus dem Fußabstand: Walk
+  0,93, Jog 2,47, Sprint 3,21 m/s). Kinder (`scale < 0.8`) bekommen die Kinderfigur in Originalgröße, Erwachsene
+  Größe 0,94–1,05. Nur Stufe „voll“, ES-Modul-three.js, http(s); `?people=0` schaltet ab (dann werden keine Modelle
+  geladen). Entfernte Fußgänger geben ihren Platz im nächsten Bild von selbst frei (nicht mehr unter den Kandidaten).
+  - Geprüft: Marktplatz WebGL (`bench/shots/people/game_walk.jpg`, `game_sit.jpg`: Sitzende passt ohne Anpassung auf die
+    Bank) und `?gfx=webgpu` (`game_webgpu.jpg`, Lambert, korrekt), `?people=0` (keine Modelle, 0 Figuren).
+  - **Messung** (Marktplatz, dichteste Stelle, 1280×720, je 3×45 Bilder): mit 24 Figuren GPU 3,85–3,87 ms (ohne
+    3,69–3,85), Zeichenaufrufe +54, CPU je Bild +1,0 ms (8,0–8,5 statt 7,1–7,3; Knochenmatrizen und
+    Schattendurchgang); Auswahl + Mixer 0,1 ms. Bench-Ansicht Marktplatz mit 9 Figuren: GPU unverändert ≈ 3,9 ms, Dreiecke +67 000. Weit
+    im GPU-Budget (6,13 ms).
+  - Auffällig: nur 3 Figuren → viele gleich aussehende Menschen nebeneinander (Bild `game_walk.jpg`). Deshalb ist die
+    größere Auswahl der nächste Schritt.
+- [ ] Größere Auswahl: ≈ 20–30 Rocketbox-Figuren (Erwachsene, Kinder, Ältere, Business, Polizei aus `Police_*`), erneute
+  Download-Freigabe mit Größe; danach KTX2-Texturen, falls der Speicher knapp wird.
+- [ ] Stufe 2 (nur falls nötig): vorberechnete Animation als Textur für 25–60 m (viele Figuren je Zeichenaufruf).
+- [ ] Spielfigur und Story-Figuren zuletzt.
 
 ### 7.8 PROJECT COBURG REALITY – realistische normale Gebäude (seit 01.12.2026)
 
