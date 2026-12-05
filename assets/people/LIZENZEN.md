@@ -3,6 +3,7 @@
 | Datei | Quelle | Lizenz |
 |---|---|---|
 | `Female_Adult_01.glb`, `Male_Adult_01.glb`, `Male_Child_01.glb` | Microsoft Rocketbox Avatar Library, https://github.com/microsoft/Microsoft-Rocketbox (`Assets/Avatars/…`), heruntergeladen 05.12.2026 | MIT, Copyright (c) Microsoft Corporation – Lizenztext in `roh/LICENSE.md` (nicht im Git) und unten |
+| `anim.glb` (35 Bewegungen) | Quaternius, Universal Animation Library, Fassung Standard v3.0 (16.06.2026), https://quaternius.itch.io/universal-animation-library, heruntergeladen 05.12.2026 (0 €) | CC0 1.0 (Public Domain) |
 
 Aufbereitet mit `bench/peopleprep.html`: Skelett auf 23 Knochen gekürzt, Maßstab m, Blick nach +z, Farb- und
 Normalen-Atlas 1024², zweite vereinfachte Fassung (`lod1`, 2.500 Dreiecke).

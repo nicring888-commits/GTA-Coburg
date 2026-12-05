@@ -246,7 +246,137 @@ async function run(names = JOBS) {
   log('fertig');
   return roots;
 }
-window.PEOPLEPREP = { run, prep, save, view };
+// ---------- Bewegungen: Quaternius Universal Animation Library (CC0) → Rocketbox-Skelett ----------
+// Quelle: Mannequin-Skelett (UE-Namen), Ziel: unser 23-Knochen-Skelett. Verfahren:
+// 1. Quelle nach vorn (+z) drehen und Knochen für Knochen in die Ruhehaltung des Ziels richten (T-Pose → A-Pose), das
+//    ergibt die Bezugshaltung Sref (Weltdrehungen) passend zu Tref (Ruhehaltung des Ziels)
+// 2. je Bild: Tw = Sw · Sref⁻¹ · Tref (Änderung gegen den Bezug in Weltkoordinaten), daraus lokale Drehungen am Ziel
+// 3. Becken: Verschiebung gegen den Bezug, skaliert mit dem Verhältnis der Beckenhöhen
+const ANIM_SRC = '../assets/people/roh/anim/UAL1_Standard.glb';
+const MAP = { Pelvis: 'pelvis', Spine: 'spine_01', Spine1: 'spine_02', Spine2: 'spine_03', Neck: 'neck_01', Head: 'Head',
+  ...Object.fromEntries(['l', 'r'].flatMap(s => { const S = s.toUpperCase(); return [['Clavicle', 'clavicle'], ['UpperArm', 'upperarm'], ['Forearm', 'lowerarm'], ['Hand', 'hand'], ['Thigh', 'thigh'], ['Calf', 'calf'], ['Foot', 'foot'], ['Toe0', 'ball']].map(([a, b]) => [S + '_' + a, b + '_' + s]); })) };
+// Kind je Zielknochen für die Richtung (Knochen → Kind); ohne Eintrag keine Ausrichtung (nur Versatz)
+const DIRCHILD = { Pelvis: 'Spine', Spine: 'Spine1', Spine1: 'Spine2', Spine2: 'Neck', Neck: 'Head',
+  ...Object.fromEntries(['L', 'R'].flatMap(s => [[s + '_Clavicle', s + '_UpperArm'], [s + '_UpperArm', s + '_Forearm'], [s + '_Forearm', s + '_Hand'], [s + '_Thigh', s + '_Calf'], [s + '_Calf', s + '_Foot'], [s + '_Foot', s + '_Toe0']])) };
+const SKIP = /^(A_TPose|Sword_|Spell_|Idle_Torch)/;
+const FPS = 30;
+
+const wq = o => o.getWorldQuaternion(new THREE.Quaternion());
+const wpos = o => o.getWorldPosition(new THREE.Vector3());
+
+async function retarget(targetName = 'Male_Adult_01') {
+  const srcG = await new GLTFLoader().loadAsync(ANIM_SRC);
+  const tgtG = await new GLTFLoader().loadAsync(`../bench/shots/people/${targetName}.glb`);
+  const S = {}, Tb = {};
+  srcG.scene.traverse(c => { if (c.isBone) S[c.name] = c; });
+  tgtG.scene.traverse(c => { if (c.isBone) Tb[c.name] = c; });
+  // Quelle unter eine Hülle, die sie nach +z dreht
+  const holder = new THREE.Group(); holder.add(srcG.scene);
+  holder.updateMatrixWorld(true); tgtG.scene.updateMatrixWorld(true);
+  const fw = wpos(S.ball_l).sub(wpos(S.foot_l)).add(wpos(S.ball_r).sub(wpos(S.foot_r))); fw.y = 0; fw.normalize();
+  holder.rotation.y = -Math.atan2(fw.x, fw.z); holder.updateMatrixWorld(true);
+  // Ruhehaltung der Quelle merken (lokal), dann ausrichten
+  const restLocal = Object.fromEntries(Object.entries(S).map(([n, b]) => [n, b.quaternion.clone()]));
+  const order = Object.keys(MAP);   // Eltern stehen vor Kindern
+  for (const t of order) {
+    const c = DIRCHILD[t]; if (!c) continue;
+    const sb = S[MAP[t]], sc = S[MAP[c]];
+    const ds = wpos(sc).sub(wpos(sb)).normalize(), dt = wpos(Tb[c]).sub(wpos(Tb[t])).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(ds, dt);
+    const pw = wq(sb.parent), w = wq(sb);
+    sb.quaternion.copy(pw.clone().invert().multiply(q.multiply(w)));
+    holder.updateMatrixWorld(true);
+  }
+  const Sref = Object.fromEntries(order.map(t => [t, wq(S[MAP[t]])]));
+  const Tref = Object.fromEntries(order.map(t => [t, wq(Tb[t])]));
+  const pelS0 = wpos(S.pelvis), pelT0 = wpos(Tb.Pelvis), hRatio = pelT0.y / Math.max(pelS0.y, 1e-3);
+  const bip = Tb.Bip01, bipWInv = bip.matrixWorld.clone().invert();
+  // Bezugshaltung der Quelle stammt aus der ausgerichteten Ruhe; für die Bewegung wieder die echten Ruhewerte
+  // (die Spuren der Clips setzen alle Knochen ohnehin selbst)
+  for (const [n, q] of Object.entries(restLocal)) S[n].quaternion.copy(q);
+  const mixer = new THREE.AnimationMixer(srcG.scene);
+  const clips = [];
+  for (const clip of srcG.animations) {
+    if (SKIP.test(clip.name)) continue;
+    mixer.stopAllAction(); mixer.uncacheRoot(srcG.scene);
+    const act = mixer.clipAction(clip); act.play();
+    const nF = Math.max(2, Math.round(clip.duration * FPS) + 1), times = new Float32Array(nF);
+    const qv = Object.fromEntries(order.map(t => [t, new Float32Array(nF * 4)])), pv = new Float32Array(nF * 3);
+    for (let f = 0; f < nF; f++) {
+      const tt = Math.min(clip.duration, f / FPS); times[f] = tt;
+      act.time = tt; mixer.update(0); holder.updateMatrixWorld(true);
+      const Tw = {};
+      for (const t of order) {
+        Tw[t] = wq(S[MAP[t]]).multiply(Sref[t].clone().invert()).multiply(Tref[t]);
+        // lokale Drehung unter dem Ziel-Elternknochen (Bip01 ruht)
+        const par = Tb[t].parent, pW = Tw[par.name] || wq(par);
+        const loc = pW.clone().invert().multiply(Tw[t]);
+        loc.toArray(qv[t], f * 4);
+      }
+      // Becken: Weltlage = Ruhe + skalierte Verschiebung der Quelle, dann in Bip01-Koordinaten
+      const d = wpos(S.pelvis).sub(pelS0).multiplyScalar(hRatio), p = pelT0.clone().add(d).applyMatrix4(bipWInv);
+      p.toArray(pv, f * 3);
+    }
+    // Vorzeichen der Quaternionen stetig halten (sonst springt die Interpolation)
+    for (const t of order) { const a = qv[t]; for (let f = 1; f < nF; f++) { const k = f * 4, j = k - 4; if (a[k] * a[j] + a[k + 1] * a[j + 1] + a[k + 2] * a[j + 2] + a[k + 3] * a[j + 3] < 0) for (let c = 0; c < 4; c++) a[k + c] = -a[k + c]; } }
+    const tracks = order.map(t => new THREE.QuaternionKeyframeTrack(t + '.quaternion', times, qv[t]));
+    tracks.push(new THREE.VectorKeyframeTrack('Pelvis.position', times, pv));
+    clips.push(new THREE.AnimationClip(clip.name.replace(/_Loop$/, ''), clip.duration, tracks));
+  }
+  log(`Bewegungen: ${clips.length} übertragen auf ${targetName} (Beckenhöhe Quelle ${pelS0.y.toFixed(2)} m, Ziel ${pelT0.y.toFixed(2)} m): ${clips.map(c => c.name).join(', ')}`);
+  return { clips, skel: tgtG.scene };
+}
+
+// Bewegungen als eigene GLB (nur Skelett + Clips; Namen passen auf alle aufbereiteten Figuren)
+async function saveAnims(clips, skelScene) {
+  const root = new THREE.Group(); root.name = 'people_anim';
+  let bip = null; skelScene.traverse(c => { if (c.isBone && c.name === 'Bip01') bip = c; });
+  root.add(bip.clone(true));
+  root.userData = { quelle: 'Quaternius Universal Animation Library, Standard (CC0)', fps: FPS };
+  const ab = await new GLTFExporter().parseAsync(root, { binary: true, animations: clips });
+  const r = await fetch('/api/bench-save?label=people&file=anim.glb', { method: 'POST', body: ab });
+  log(`  gespeichert anim.glb (${(ab.byteLength / 1048576).toFixed(2)} MB): ${r.status}`);
+}
+
+// Bildreihe: Figuren in einer Bewegung zu n Zeitpunkten (Seitenansicht), Bild nach bench/shots/people/<file>
+async function strip(clips, clipName, file, o = {}) {
+  const names = o.names || JOBS, n = o.n || 6, W = 1500, H = 260 * names.length;
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setScissorTest(true);
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0xb8c4cc);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x667788, 1.4)); const dl = new THREE.DirectionalLight(0xffffff, 2); dl.position.set(3, 4, 2); sc.add(dl);
+  const clip = clips.find(c => c.name === clipName);
+  const figs = [];
+  for (const nm of names) {
+    const g = (await new GLTFLoader().loadAsync(`../bench/shots/people/${nm}.glb`)).scene;
+    g.traverse(c => { if (c.isSkinnedMesh) c.visible = c.name === 'lod0'; });
+    g.rotation.y = o.turn ?? Math.PI / 2; sc.add(g); g.visible = false;
+    const mx = new THREE.AnimationMixer(g), a = mx.clipAction(clip); a.play();
+    figs.push({ g, mx, a });
+  }
+  const cam = new THREE.PerspectiveCamera(30, (W / n) / 260, 0.05, 50); cam.position.set(0, 1.0, 4.4); cam.lookAt(0, 0.85, 0);
+  figs.forEach((F, row) => {
+    F.g.visible = true;
+    for (let i = 0; i < n; i++) {
+      F.a.time = clip.duration * i / n; F.mx.update(0);
+      r.setViewport(i * W / n, (names.length - 1 - row) * 260, W / n, 260); r.setScissor(i * W / n, (names.length - 1 - row) * 260, W / n, 260);
+      r.render(sc, cam);
+    }
+    F.g.visible = false;
+  });
+  const b = await new Promise(res => r.domElement.toBlob(res, 'image/jpeg', 0.88));
+  await fetch('/api/bench-save?label=people&file=' + file, { method: 'POST', body: b });
+  r.dispose(); log(`  Bildreihe ${file} (${clipName})`);
+}
+
+async function anims(target = 'Male_Adult_01') {
+  const { clips, skel } = await retarget(target);
+  await saveAnims(clips, skel);
+  for (const [c, f, turn] of [['Walk', 'anim_walk.jpg'], ['Idle', 'anim_idle.jpg', 0.5], ['Jog_Fwd', 'anim_jog.jpg'], ['Sitting_Idle', 'anim_sit.jpg'], ['Death01', 'anim_death.jpg', 0.9]])
+    await strip(clips, c, f, { turn });
+  log('fertig');
+  return clips.map(c => c.name);
+}
+window.PEOPLEPREP = { run, prep, save, view, retarget, saveAnims, strip, anims };
 </script>
 </body>
 </html>

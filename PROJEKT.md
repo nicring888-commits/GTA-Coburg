@@ -1651,8 +1651,20 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   - Geprüft: Ansichten aus den fertigen GLB (`bench/shots/people/prep_*.jpg`), Biegen von Armen/Beinen/Kopf ohne Risse
     (`prep_pose.jpg`).
   - Offen: KTX2 statt PNG/JPEG (Atlas ist der größte Teil der 1,4–1,9 MB je Figur); Ohrring u. Ä. fallen im Atlas weg.
-- [ ] Quaternius-Bewegungen laden (Download braucht Freigabe) und offline auf `Bip01` übertragen: Gehen, Stehen, Sitzen,
-  Rennen/Fliehen, Umfallen, Schwimmen.
+- [x] **Bewegungen** (05.12.2026, Freigabe der Nutzerin): Quaternius Universal Animation Library, Standard v3.0 (15 MB,
+  CC0, itch.io für 0 €) in `assets/people/roh/anim/`; verwendet `UAL1_Standard.glb` (ohne Root Motion – das Spiel bewegt die
+  Figuren selbst). Übertragung `PEOPLEPREP.anims()` in `bench/peopleprep.html`:
+  - Zuordnung Mannequin → Rocketbox (pelvis/spine_01–03/neck_01/Head, clavicle/upperarm/lowerarm/hand, thigh/calf/foot/ball).
+  - Quelle wird nach +z gedreht und Knochen für Knochen in die A-Pose des Ziels gerichtet (Bezug), dann je Bild
+    Tw = Sw · Sref⁻¹ · Tref; Becken als Verschiebung gegen den Bezug, skaliert nach Beckenhöhe (0,92 → 0,90 m).
+    Vorzeichen der Quaternionen stetig gehalten. 30 Bilder/s.
+  - Ergebnis `assets/people/anim.glb` (1,2 MB, nur Skelett + 35 Clips; ausgelassen: A_TPose, Schwert, Zauber, Fackel):
+    Idle, Idle_Talking, Walk, Walk_Formal, Jog_Fwd, Sprint, Sitting_Enter/Idle/Talking/Exit, Swim_Idle/Fwd, Death01,
+    Hit_Chest/Head, Driving, Pistol_* (6), Jump_Start/Jump/Jump_Land, Crouch_Idle/Fwd, Push, Punch_Jab/Cross, Interact,
+    PickUp_Table, Roll, Dance, Fixing_Kneeling.
+  - Übertragen auf `Male_Adult_01`, passt unverändert auf alle drei Figuren (Kind schwebt nicht: Becken liegt lokal unter
+    `Bip01`, das bei jeder Figur auf eigener Hüfthöhe sitzt). Füße höchstens 2 cm im Boden. Bildreihen
+    `bench/shots/people/anim_{walk,idle,jog,sit,death}.jpg`.
 - [ ] Einbau in Stufen: nahe Figuren (≈ 20–30 bis ≈ 25 m) als Skinned Mesh, dahinter vorberechnete Animation als Textur
   (viele Figuren je Zeichenaufruf), fern die heutigen Figuren; Messlauf gegen das Budget. Danach größere Auswahl
   (≈ 20–30 Figuren, erneute Freigabe mit Größe), Polizei aus `Police_*`, Spielfigur und Story-Figuren zuletzt.
