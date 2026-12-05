@@ -137,6 +137,9 @@ class Player {
   }
 
   sync() {
+    // echte Figur (js/people.js): nachträglich anziehen, sobald das Modell geladen ist; Bewegung aus dem Zustand hier
+    if (this.rbWant && !this.rb && window.RealLook && RealLook.can(this.rbWant)) RealLook.dress(this, this.rbWant);
+    if (this.rb) RealLook.pose(this);
     const g = this.group;
     g.position.set(this.x, this.y, this.z);
     g.rotation.y = this.heading;

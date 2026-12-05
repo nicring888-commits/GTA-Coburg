@@ -166,6 +166,7 @@
     ui.addLabels(scene);
     traffic = new Traffic(world, scene);
     player = new Player(scene);
+    if (window.RealLook) RealLook.want(player, PEOPLE.cast.leon);   // echte Spielfigur (js/people.js, nur Stufe „voll“)
     player.onSplash = (x, y, z) => fx.splash(x, y, z, 1);   // Sprung ins Wasser
     player.setOutfit(save.outfit);
     nav = new RoadNav(world);

@@ -97,6 +97,7 @@ class CharacterManager {
     const G = this.S.G, C = STORY_CAST[id] || STORY_CAST.leon;
     const p = new Player(G.scene, C.look);
     this.dress(p, C.look);
+    if (window.RealLook && PEOPLE.cast[id]) RealLook.want(p, PEOPLE.cast[id]);   // echte Figur (js/people.js)
     p.place(x, z, G.world);
     p.heading = heading; p.sync();
     const f = { id, p, talk: 0, look: null, walk: null, hidden: false, solid: true };
@@ -159,6 +160,7 @@ class CharacterManager {
         p.sync();
       }
       // Gesten beim Sprechen: Arme heben und bewegen, Oberkörper wippt leicht
+      p.rbTalk = f.talk > 0;   // echte Figur: Idle_Talking statt Armbewegung
       if (f.talk > 0) {
         f.talk = Math.max(0, f.talk - dt);
         const k = Math.min(1, f.talk * 2), t = this.t + f.id.length;

@@ -1717,7 +1717,31 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
     entfernt stehen; dort steigt niemand aus.
 - [ ] Polizisten in den Streifenwagen (Fahrer) und Polizei-Story-Figuren; eine Polizistin gibt es bei Rocketbox nur als SEK.
 - [ ] Stufe 2 (nur falls nötig): vorberechnete Animation als Textur für 25–60 m (viele Figuren je Zeichenaufruf).
-- [ ] Spielfigur und Story-Figuren zuletzt.
+- [x] **Spielfigur, Story-Figuren, größerer Umkreis** (05.12.2026, Auftrag der Nutzerin):
+  - `js/people.js` `RealLook`: zieht jede Blockfigur (`Player`) an – Spielfigur, Story-Figuren, Polizisten
+    (`PoliceLook` nutzt es jetzt mit). Blockfigur bleibt für Lage, Kollision, Spiellogik, ihre Teile werden versteckt.
+    `RealLook.want(fig, key)` merkt vor, `Player.sync()` zieht an, sobald das Modell geladen ist, und ruft je Bild
+    `RealLook.pose()`. Bewegung in **zwei Schichten** (Clips je Bild in Oberkörper Spine…Hände und Unterkörper
+    Becken/Beine geteilt, Gewichte von Hand überblendet): Unterkörper läuft (Idle/Walk/Jog_Fwd/Sprint nach
+    `moveSpeed`, Jump in der Luft, Swim_Idle/Swim_Fwd im Wasser), Oberkörper läuft mit oder **zielt**
+    (Pistol_Aim_Up/Neutral/Down nach `pose.pitch`, auch beim Gehen) bzw. **schlägt** (Punch_Cross, Zeit aus
+    `pose.swing`). Waffe (`weaponModel`) in der rechten Hand, sichtbar beim Zielen/Schlagen und mit Schläger. Story:
+    redet eine Figur, spielt sie Idle_Talking (`rbTalk`), Polizisten stehen in Pistol_Idle (`rbIdle`), umgefallen
+    Death01 (`rbDown`). Schwimmen: Clips haben den Wasserspiegel eingebaut, `swimPlace` hebt die Figur gegen die
+    Neigung der Blockfigur auf den Wasserspiegel (Treten: Kopf +0,3 m; Kraulen: Kopf +0,14, Becken 0).
+  - Besetzung `PEOPLE.cast` (Schlüssel aus `STORY_CAST`): Leon `Male_Adult_06` (lädt beim Start mit), Max
+    `Male_Adult_18`, Voss `Male_Adult_03`, Sarah `Sports_Female_02`, Tobi `Male_Adult_08`; diese fünf
+    (`PEOPLE.reserved`) kommen nicht als Passanten vor. Nebenfiguren teilen Modelle mit Passanten und untereinander
+    (Erwin/Kraus/Hessler, Voss/Brandt, Dragan/Hellmuth, Max/Wache) – es gibt zu wenige Männer-Modelle.
+  - Umkreis: **40 echte Figuren bis 40 m** (vorher 24 bis 25 m), Freigabe ab 45 m; Kandidaten der Fußgänger bis 50 m.
+  - Geprüft: alle 18 Story-Figuren mit Modell (`bench/shots/people/story_cast.jpg`), Reden, Gehen; Spielfigur Gehen,
+    Rennen, Zielen beim Gehen, Zielen hoch, Schlag, Sprung (`sp_montage.jpg`), Schwimmen; Polizei nach dem Umbau
+    (SEK ab 4 Sternen, Zielen mit Pistole); `?people=0` (Blockfiguren, nichts geladen); `?gfx=webgpu`.
+  - **Messung** (Marktplatz im Spiel, 1280×720, je 3×45 Bilder): 40 statt 24 Figuren GPU 5,03–5,08 statt 4,89–4,92 ms
+    (+0,14), CPU ≈ +0,5 ms, Zeichenaufrufe +35.
+  - Offen: Kleidungswechsel der Spielfigur (`setOutfit`) wirkt nur auf die Blockfigur; eigene Modelle für alle
+    Story-Figuren (weitere Rocketbox-Männer, Download mit Freigabe); Sitzen/Fahren der Spielfigur (Clips Sitting_*,
+    Driving vorhanden).
 
 ### 7.8 PROJECT COBURG REALITY – realistische normale Gebäude (seit 01.12.2026)
 

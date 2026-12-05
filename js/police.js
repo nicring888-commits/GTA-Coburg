@@ -278,7 +278,6 @@ class Police {
       if (shoot) f.heading = Math.atan2(T.x - f.x, T.z - f.z);
       f.pose.aim = shoot ? 1 : 0;
       f.update(dt, { x: mx, z: mz, run: true, jump: false }, this.world, T.inCar ? cars.filter(c => c !== T.car) : cars);
-      if (f.rb) PoliceLook.pose(f, dt, false);
       o.fireT -= dt;
       if (shoot && o.fireT <= 0) {
         o.fireT = 0.75 + Math.random() * 0.7;

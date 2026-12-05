@@ -445,8 +445,8 @@ class Pedestrians {
     let rb = null;
     if (this.crowd && this.crowd.on) {
       const c = this._cand || (this._cand = []); c.length = 0;
-      for (const p of this.list) if (Math.abs(p.x - camX) < 40 && Math.abs(p.z - camZ) < 40) c.push(p);
-      for (const p of this.sitters) if (Math.abs(p.x - camX) < 40 && Math.abs(p.z - camZ) < 40) c.push(p);
+      for (const p of this.list) if (Math.abs(p.x - camX) < 50 && Math.abs(p.z - camZ) < 50) c.push(p);
+      for (const p of this.sitters) if (Math.abs(p.x - camX) < 50 && Math.abs(p.z - camZ) < 50) c.push(p);
       rb = this.crowd.update(c, camX, camZ);
     }
     for (const p of this.list) if (!rb || !rb.has(p)) put(p);

@@ -290,6 +290,28 @@ async function view(list, file, o = {}) {
   r.dispose(); log(`  Ansicht ${file}`);
 }
 
+// Übersicht: alle Figuren aus assets/people im Raster mit Namen (Auswahl für Story-Figuren)
+async function sheet(names, file = 'uebersicht.jpg', cols = 7) {
+  const W = 1800, rows = Math.ceil(names.length / cols), cw = W / cols, ch = 520, H = rows * ch;
+  const out = document.createElement('canvas'); out.width = W; out.height = H; const oc = out.getContext('2d');
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(cw, ch);
+  for (let i = 0; i < names.length; i++) {
+    const sc = new THREE.Scene(); sc.background = new THREE.Color(0xb8c4cc);
+    sc.add(new THREE.HemisphereLight(0xffffff, 0x667788, 1.4));
+    const dl = new THREE.DirectionalLight(0xffffff, 2.0); dl.position.set(2, 4, 3); sc.add(dl);
+    const it = (await new GLTFLoader().loadAsync('../assets/people/' + names[i] + '.glb')).scene;
+    it.traverse(c => { if (c.isSkinnedMesh) c.visible = c.name === 'lod0'; }); sc.add(it);
+    const cam = new THREE.PerspectiveCamera(24, cw / ch, 0.05, 50); cam.position.set(0, 1.0, 5.4); cam.lookAt(0, 0.95, 0);
+    r.render(sc, cam);
+    oc.drawImage(r.domElement, (i % cols) * cw, Math.floor(i / cols) * ch);
+    oc.fillStyle = '#000'; oc.font = 'bold 17px Arial'; oc.textAlign = 'center';
+    oc.fillText(names[i], (i % cols) * cw + cw / 2, Math.floor(i / cols) * ch + ch - 8);
+  }
+  const b = await new Promise(res => out.toBlob(res, 'image/jpeg', 0.88));
+  await fetch('/api/bench-save?label=people&file=' + file, { method: 'POST', body: b });
+  r.dispose();
+}
+
 async function run(names = JOBS) {
   const roots = [];
   for (const n of names) { try { const root = await prep(n); await save(root); roots.push(n); } catch (e) { log(`${n}: FEHLER ${e.message}`); console.error(e); } }
@@ -431,7 +453,7 @@ async function anims(target = 'Male_Adult_01') {
   log('fertig');
   return clips.map(c => c.name);
 }
-window.PEOPLEPREP = { JOBS2, POLICE, loadFBX, run, prep, save, view, retarget, saveAnims, strip, anims };
+window.PEOPLEPREP = { JOBS2, POLICE, sheet, loadFBX, run, prep, save, view, retarget, saveAnims, strip, anims };
 </script>
 </body>
 </html>

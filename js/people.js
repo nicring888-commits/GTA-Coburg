@@ -5,12 +5,12 @@
 'use strict';
 
 const PEOPLE = {
-  max: 24,            // animierte Figuren gleichzeitig
-  near: 25, release: 29,   // ab hier echte Figur, ab release wieder Instanz-Figur (kein Flackern an der Grenze)
+  max: 40,            // animierte Figuren gleichzeitig (bis 05.12.2026: 24)
+  near: 40, release: 45,   // (bis 05.12.2026: 25/29) ab hier echte Figur, ab release wieder Instanz-Figur (kein Flackern an der Grenze)
   lod0: 12,           // bis hier volle Fassung, dahinter lod1 (2.500 Dreiecke)
   fade: 0.25,         // Überblenden zwischen Bewegungen (s)
   // beim Start geladen (vor game.js); die übrigen lädt PeopleModels.more() nach dem Start im Hintergrund nach
-  boot: ['Female_Adult_01', 'Male_Adult_01', 'Male_Child_01'],
+  boot: ['Female_Adult_01', 'Male_Adult_01', 'Male_Child_01', 'Male_Adult_06'],   // + Spielfigur (Leon)
   later: ['Female_Adult_02', 'Male_Adult_02', 'Female_Child_01', 'Female_Adult_04', 'Male_Adult_03', 'Business_Female_01',
     'Female_Adult_05', 'Male_Adult_06', 'Male_Child_02', 'Female_Adult_06', 'Male_Adult_08', 'Business_Male_04', 'Female_Adult_09',
     'Male_Adult_14', 'Female_Child_02', 'Female_Adult_13', 'Male_Adult_16', 'Sports_Female_02', 'Female_Adult_17', 'Male_Adult_18'],
@@ -18,6 +18,16 @@ const PEOPLE = {
   // Polizei (Aufnäher in bench/peopleprep.html auf „POLIZEI“ umgemalt): Streife und ab 4 Sternen SEK; werden als Erste
   // nachgeladen und nicht als Passanten benutzt
   police: ['Police_Male_01', 'Police_Male_03', 'Police_Male_07'], swat: 'Police_Male_02',
+  // Spielfigur und Story-Figuren (STORY_CAST in js/story-dialogue.js) → Modell. Die Hauptfiguren (reserved) kommen nicht
+  // als Passanten vor; Nebenfiguren teilen sich Modelle mit Passanten, solange es nicht mehr Männer-Modelle gibt
+  cast: {
+    leon: 'Male_Adult_06', max: 'Male_Adult_18', voss: 'Male_Adult_03', sarah: 'Sports_Female_02', tobi: 'Male_Adult_08',
+    erwin: 'Male_Adult_14', gundermann: 'Female_Adult_02', kraus: 'Male_Adult_14', lenz: 'Business_Female_01',
+    gul: 'Female_Adult_05', rocco: 'Male_Adult_02', dragan: 'Business_Male_04', brandt: 'Male_Adult_03',
+    hellmuth: 'Business_Male_04', hofmann: 'Male_Adult_01', kessler: 'Male_Adult_16', roth: 'Female_Adult_04',
+    hessler: 'Male_Adult_14', wache: 'Male_Adult_18',
+  },
+  reserved: ['Male_Adult_06', 'Male_Adult_18', 'Male_Adult_03', 'Sports_Female_02', 'Male_Adult_08'],
 };
 const isChild = n => /_Child_/.test(n || '');
 
@@ -53,7 +63,7 @@ const PeopleModels = {
       if (o.material) o.material.side = THREE.FrontSide;
     });
     this.figs[name] = scene;
-    if (!police) (isChild(name) ? this.children : this.adults).push(name);
+    if (!police && !PEOPLE.reserved.includes(name)) (isChild(name) ? this.children : this.adults).push(name);
   },
   // übrige Figuren nacheinander nachladen (eine nach der anderen, damit das Spiel nicht stockt); fehlende überspringen
   async more() {
@@ -163,82 +173,163 @@ class Crowd {
 }
 window.Crowd = Crowd;
 
-// Polizisten zu Fuß (js/police.js): die Blockfigur (Player) bleibt für Lage, Kollision und Spiellogik; sichtbar ist statt
-// ihrer eine Rocketbox-Polizeifigur als Kind der Gruppe. Pistole (Modell aus js/weapons.js) in der rechten Hand, nur beim
-// Zielen; beim Rennen steckt sie im Holster (Teil der Figur).
-const PoliceLook = {
-  on() { return PeopleModels.ready && PEOPLE.police.some(n => PeopleModels.figs[n]); },
-  // Figur anziehen; swat = SEK (ab 4 Sternen). Gibt false zurück, wenn noch nichts geladen ist (dann bleibt die Blockfigur)
-  dress(fig, swat) {
-    const avail = PEOPLE.police.filter(n => PeopleModels.figs[n]);
-    const key = swat && PeopleModels.figs[PEOPLE.swat] ? PEOPLE.swat : avail[Math.floor(Math.random() * avail.length)];
-    if (!key) return false;
+// Blockfiguren (Player aus js/player.js: Spielfigur, Story-Figuren, Polizisten) mit Rocketbox-Figur: die Blockfigur bleibt
+// für Lage, Kollision und Spiellogik; ihre Teile werden versteckt und die echte Figur hängt als Kind an ihrer Gruppe.
+// Bewegung aus dem Zustand der Blockfigur (moveSpeed, onGround, swimming, pose.aim/pitch/swing, weapon), in zwei
+// Schichten: Unterkörper (Becken, Beine) läuft, Oberkörper (Rücken, Kopf, Arme) läuft mit oder zielt. Aufruf je Bild aus
+// Player.sync(); liegende Figuren (rbDown, js/police.js) rufen pose() selbst.
+const UPPER = new Set(['Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
+  ...['L', 'R'].flatMap(s => ['Clavicle', 'UpperArm', 'Forearm', 'Hand'].map(b => s + '_' + b))]);
+const RealLook = {
+  parts: {},
+  // Teil-Clip: nur Oberkörper ('U') oder nur Unterkörper ('L')
+  part(name, side) {
+    const k = side + ':' + name;
+    if (this.parts[k]) return this.parts[k];
+    const c = PeopleModels.clips[name]; if (!c) return null;
+    const tr = c.tracks.filter(t => UPPER.has(t.name.split('.')[0]) === (side === 'U'));
+    return (this.parts[k] = new THREE.AnimationClip(k, c.duration, tr));
+  },
+  can(key) { return PeopleModels.ready && !!PeopleModels.figs[key]; },
+  // Figur vormerken: wird angezogen, sobald das Modell geladen ist (Player.sync ruft dress nach)
+  want(fig, key) { if (PeopleModels.on()) fig.rbWant = key; },
+  dress(fig, key) {
+    if (!this.can(key)) return false;
+    if (fig.rb) this.undress(fig);
     const root = PeopleModels.SU.clone(PeopleModels.figs[key]), meshes = {};
     root.traverse(o => { if (o.isSkinnedMesh) meshes[o.name] = o; });
     const hidden = [];
     for (const c of fig.group.children) if (c.visible) { c.visible = false; hidden.push(c); }
     fig.group.add(root);
-    const s = { key, root, meshes, mixer: new THREE.AnimationMixer(root), acts: {}, cur: null, hidden, gun: null };
-    const hand = root.getObjectByName('R_Hand');
-    if (hand && typeof weaponModel === 'function') {
-      const g = weaponModel('pistol');
-      if (g) { const o = this.grip(); g.position.copy(o.p); g.quaternion.copy(o.q); g.visible = false; hand.add(g); s.gun = g; }
-    }
-    fig.rb = s;
+    fig.rb = { key, root, meshes, mixer: new THREE.AnimationMixer(root), acts: {}, w: {}, hidden, hand: root.getObjectByName('R_Hand'),
+      gun: null, gunId: null, loco: null, t: performance.now() };
+    fig.rbWant = null;
     return true;
   },
-  // Lage der Pistole in der Hand: aus der Zielhaltung (Pistol_Aim_Neutral, Figur blickt nach +z) so, dass der Lauf nach
-  // vorn zeigt; Griff in der Handfläche (8 cm vor dem Handgelenk). Einmal berechnet.
-  grip() {
-    if (this._grip) return this._grip;
-    const c = PeopleModels.SU.clone(PeopleModels.figs[PEOPLE.police.find(n => PeopleModels.figs[n])]);
-    const mx = new THREE.AnimationMixer(c), clip = PeopleModels.clips.Pistol_Aim_Neutral;
-    if (clip) { mx.clipAction(clip).play(); mx.update(0); }
-    c.updateMatrixWorld(true);
-    const h = c.getObjectByName('R_Hand'), qh = h.getWorldQuaternion(new THREE.Quaternion()), inv = qh.clone().invert();
-    this._grip = { q: inv, p: new THREE.Vector3(-0.01, -0.035, 0.085).applyQuaternion(inv) };
-    return this._grip;
-  },
-  play(s, name, once, fade = 0.2) {
-    if (s.cur === name) return s.acts[name];
-    const clip = PeopleModels.clips[name]; if (!clip) return null;
-    const a = s.acts[name] || (s.acts[name] = s.mixer.clipAction(clip)), old = s.cur && s.acts[s.cur];
-    a.reset(); a.enabled = true; a.setEffectiveWeight(1);
-    if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity);
-    a.play();
-    if (old) old.crossFadeTo(a, fade, false);
-    s.cur = name;
-    return a;
-  },
-  // je Bild nach fig.update (Lauftempo fig.moveSpeed, Zielen fig.pose.aim)
-  pose(fig, dt, down) {
-    const s = fig.rb; if (!s) return;
-    let gun = false;
-    if (down) this.play(s, 'Death01', true, 0.1);
-    else if (fig.pose.aim > 0) { this.play(s, 'Pistol_Aim_Neutral'); gun = true; }
-    else if (fig.moveSpeed > 2.2) { const a = this.play(s, 'Sprint'); if (a) a.timeScale = Math.min(1.8, Math.max(0.8, fig.moveSpeed / (PeopleModels.speed.Sprint || 3.2))); }
-    else if (fig.moveSpeed > 0.3) { const a = this.play(s, 'Walk'); if (a) a.timeScale = fig.moveSpeed / (PeopleModels.speed.Walk || 0.93); }
-    else { this.play(s, 'Pistol_Idle'); gun = true; }
-    if (s.gun) s.gun.visible = gun;
-    if (s.meshes.lod0 && s.meshes.lod1) {
-      const cam = window.game && window.game.camera, near = !cam || Math.hypot(cam.position.x - fig.x, cam.position.z - fig.z) < PEOPLE.lod0;
-      s.meshes.lod0.visible = near; s.meshes.lod1.visible = !near;
-    }
-    s.mixer.update(dt);
-  },
-  // umgefallen: die Blockfigur wird in js/police.js gekippt, die echte Figur fällt selbst (Death01) – Kippen zurücknehmen
-  down(fig) {
-    if (!fig.rb) return;
-    fig.group.rotation.x = 0; fig.group.position.y = fig.y;
-    this.pose(fig, 0, true);
-  },
-  // vor dem Aufräumen: echte Figur abnehmen (Geometrie und Material gehören allen Kopien)
   undress(fig) {
     const s = fig.rb; if (!s) return;
     s.mixer.stopAllAction(); fig.group.remove(s.root);
-    if (s.gun) s.gun.parent && s.gun.parent.remove(s.gun);
+    if (s.gun && s.gun.parent) s.gun.parent.remove(s.gun);
     for (const c of s.hidden) c.visible = true;
     fig.rb = null;
   },
+  // Lage einer Waffe in der Hand: aus der Zielhaltung (Pistol_Aim_Neutral, Blick nach +z) so, dass der Lauf nach vorn zeigt
+  grip() {
+    if (this._grip) return this._grip;
+    const c = PeopleModels.SU.clone(PeopleModels.figs[Object.keys(PeopleModels.figs)[0]]);
+    const mx = new THREE.AnimationMixer(c), clip = PeopleModels.clips.Pistol_Aim_Neutral;
+    if (clip) { mx.clipAction(clip).play(); mx.update(0); }
+    c.updateMatrixWorld(true);
+    const qh = c.getObjectByName('R_Hand').getWorldQuaternion(new THREE.Quaternion()), inv = qh.clone().invert();
+    return (this._grip = { q: inv, p: new THREE.Vector3(-0.01, -0.035, 0.085).applyQuaternion(inv) });
+  },
+  act(s, clip) {
+    let a = s.acts[clip.name];
+    if (!a) { a = s.acts[clip.name] = s.mixer.clipAction(clip); a.setEffectiveWeight(0); s.w[clip.name] = 0; }
+    return a;
+  },
+  // Ziele: { Clipname: Gewicht }; alle übrigen blenden aus. Gewichte folgen mit fade s, ausgeblendete werden angehalten
+  blend(s, tgt, dt, fade = 0.2) {
+    const k = Math.min(1, dt / fade);
+    for (const name in s.acts) {
+      const a = s.acts[name], want = tgt[name] || 0;
+      let w = s.w[name]; w += (want - w) * (fade <= 0 ? 1 : k); if (Math.abs(w - want) < 0.01) w = want;
+      s.w[name] = w;
+      if (w <= 0 && want <= 0) { if (a.isRunning()) a.stop(); continue; }
+      if (!a.isRunning()) a.play();
+      a.setEffectiveWeight(w);
+    }
+  },
+  pose(fig) {
+    const s = fig.rb; if (!s) return;
+    const now = performance.now(), dt = Math.min(0.1, (now - s.t) / 1000); s.t = now;
+    const P = fig.pose || {}, mv = fig.moveSpeed || 0, sp = PeopleModels.speed, tgt = {};
+    // Waffe in die Hand (gleiches Modell wie bei der Blockfigur)
+    if (fig.weapon !== s.gunId) {
+      if (s.gun && s.gun.parent) s.gun.parent.remove(s.gun);
+      s.gun = null; s.gunId = fig.weapon;
+      const g = fig.weapon && s.hand && typeof weaponModel === 'function' ? weaponModel(fig.weapon) : null;
+      if (g) { const o = this.grip(); g.position.copy(o.p); g.quaternion.copy(o.q); s.hand.add(g); s.gun = g; }
+    }
+    s.root.rotation.x = 0; s.root.position.set(0, 0, 0);
+    if (fig.swimming) this.swimPlace(fig, s);
+    let loco, ts = 1, once = null, full = null;
+    if (fig.rbDown) full = 'Death01';
+    else if (fig.swimming) loco = mv > 0.3 ? 'Swim_Fwd' : 'Swim_Idle';
+    else if (!fig.onGround) loco = 'Jump';
+    else if (mv > 6) { loco = 'Sprint'; ts = mv / (sp.Sprint || 3.2); }
+    else if (mv > 2.3) { loco = 'Jog_Fwd'; ts = mv / (sp.Jog_Fwd || 2.47); }
+    else if (mv > 0.3) { loco = 'Walk'; ts = mv / (sp.Walk || 0.93); }
+    else loco = fig.rbTalk ? 'Idle_Talking' : fig.rbIdle || 'Idle';
+    ts = Math.max(0.6, Math.min(1.8, ts));
+    if (full) {
+      for (const side of ['U', 'L']) { const a = this.act(s, this.part(full, side)); if (!s.w[a.getClip().name]) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } tgt[a.getClip().name] = 1; }
+      this.blend(s, tgt, dt, 0.12); s.mixer.update(dt); this.lod(fig, s); if (s.gun) s.gun.visible = false; return;
+    }
+    // Fortbewegung: Ober- und Unterkörper gleichzeitig starten (gleiche Zeit, gleiches Tempo)
+    const lo = this.act(s, this.part(loco, 'L')), up = this.act(s, this.part(loco, 'U'));
+    if (s.loco !== loco) {
+      const t0 = s.loco ? 0 : Math.random() * lo.getClip().duration;
+      for (const a of [lo, up]) { a.reset(); a.setLoop(THREE.LoopRepeat, Infinity); a.time = t0; a.play(); }
+      s.loco = loco;
+    }
+    lo.timeScale = up.timeScale = ts;
+    tgt[lo.getClip().name] = 1;
+    // Oberkörper: Zielen (Höhe aus pose.pitch: Up/Neutral/Down), Schlag (pose.swing 1 → 0) oder mitlaufen
+    let upW = 1;
+    if (P.aim > 0 && !fig.swimming) {
+      const p = Math.max(-1, Math.min(1, (P.pitch || 0) / 1.4));   // Aim_Up/Down zeigen ≈ 70° nach oben/unten
+      const W = { Pistol_Aim_Up: Math.max(0, p), Pistol_Aim_Down: Math.max(0, -p) }; W.Pistol_Aim_Neutral = 1 - W.Pistol_Aim_Up - W.Pistol_Aim_Down;
+      for (const n in W) { const a = this.act(s, this.part(n, 'U')); a.setLoop(THREE.LoopRepeat, Infinity); tgt[a.getClip().name] = W[n]; }
+      upW = 0;
+    } else if (P.swing > 0) {
+      const a = this.act(s, this.part('Punch_Cross', 'U'));
+      a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = 0; a.time = (1 - P.swing) * a.getClip().duration * 0.999;
+      tgt[a.getClip().name] = 1; upW = 0;
+    }
+    tgt[up.getClip().name] = upW;
+    this.blend(s, tgt, dt, 0.15);
+    s.mixer.update(dt);
+    if (s.gun) s.gun.visible = P.aim > 0 || P.swing > 0 || fig.weapon === 'bat';
+    this.lod(fig, s);
+  },
+  // im Wasser: die Blockfigur kippt beim Kraulen um die Hüfte (Player.sync); die echte Figur bleibt aufrecht (Swim_Fwd liegt
+  // selbst waagrecht) und sitzt fest zum Wasserspiegel (Kopf über Wasser)
+  swimPlace(fig, s) {
+    const p = fig.swimPitch || 0, H = fig.heading, c = SWIM.pivot, sp = Math.sin(p) * c, k = Math.min(1, p / SWIM.pitch);
+    const wl = fig.waterLevel !== null && fig.waterLevel !== undefined ? fig.waterLevel : fig.y + SWIM.tread;
+    // Quaternius-Schwimmclips haben den Wasserspiegel schon eingebaut (Höhe 0 der Figur ≈ Oberfläche, Kopf knapp darüber)
+    const h = -0.05 + 0.12 * k, gy = fig.y + c - Math.cos(p) * c;
+    const v = new THREE.Vector3(Math.sin(H) * sp, wl + h - gy, Math.cos(H) * sp);
+    v.applyAxisAngle(new THREE.Vector3(0, 1, 0), -H).applyAxisAngle(new THREE.Vector3(1, 0, 0), -p);
+    s.root.position.copy(v); s.root.rotation.x = -p;
+  },
+  lod(fig, s) {
+    if (!s.meshes.lod0 || !s.meshes.lod1) return;
+    const cam = window.game && window.game.camera, near = !cam || Math.hypot(cam.position.x - fig.x, cam.position.z - fig.z) < PEOPLE.lod0;
+    s.meshes.lod0.visible = near; s.meshes.lod1.visible = !near;
+  },
+};
+window.RealLook = RealLook;
+
+// Polizisten zu Fuß (js/police.js): Streife zufällig, ab 4 Sternen SEK; Pistole wie die Blockfigur (setWeapon)
+const PoliceLook = {
+  on() { return PeopleModels.ready && PEOPLE.police.some(n => PeopleModels.figs[n]); },
+  dress(fig, swat) {
+    const avail = PEOPLE.police.filter(n => PeopleModels.figs[n]);
+    const key = swat && PeopleModels.figs[PEOPLE.swat] ? PEOPLE.swat : avail[Math.floor(Math.random() * avail.length)];
+    if (!key) return false;
+    fig.rbIdle = 'Pistol_Idle';
+    return RealLook.dress(fig, key);
+  },
+  // liegend (Blockfigur wird nicht mehr aktualisiert): Death01 selbst weiterspielen
+  pose(fig, dt, down) { if (down) fig.rbDown = true; RealLook.pose(fig); },
+  // umgefallen: die Blockfigur wird in js/police.js gekippt, die echte Figur fällt selbst – Kippen zurücknehmen
+  down(fig) {
+    if (!fig.rb) return;
+    fig.group.rotation.x = 0; fig.group.position.y = fig.y; fig.rbDown = true;
+    RealLook.pose(fig);
+  },
+  undress(fig) { RealLook.undress(fig); },
 };
 window.PoliceLook = PoliceLook;
