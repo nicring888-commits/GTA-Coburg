@@ -1637,8 +1637,20 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   175 Morph-Zielen (für Story-Gesichter). Im Archiv gibt es nur die hipoly-Fassung als FBX. Fallstricke beim Laden: die FBX
   verweisen auf `Export/*.tga` (liegen in `Textures/`), Grundfarbe steht auf Schwarz (auf Weiß setzen), Haar braucht
   alphaTest. Ansicht: `bench/shots/people/probe3.jpg`.
-- [ ] Werkzeug `tools/people.mjs`: FBX → GLB, Maßstab m, Texturen 512–1024² (KTX2), Körper/Kopf zusammenlegen, eine
-  vereinfachte Fassung (≈ 2–3k Dreiecke) für mittlere Entfernung; Knochen auf ≈ 25 kürzen (Gesicht nur für Story).
+- [x] **Aufbereitung** (05.12.2026): `bench/peopleprep.html` (im Browser wie `carprep.html`; `PEOPLEPREP.run()`), Ergebnis
+  in `assets/people/` (3 GLB, zusammen 5,2 MB, Nennung in `assets/people/LIZENZEN.md`). Je Figur:
+  - Skelett 23 Knochen (`Bip01`, `Pelvis`, `Spine`–`Spine2`, `Neck`, `Head`, je Seite `Clavicle`/`UpperArm`/`Forearm`/`Hand`/
+    `Thigh`/`Calf`/`Foot`/`Toe0`); Finger an die Hand, Gesicht an den Kopf umgewichtet; Kinder heißen im Original `Bip02_*`
+    (vereinheitlicht). Ruhehaltung A-Pose wie im Original. Knochenachsen sind 3ds-Max-Biped-Achsen (für die Übertragung
+    der Bewegungen beachten).
+  - Maßstab m, Füße y = 0, Blick +z (aus der Richtung der Füße).
+  - **ein Material, ein Zeichenaufruf**: Farbatlas 1024² RGBA (PNG; Körper, Kopf, Haar mit Alpha → alphaTest 0,4) und
+    Normalen-Atlas 1024² (JPEG); Rauheit 0,8.
+  - `lod0` Original (6.660–8.732 Dreiecke), `lod1` 2.500 Dreiecke mit meshoptimizer `simplifyWithAttributes` (Normalen und
+    UV mitbewertet – ohne das zerfallen Lippen und Lider). Beide am selben Skelett.
+  - Geprüft: Ansichten aus den fertigen GLB (`bench/shots/people/prep_*.jpg`), Biegen von Armen/Beinen/Kopf ohne Risse
+    (`prep_pose.jpg`).
+  - Offen: KTX2 statt PNG/JPEG (Atlas ist der größte Teil der 1,4–1,9 MB je Figur); Ohrring u. Ä. fallen im Atlas weg.
 - [ ] Quaternius-Bewegungen laden (Download braucht Freigabe) und offline auf `Bip01` übertragen: Gehen, Stehen, Sitzen,
   Rennen/Fliehen, Umfallen, Schwimmen.
 - [ ] Einbau in Stufen: nahe Figuren (≈ 20–30 bis ≈ 25 m) als Skinned Mesh, dahinter vorberechnete Animation als Textur
