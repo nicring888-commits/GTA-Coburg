@@ -16,6 +16,16 @@ const NodeKit = {
     def('tslMap', m => m.map);
     def('tslCover', m => tile(m) && tile(m).coverTex);
     def('tslField', m => tile(m) && tile(m).fieldTex);
+    def('tslGround', m => m.userData && m.userData.ground);
+    // dieselbe Karte ungefiltert, für die Bodenart (Mischwerte zwischen zwei Arten wären eine dritte)
+    def('tslGroundKind', m => {
+      const g = m.userData && m.userData.ground; if (!g) return null;
+      if (!g._kind) {
+        const k = g._kind = g.clone(); k.magFilter = k.minFilter = THREE.NearestFilter; k.generateMipmaps = false; k.needsUpdate = true;
+        g.addEventListener('dispose', () => { k.dispose(); g._kind = null; });
+      }
+      return g._kind;
+    });
     this._u = new Map();
     const T = this.T, { Fn, vec2, float, fract, floor, dot, mix, Loop } = T;
     // dieselben Rauschfunktionen wie im GLSL (js/atmosphere.js, js/post.js)
@@ -95,6 +105,67 @@ const NodeKit = {
       c.mulAssign(mix(1, dC.mul(0.28).add(0.86), paved.mul(0.6)));
       return c.mul(A.wet.mul(-0.28).add(1));
     })();
+  },
+  // Realistischer Boden (js/ground.js, groundSurf): gleiche Rechnung; das Luftbild kommt hier ohne eigene Weichzeichnung
+  // (Referenztexturen kennen keine Mip-Wahl), dafür zählt der Hinweis aus dem Foto etwas weniger. Gibt { col, slope }
+  groundSurf(photo, sharp, city) {
+    const T = this.T, { texture, positionWorld, cameraPosition, uv, smoothstep, max, mix, vec2, vec3, vec4, float, fract, floor, sin, clamp, dot, length, dFdx, dFdy, abs, If, mod } = T, A = this.A;
+    const h = this.hash, n = T.Fn(([p]) => { const i = floor(p), f0 = p.sub(i), f = f0.mul(f0).mul(f0.mul(-2).add(3)), a = mod(i, 256), b = mod(i.add(1), 256);
+      return mix(mix(h(a), h(vec2(b.x, a.y)), f.x), mix(h(vec2(a.x, b.y)), h(b), f.x), f.y); });   // umlaufend wie gln
+    const fbm = p => n(p).mul(0.55).add(n(p.mul(2.13).add(7.1)).mul(0.3)).add(n(p.mul(4.7).add(3.3)).mul(0.15));
+    const tex = GroundKit._tex, wp = positionWorld.xz.toVar(), dist = length(positionWorld.sub(cameraPosition));
+    const ddx = dFdx(wp).toVar(), ddy = dFdy(wp).toVar();
+    const use = this.mref('tslGround').toVar(), kindB = this.mref('tslGroundKind').b;
+    const nA = fbm(wp.div(31)).toVar(), nB = fbm(wp.div(5.3).add(11)).toVar(), nC = n(wp.div(0.9)), pick = n(wp.div(7).add(3)).toVar();
+    const near = smoothstep(35, 90, dist).oneMinus().toVar();
+    const layer = (l, tile, grid) => {
+      const p = wp.div(tile), dx = ddx.div(tile), dy = ddy.div(tile), k = pick.mul(8), i = floor(k), f = smoothstep(0.3, 0.7, k.sub(i));
+      const off = q => { const o = fract(sin(vec2(3, 7).mul(i.add(q))).mul(43.7)); return mix(o, floor(o.mul(10)).div(10), grid); };
+      const oa = off(1).toVar(), ob = off(2).toVar(), rd = m => mix(texture(tex, p.add(oa)).depth(T.int(m)).grad(dx, dy), texture(tex, p.add(ob)).depth(T.int(m)).grad(dx, dy), f);
+      const c = rd(l).toVar(), nn = mix(vec4(0.5, 0.5, 1, 1), rd(l.add(GROUND.layers)), near).toVar();
+      return { rgb: c.rgb.mul(c.rgb).mul(3), h: c.a, n: nn };
+    };
+    const lum = dot(photo, vec3(0.3, 0.6, 0.1)).add(0.004).toVar(), sure = smoothstep(0.007, 0.03, lum);
+    const e = smoothstep(city ? -0.02 : -0.06, city ? 0.16 : 0.1, photo.g.sub(max(photo.r, photo.b).mul(0.95)).div(lum));
+    const veg = use.r.add(e.sub(0.5).mul(0.7).mul(sure)).add(nB.sub(0.5).mul(0.34)).add(nC.sub(0.5).mul(0.16).add(n(wp.div(0.21)).sub(0.5).mul(0.14)).mul(smoothstep(18, 60, dist).oneMinus()));
+    const brown = smoothstep(0.35, 0.8, photo.r.sub(photo.b).div(lum)).mul(smoothstep(0.45, 0.62, use.r)).mul(sure);
+    const kind = floor(clamp(kindB.mul(4).mul(brown.oneMinus()).add(0.5), 0, 4.4)).toVar(), is = k => abs(kind.sub(k)).lessThan(0.5);
+    const cover = smoothstep(0.34, 0.66, veg).toVar();
+    const hard = vec3(0).toVar(), green = vec3(0).toVar(), sH = vec2(0).toVar(), sG = vec2(0).toVar(), hH = float(0).toVar(), hG = float(0).toVar();
+    const tint = photo.div(dot(photo, vec3(0.333)).add(0.004));
+    If(cover.lessThan(0.995), () => {
+      // toVar: three r186 gibt select beim zweiten Gebrauch ohne Umwandlung nach int zurück
+      const l = is(0).select(float(2), is(1).select(float(3), is(3).select(float(5), float(4)))).toVar(), sc = is(0).select(float(2.2), is(1).select(float(1.5), float(2)));
+      const g = layer(l, sc, is(3).select(float(1), float(0)));
+      const base = is(0).select(vec3(0.15, 0.108, 0.07), is(1).select(vec3(0.175, 0.163, 0.14), is(2).select(vec3(0.092, 0.092, 0.093), is(3).select(vec3(0.15, 0.144, 0.134), vec3(0.2, 0.188, 0.168)))))
+        .mul(mix(vec3(1), tint, 0.25)).mul(nA.mul(0.34).add(nB.mul(0.22)).add(0.72)).toVar();
+      base.assign(mix(base, base.mul(vec3(0.7, 0.74, 0.66)), smoothstep(0.55, 0.8, nB).mul(0.5)));
+      hard.assign(base.mul(is(4).select(mix(vec3(1), g.rgb, 0.45), g.rgb)).mul(mix(1, g.n.b, near.mul(0.6))).mul(A.wet.mul(-0.4).add(1)));
+      sH.assign(g.n.rg.sub(0.5).mul(4)); hH.assign(g.h);
+    });
+    If(cover.greaterThan(0.005), () => {
+      const w = smoothstep(0.38, 0.62, use.g.add(nA.sub(0.5).mul(0.5)).add(nB.sub(0.5).mul(0.35))).toVar();
+      const a = layer(float(0), float(2), float(0)), b = layer(float(1), float(2.6), float(0));
+      const gn = mix(a.n, b.n, w);
+      const lawn = mix(vec3(0.078, 0.112, 0.036), photo.mul(vec3(0.9, 1, 0.7)), 0.25), mead = mix(vec3(0.102, 0.118, 0.048), photo.mul(vec3(0.95, 1, 0.75)), 0.3);
+      green.assign(mix(lawn, mead, w).mul(nA.mul(0.5).add(nB.mul(0.34)).add(0.6)));
+      green.assign(mix(green, vec3(0.155, 0.135, 0.066), smoothstep(0.48, 0.74, nA.mul(0.6).add(nB.mul(0.4))).mul(mix(0.42, 0.65, w))));
+      green.assign(mix(green, green.mul(vec3(0.72, 0.95, 0.85)), smoothstep(0.6, 0.72, n(wp.div(2.1).add(40))).mul(0.5)));
+      green.mulAssign(mix(a.rgb, b.rgb, w).mul(mix(1, gn.b, near.mul(0.5))).mul(A.wet.mul(-0.25).add(1)));
+      sG.assign(gn.rg.sub(0.5).mul(4)); hG.assign(mix(a.h, b.h, w));
+    });
+    const t = smoothstep(0.36, 0.64, cover.add(hG.sub(hH).mul(0.42).sub(0.02).mul(abs(cover.mul(2).sub(1)).oneMinus()))).toVar();
+    const c = mix(hard, green, t).mul(mix(1, 0.82, smoothstep(0, 0.5, t).mul(smoothstep(0.5, 1, t).oneMinus())));
+    const far = smoothstep(GROUND.farA, GROUND.farB, dist);
+    return { col: mix(c, sharp.mul(A.wet.mul(-0.28).add(1)), far.mul(0.8)), slope: mix(sH, sG.mul(0.8), t).mul(near), a: use.a };
+  },
+  // Steigung auf die Normale (GroundKit.NORMAL)
+  slopeNormal(N, s) { const T = this.T; return T.normalize(N.add(T.cameraViewMatrix.mul(T.vec4(s.x, 0, s.y, 0)).xyz.mul(0.55))); },
+  // Boden der Innenstadt (World.groundTile)
+  ground(nm) {
+    const T = this.T, slope = T.property('vec2', 'gSlope');
+    nm.colorNode = T.Fn(() => { const m = T.materialColor.xyz, g = this.groundSurf(m, m, true); slope.assign(g.slope); return g.col; })();
+    nm.normalNode = this.slopeNormal(T.normalView, slope);
   },
   // Straßen: Asphaltkörnung, bei Regen dunkler mit Pfützen, Himmelsspiegelung nach Fresnel (World.roadShader)
   road(nm, tex) {
@@ -256,6 +327,7 @@ const NodeKit = {
       const q = vec2(p.x.mul(0.8).add(p.y.mul(0.6)), p.x.mul(-0.6).add(p.y.mul(0.8)));
       return mix(texture(tx, p.div(sc)).rgb, texture(tx, q.div(sc * 1.73).add(0.37)).rgb, 0.45);
     };
+    const slope = T.property('vec2', 'gSlope');
     const land = Fn(() => {
       const wp = positionWorld.xz, dist = length(positionWorld.sub(cameraPosition));
       const photo = this.map().rgb.mul(this.color);
@@ -306,12 +378,15 @@ const NodeKit = {
       const dA = texture(L.detail, wp.div(9)).r, dB = texture(L.detail, wp.div(1.7)).r;
       const urbC = photo.mul(mix(1, dA.mul(0.5).add(dB.mul(0.5)).mul(0.56).add(0.72), 0.55));
       const pg = smoothstep(0, 0.05, photo.g.sub(max(photo.r, photo.b).mul(0.93))).mul(wU);
-      const col = urbC.mul(wU.sub(pg)).add(grassC.mul(wG.add(pg))).add(fieldC.mul(wF)).add(woodC.mul(wW));
-      const h = grassH.mul(wG.add(pg)).mul(0.6).add(fieldH.mul(wF)).add(dot(lT, vec3(0.33)).mul(2).mul(wW).mul(0.5)).mul(near);
+      const gOn = !!GroundKit._tex, G = gOn ? this.groundSurf(photo, photo, false) : null, grassW = gOn ? wG.mul(G.a.oneMinus()) : wG.add(pg);   // realistischer Boden (js/ground.js)
+      let col = grassC.mul(grassW).add(fieldC.mul(wF)).add(woodC.mul(wW));
+      if (!gOn) col = col.add(urbC.mul(wU.sub(pg)));
+      else { const gW = wU.add(wG.mul(G.a)); col = col.add(G.col.mul(gW)); slope.assign(G.slope.mul(gW)); }
+      const h = grassH.mul(grassW).mul(0.6).add(fieldH.mul(wF)).add(dot(lT, vec3(0.33)).mul(2).mul(wW).mul(0.5)).mul(near);
       return vec4(col.mul(A.wet.mul(-0.3).add(1)), h);
     })();
     nm.colorNode = land.xyz;
-    nm.normalNode = this.bump(land.w, 0.06);
+    nm.normalNode = GroundKit._tex ? this.slopeNormal(this.bump(land.w, 0.06), slope) : this.bump(land.w, 0.06);
   },
   // Kronendach ferner Wälder: einzelne Kronen als Buckel, Nadelwald dunkler (Landscape.canopyMaterial)
   canopy(nm) {

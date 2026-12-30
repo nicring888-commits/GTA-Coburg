@@ -208,6 +208,13 @@ class Landscape {
     ft.wrapS = ft.wrapT = THREE.ClampToEdgeWrapping;
     t.coverTex = ct; t.fieldTex = ft;
   }
+  // Nutzungskarte für den realistischen Boden in Orten, an Wegrändern und auf Restflächen (js/ground.js); Äcker, Wiesen
+  // und Wald sind darin ausgenommen und behalten ihr Material
+  paintGround(t) {
+    if (!GroundKit.on) return;
+    const S = GROUND.regionPx / (GroundKit.low ? 2 : 1);
+    t.ground = GroundKit.paint(this.world, t, S, S, { areas: t.d.areas, rails: t.d.rails });
+  }
   static blur(d, S, r, passes, channels = 3) {
     const tmp = new Float32Array(S * S);
     for (let ch = 0; ch < channels; ch++) for (let p = 0; p < passes; p++) {
@@ -230,6 +237,37 @@ class Landscape {
     }
   }
   // Bedeckung an einem Punkt (0..1 je Art), aus der geladenen Kachel
+  // Nutzung nach js/ground.js an einem Punkt: { veg, wild, a, core } oder null; veg schon mit dem Hinweis aus dem Foto
+  groundAt(x, z, t) {
+    const W = this.world, core = this.region.inCore(x, z), o = this._ga || (this._ga = {});
+    if (core) {
+      if (!W.ortho) return null;
+      const m = W.ortho[W.tileAt(x, z)].ground;
+      if (!m) return null;
+      if (!this._cityPhoto) this._cityPhoto = W.photoSampler();
+      GroundKit.at(m, x, z, o);
+      const p = this._cityPhoto(x, z);
+      o.veg = GroundKit.vegAt(o.veg, p[0] === 128 && p[1] === 128 && p[2] === 128 ? null : [p[0] / 255, p[1] / 255, p[2] / 255], true);
+    } else {
+      if (!t || !t.ground) return null;
+      GroundKit.at(t.ground, x, z, o);
+      if (o.a > 0.5) o.veg = GroundKit.vegAt(o.veg, this.photoMid(x, z, t), false);
+    }
+    o.core = core;
+    return o;
+  }
+  // Luftbildfarbe aus dem Vorschaubild in voller Auflösung (≈ 3,9 m je Pixel)
+  photoMid(x, z, t) {
+    if (!t.photoM || t.photoMsrc !== this.region.photoImage(t)) {
+      const img = this.region.photoImage(t);
+      if (!img || !img.width || img.width < 8) return null;
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+      const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(img, 0, 0, 256, 256);
+      t.photoM = c.getImageData(0, 0, 256, 256).data; t.photoMsrc = img;
+    }
+    const R = this.region, px = U.clamp(Math.floor((x - t.x0) / R.tw * 256), 0, 255), py = U.clamp(Math.floor((z - t.z0) / R.th * 256), 0, 255), k = (py * 256 + px) * 4, d = t.photoM;
+    return [d[k] / 255, d[k + 1] / 255, d[k + 2] / 255];
+  }
   coverAt(x, z, out) {
     const R = this.region, [ti, tj] = R.tileOf(x, z), t = R.loaded.get(tileKey(ti, tj));
     out = out || {};
@@ -272,16 +310,18 @@ class Landscape {
     if (t.horTex) { horA = t.horTex[0]; horB = t.horTex[1]; }
     const horRect = new THREE.Vector4(t.x0, t.z0, 1 / this.region.tw, 1 / this.region.th);
     const horOn = t.horTex ? 1 : 0;
+    const G = !!t.ground, gTex = G ? GroundKit.textures(this.world.renderer) : null, tw = this.region.tw;   // realistischer Boden (js/ground.js)
+    if (G) mat.userData.ground = t.ground.tex;
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, {
         coverMap: { value: cover }, fieldMap: { value: field }, grassTex: { value: T.grass }, soilTex: { value: T.soil },
         litterTex: { value: T.litter }, detailMap: { value: this.detail }, uWet: ATMO.uniforms.uWet,
         horA: { value: horA }, horB: { value: horB }, uHorRect: { value: horRect }, uHorOn: { value: horOn }, uHorSun: ATMO.uniforms.uHorSun,
-      });
+      }, G ? { ...GroundKit.uniforms(t.ground.tex, gTex), uTileM: { value: tw } } : {});
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vLW;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvLW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader
+      sh.fragmentShader = (G ? '#define GROUND 1\n' + GroundKit.defines() : '') + sh.fragmentShader
         .replace('#include <common>', `#include <common>
           varying vec3 vLW;
           uniform sampler2D coverMap, fieldMap, grassTex, soilTex, litterTex, detailMap;
@@ -308,6 +348,7 @@ class Landscape {
             return mix(1.0, smoothstep(ang - 0.035, ang + 0.02, el), uHorSun.w);
           }
           ${LAND_NOISE}
+          ${G ? 'uniform float uTileM;\n' + GroundKit.GLSL : ''}
           vec3 sat(vec3 c, float s) { float l = dot(c, vec3(0.299, 0.587, 0.114)); return max(mix(vec3(l), c, s), 0.0); }
           // Textur zweimal in verschiedenem Maßstab und gedreht lesen: keine sichtbare Kachelung
           vec3 tri2(sampler2D tx, vec2 p, float sc) {
@@ -384,6 +425,17 @@ class Landscape {
             // Ohne Flächenangabe: grünes Foto wie Wiese behandeln
             float pg = smoothstep(0.0, 0.05, photo.g - max(photo.r, photo.b) * 0.93) * wU;
             vec3 col = urbC * (wU - pg) + grassC * (wG + pg) + fieldC * wF + woodC * wW;
+            #ifdef GROUND
+              // Orte, Wegränder, Restflächen: echte Materialien statt Foto; Äcker, Wiesen und Wald (use.a = 0) behalten ihr
+              // Material, nur ihr unscharfer Foto-Rest am Rand (wU) wird ersetzt
+              vec4 gUse = groundUse(vMapUv, wp);
+              float gW = wU + wG * gUse.a;
+              if (gW > 0.002) {
+                vec3 gC2 = groundSurf(groundPhoto(map, vMapUv, 3.0, uTileM) * diffuse, groundPhoto(map, vMapUv, 9.0, uTileM) * diffuse, photo, gUse, wp, dist);
+                col = grassC * wG * (1.0 - gUse.a) + fieldC * wF + woodC * wW + gC2 * gW;
+                gSlope *= gW;
+              }
+            #endif
             // Steile Hänge (seit v3.18.0, Grafik-Phase G6): ab ≈ 28° Erde, ab ≈ 40° Fels mit Schichtung statt
             // verzogenem Luftbild; Neigung aus der Geländeform, nicht in Orten und auf Straßen
             {
@@ -400,6 +452,9 @@ class Landscape {
             }
             diffuseColor.rgb = col;
             landH = grassH * (wG + pg) * 0.6 + fieldH * wF + dot(lT, vec3(0.33)) * 2.0 * wW * 0.5;
+            #ifdef GROUND
+              landH -= grassH * (wG * gUse.a + pg) * 0.6;
+            #endif
             landH *= near;
             diffuseColor.rgb *= 1.0 - 0.3 * uWet;
           }`)
@@ -414,9 +469,9 @@ class Landscape {
             float det = dot(dpx, r1);
             vec3 grad = sign(det) * (hx * r1 + hy * r2);
             normal = normalize(abs(det) * normal - grad * 0.06);
-          }`);
+          }` + (G ? GroundKit.NORMAL : ''));
     };
-    mat.customProgramCacheKey = () => 'land';
+    mat.customProgramCacheKey = () => G ? 'land-ground' : 'land';
     return mat;
   }
   static blackTex() {
@@ -585,12 +640,16 @@ class Landscape {
     const out = [], cv = {};
     const x0 = ix * C, z0 = iz * C;
     const center = this.coverAt(x0 + C / 2, z0 + C / 2, cv);
-    if (!center.t || !center.t.coverPx || R.inCore(x0, z0)) return out;
+    const core = R.inCore(x0, z0);
+    if (core ? !GroundKit.on || !this.world.ortho : !center.t || !center.t.coverPx) return out;
+    if (GroundKit.on) this.makeMeadow(x0, z0, U.rng((ix * 83492791) ^ (iz * 29475713) ^ 77), out, core, center.t);   // eigene Zufallsfolge: Feldbewuchs bleibt gleich
+    if (core) return out;
     const n = 70;
     for (let i = 0; i < n; i++) {
       const x = x0 + rnd() * C, z = z0 + rnd() * C, r1 = rnd(), r2 = rnd();
       const c = this.coverAt(x, z, cv);
       if (!c.t) continue;
+      if (c.t.ground && GroundKit.at(c.t.ground, x, z, this._gb || (this._gb = {})).a > 0.5) continue;   // macht makeMeadow
       let kind = null;
       const pg = c.g, pf = c.f, pw = c.w;
       let photo = null;
@@ -622,6 +681,28 @@ class Landscape {
       out.push(kind, x, y - 0.03, z, rnd() * 6.283, (kind === 'crop' ? 0.9 : 0.7) + rnd() * 0.6, col[0] * v, col[1] * v, col[2] * v);
     }
     return out;
+  }
+  // Hohes Gras und einzelne Blumen auf den Wiesen von js/ground.js (Wegränder, Brachen, naturnahe Parkteile); gemähter
+  // Rasen bleibt ohne Büschel. Nur, wo Nutzung und Luftbild sicher Bewuchs zeigen
+  makeMeadow(x0, z0, rnd, out, core, t) {
+    const R = this.region, W = this.world, C = LAND.cell, c3 = [0, 0, 0];
+    for (let i = 0; i < 70; i++) {
+      const x = x0 + rnd() * C, z = z0 + rnd() * C, r1 = rnd(), r2 = rnd(), r3 = rnd(), rot = rnd() * 6.283;
+      const g = this.groundAt(x, z, t);
+      if (!g || g.a < 0.5 || g.veg < 0.8 || g.core !== core || r1 > U.smoothstep(0.4, 0.85, g.wild) * 0.75) continue;
+      const kind = r2 < 0.04 ? 'flower' : 'grass';
+      if (core) {
+        const s = W.nearRoad(x, z, 2.1);
+        if (s && (s.k === 'road' || W.nearRoad(x, z, 0.25))) continue;
+        if (W.insideBuilding(x, z, 0.35) || (W.paveGrid && UrbanKit.paved(W.paveGrid, x, z)) || (W.nearWater && W.nearWater(x, z)) || (W.water && !W.water.empty && W.water.carveAt(x, z) > 0)) continue;
+      } else {
+        if (R.nearRoad(x, z, 0.6) || R.walkAt(x, z) !== null || R.insideBuilding(x, z, 0.35, t) || this.onTrack(x, z, t, 0.1)) continue;
+        if (t.paveGrid && UrbanKit.paved(t.paveGrid, x, z)) continue;
+        if (t.waterAll && !t.waterAll.empty && t.waterAll.carveAt(x, z) > 0) continue;
+      }
+      if (kind === 'flower') { c3[0] = c3[1] = c3[2] = 0.8; } else GroundKit.tuft(r3, c3);
+      out.push(kind, x, W.heightAt(x, z) - 0.02, z, rot, 0.4 + r3 * 0.6, c3[0], c3[1], c3[2]);
+    }
   }
   // Jedes Bild: Zellen um die Kamera bereithalten und die Instanzen neu füllen, wenn die Kamera eine Zelle weiter ist
   update(cx, cz, enabled) {

@@ -692,8 +692,9 @@ class World {
       const detail = this.makeDetailTexture();
       this.ortho = O.tiles.map((t, i) => {
         const mat = new THREE.MeshLambertMaterial({ map: tex[i], color: ORTHO_TINT });
-        this.addDetail(mat, detail);
-        return { ...t, tex: tex[i], mat };
+        const o = { ...t, tex: tex[i], mat };
+        if (GroundKit.on) this.groundTile(o, detail); else this.addDetail(mat, detail);
+        return o;
       });
       this.orthoAttribution = O.attribution;
     } catch (e) {
@@ -727,6 +728,33 @@ class World {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = Mat.aniso(this.renderer);
     return t;
+  }
+
+  // Realistischer Boden der Innenstadt (seit v3.35.0, js/ground.js): Nutzungskarte der Luftbildkachel malen, das Foto ist
+  // nur noch Hinweis (grün oder grau) und Farbton
+  groundTile(t, detail) {
+    const d = this.data, hit = p => { for (let i = 0; i < p.length; i += 2) if (p[i] > t.minX - 60 && p[i] < t.maxX + 60 && p[i + 1] > t.minZ - 60 && p[i + 1] < t.maxZ + 60) return true; return false; };
+    const box = p => { const b = U.polyBBox(p); return b.minX < t.maxX && b.maxX > t.minX && b.minZ < t.maxZ && b.maxZ > t.minZ; };
+    const px = GROUND.cityPx * (GroundKit.low ? 0.5 : 1);
+    t.ground = GroundKit.paint(this, { x0: t.minX, z0: t.minZ, x1: t.maxX, z1: t.maxZ }, Math.round((t.maxX - t.minX) * px), Math.round((t.maxZ - t.minZ) * px), {
+      city: true, alt: ALTSTADT_BOX, areas: d.areas.filter(a => a.p && box(a.p)), rails: d.rails.filter(hit),
+      plazas: d.roads.filter(r => r.p && (r.k === 'plazaArea' ? box(r.p) : r.k === 'plaza' && hit(r.p))) });
+    const mat = t.mat, tex = GroundKit.textures(this.renderer), tm = t.maxX - t.minX;
+    mat.userData.ground = t.ground.tex;
+    mat.userData.tsl = nm => NodeKit.ground(nm); // WebGPU (js/tsl-materials.js)
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, GroundKit.uniforms(t.ground.tex, tex), { uWet: ATMO.uniforms.uWet, uTileM: { value: tm } });
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = GroundKit.defines(true) + sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vGW;\nuniform float uWet, uTileM;\n${LAND_NOISE}\n${GroundKit.GLSL}`)
+        .replace('#include <map_fragment>', `
+          diffuseColor.rgb = groundSurf(groundPhoto(map, vMapUv, 2.4, uTileM) * diffuse, groundPhoto(map, vMapUv, 9.0, uTileM) * diffuse,
+            texture2D(map, vMapUv).rgb * diffuse, groundUse(vMapUv, vGW.xz), vGW.xz, length(vGW - cameraPosition));`)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + GroundKit.NORMAL);
+    };
+    mat.customProgramCacheKey = () => 'ortho-ground';
   }
 
   // Shader-Ergänzung: Detailrauschen in Weltkoordinaten über die Grundfarbe legen
@@ -1563,7 +1591,8 @@ class World {
       blockedM: (x, z, m) => !!this.insideBuilding(x, z, m),
       onRoadM: (x, z, m) => !!this.nearRoad(x, z, m),
       walk: null,
-      photo: this.photoSampler(),
+      pave: this.paveGrid = new U.Grid(16),   // befestigte Flächen (kein 3D-Gras darauf, js/landscape.js)
+      photo: GroundKit.on ? null : this.photoSampler(),   // mit js/ground.js ist der Boden selbst Rasen: keine Rasenstreifen darüber
     };
     // Schul- und Bildungsflächen (OSM schoolyard/education → yard): Schulen darin bekommen einen Pausenhof
     const yards = new U.Grid(60);

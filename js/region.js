@@ -726,6 +726,7 @@ class Region {
     if (t.tex) t.tex.dispose();
     if (t.texHd) t.texHd.dispose();
     if (t.coverTex) { t.coverTex.dispose(); t.fieldTex.dispose(); }
+    if (t.ground) { t.ground.tex.dispose(); t.ground = null; }
     if (t.horTex) { t.horTex[0].dispose(); t.horTex[1].dispose(); }
     t.disposed = true;
     this.loaded.delete(t.key);
@@ -985,7 +986,7 @@ class Region {
     if (!this._detail) this._detail = this.world.makeDetailTexture();
     if (this.land) {
       // Bodenbedeckung aus den OSM-Flächen, Material mischt Gras, Acker, Waldboden und Luftbild
-      if (t.st === 2) { t.d = t.d || this.decodeTile(t); this.land.paintCover(t); }
+      if (t.st === 2) { t.d = t.d || this.decodeTile(t); this.land.paintCover(t); this.land.paintGround(t); }
       t.terrainMat = this.land.terrainMaterial(t);
     } else {
       t.terrainMat = new THREE.MeshLambertMaterial({ map: this.placeholder(), color: ORTHO_TINT });

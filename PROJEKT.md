@@ -3,7 +3,7 @@
 > Lebendes Projektdokument. Wird bei jeder Arbeitssitzung aktualisiert:
 > Stand, Änderungen und **nächste Schritte** stehen immer hier.
 
-**Version:** 3.34.0 „Tutorial“ (01.12.2026, Branch `fix/strassen-gelaende-tutorial`; zuletzt auf `main`: 3.33.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 05.12.2026
+**Version:** 3.34.0 „Tutorial“ (01.12.2026, Branch `fix/strassen-gelaende-tutorial`; zuletzt auf `main`: 3.33.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 30.12.2026
 
 ---
 
@@ -165,6 +165,7 @@ und müssen dort bleiben.
 | `js/region.js` | Umland (seit v2.0.0): Kacheln laden und abbauen (`update`, `ensure`), feines Gelände je Kachel (`makeHeights`, Catmull-Rom wie in der Innenstadt), Luftbild je Kachel (Thüringer Mischkacheln im Canvas zusammengesetzt), Straßen aus dem Netz, OSM-Häuser, Bäume nur in der Nähe; Abfragen `heightAt`, `insideBuilding`, `nearestRoad`, `collide`, `clamp` (Landkreisrand), `anchor` (Säulen und Schilder auf die echte Höhe setzen), Übersichtskarte `paintMap`, Minikarte `drawNear` |
 | `js/signals.js` | Verkehrsregelung (seit v3.14.0, `TrafficControl` als `region.control`): Ampelkreuzungen (Knoten mit ≥ 3 Straßen und OSM-Ampel/Furt bis 32 m) und Fußgängerampeln auf der Strecke, Schaltung je Ort (`state`: Gruppe 0 = Arme parallel zum ersten, Gruppe 1 quer; 13 s grün, 2,5 s gelb, 1,5 s alles rot, 1 s rot-gelb; Fußgängerampel 40-s-Umlauf), Regeln je Arm (`rules`: Halt-/Wartelinie, Haifischzähne, Fahrbahnpfeile, Lage der Linie hinter einer Furt), Haltepunkte je Kante für den Verkehr (`stopsOn`), Masten mit Lichtern als Instanzen je Kachel bzw. Innenstadt (`build`, Lichter alle 0,15 s in der Nähe geschaltet) |
 | `js/tile-worker.js` | Höhengitter einer Umland-Kachel (seit v3.12.0, `TileHeights`): Catmull-Rom aus dem groben Raster, Kleinrelief (an Straßen auslaufend), ausgehobene Gewässer, `roadNear`. Läuft als normales Skript (Region rechnet damit dringende Kacheln) und als Worker (Region bestellt die Höhen der nächsten Kacheln vorab, `prefetch`; Ergebnis bitgleich). Ohne Worker: `file://` oder `?worker=0` |
+| `js/ground.js` | Realistische Bodenflächen (seit 30.12.2026, siehe 7.11): `GroundKit.paint` malt je Luftbildkachel eine Nutzungskarte (Bewuchs, Wildheit, Bodenart, zuständig), `GroundKit.textures` erzeugt 6 Materialien (Rasen, Wiese, Erde, Kies, Asphalt, Pflaster) als `DataArrayTexture`, `GroundKit.GLSL` mischt sie (`groundSurf`). Genutzt von `World.groundTile` (Innenstadt) und `Landscape.paintGround`/`terrainMaterial` (Umland); WebGPU: `NodeKit.groundSurf`. `?boden=0` = alter Boden |
 | `js/treegen.js` | Baumgenerator (seit 05.12.2026, siehe 7.10): `TreeGen.broadleaf(art, seed, detail)` (Linde, Ahorn, Eiche: Stamm, Hauptäste im goldenen Winkel, Seitenäste, Blattbüschel-Karten nach außen; nah und fern), `TreeGen.conifer(seed, detail)` (Fichte mit Astquirlen aus gekreuzten Zweigkarten), Blatt-/Nadeltextur `leafCanvas()` und Rinde `barkCanvas()` aus der Leinwand, kein Download. `?treegen=0` schaltet ab (alte Formen) |
 | `js/world.js` | Baut die Welt: Höhenmodell (Catmull-Rom auf 12,5 m verfeinert), Bodentextur (Leinwand, 1 px/m), Straßenbänder, Gebäude (LoD2-Flächen bzw. eigene Extrusion aus OSM, in 250-m-Kacheln für Sichtbarkeitsprüfung), Bäume (instanziert), Stadtplan. Dazu Kollision (`collideCircle`), `heightAt`, `insideBuilding`, `nearestRoad` |
 | `js/vehicle.js` | Automodelle (Pkw, Sportwagen mit Spoiler, Supersportwagen mit Heckflügel (aus dem Sportwagen abgeleitet, `CarModels.deriveSuper`), Taxi mit Dachschild, Streifenwagen mit Blaulicht), Fahrwerte je Typ, Arcade-Fahrphysik (Längs- und Seitenhaftung, Handbremse, Steigung, Teilschritte gegen Durchtunneln), Schaden, Brand, Wrack, Auto-gegen-Auto-Kollision |
@@ -1623,6 +1624,34 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   - Der Verkehr fährt weiter auf Schienen: er weicht nicht aus und bleibt bei Unfällen nur kurz stehen.
 
 ## 7. Nächste Schritte
+
+### 7.11 Realistische Bodenflächen (seit 30.12.2026)
+
+Auftrag: Das unscharfe Luftbild am Boden in Stadt, Dörfern und kleinen Orten durch passende Materialien ersetzen. Die
+Ackertexturen, Straßen, Gehwege, Gebäude, Bäume, Gewässer und Grundstücksgrenzen bleiben unverändert.
+
+- [x] **`js/ground.js`**: Kartendaten (Flächennutzung, Plätze, Höfe) ergeben je Kachel eine Nutzungskarte. Der Shader legt
+  danach Rasen, Wiese, Erde, Kies, Asphalt oder Pflaster an. Das Luftbild ist nur noch ein weichgezeichneter Hinweis auf
+  Grün oder befestigt und färbt leicht; erst ab 450–1100 m Abstand kommt es zurück (Vogelperspektive).
+- [x] Keine sichtbare Wiederholung: zwei verschobene Ausschnitte je Material, große Farbflecken, trockene Stellen.
+  Übergänge folgen der Höhe der Materialien (Halme über Fugen).
+- [x] Hohes Gras und einzelne Blumen auf ungemähten Flächen (`Landscape.makeMeadow`, eigener Zufall, damit der Feldbewuchs
+  gleich bleibt). Gemähter Rasen bekommt keine 3D-Büschel: Sie wirkten als dunkle Flecken.
+- [x] Unscharfe Foto-Säume an Feldrändern werden ebenfalls ersetzt. Die Ackerflächen selbst rechnen wie vorher.
+- [x] WebGPU-Zwilling. Stolperstein in three r186: Ein `select`-Knoten wird beim zweiten Gebrauch nicht nach `int`
+  umgewandelt, daher `.toVar()` vor `.depth()`.
+- [x] **Prüfung** (`bench/sections/boden.json`, 32 Ansichten in Innenstadt, Wohn- und Gewerbegebieten, Dörfern, Feldern):
+  Ackerflächen gegenüber `?boden=0` gleich (Nahansicht 0,1 % abweichende Pixel, nur Halme im Wind); Höhen, Kollision und
+  Straßensuche gleich (Prüfsumme 8eb0f135); Regen, Nacht, Stufen leicht und mobil, WebGPU ohne Fehler.
+- [x] Leistung: rund +0,1 bis +0,6 ms GPU in den ruhigen Messungen (Fernansichten schwanken auch ohne Änderung zu stark),
+  CPU ohne messbaren Unterschied. Einmalig beim Laden 1,2 s für die Materialien (leicht/mobil 0,5 s) und etwa 11 ms je Kachel.
+
+Offen:
+- [ ] Die Bodenart ist aus Karte und Foto geschätzt: Einzelne Höfe oder Wege können falsch als Rasen oder Pflaster erscheinen.
+  Parkwege, die in den Kartendaten fehlen, sind nicht als Wege erkennbar.
+- [ ] Marktplatz und Dächer hatten schon eigene Materialien bzw. Fototexturen und wurden nicht angefasst.
+- [ ] WebGPU: Kiesflächen in Dörfern erscheinen teils als Gras (Foto dort ohne Weichzeichnung); Laub weiter zu dunkel (7.10).
+- [ ] Möglich: echte CC0-Fototexturen (Poly Haven, ambientCG) statt der erzeugten Materialien; Download braucht Freigabe.
 
 ### 7.10 Bäume aus dem Generator (seit 05.12.2026)
 
