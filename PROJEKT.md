@@ -127,7 +127,7 @@ Build-Schritt veröffentlichen (Vercel: Repository importieren, kein Build-Befeh
 | Gebäude, die in LoD2 fehlen (Neubauten, Container, Randgebäude) | ≈ 160 | OSM `building`, mit geschätzter Höhe und Walmdach |
 | Straßen und Wege (eigene Breiten, Mittellinien, Gehwege) | 3.420 | OSM `highway` |
 | Flächen (Parks, Wald, Wiesen, Wasser, Sportplätze …) | 337 | OSM `landuse`, `leisure`, `natural` |
-| Bäume (echte Einzelbäume plus Wald und Parks aufgefüllt) | ≈ 17.000 | OSM `natural=tree` und Flächen |
+| Bäume (gemessene Standorte und Höhen, siehe 7.12) | 30.000 in der Innenstadt, 2,36 Mio. im Landkreis | „Einzelbäume“ der Bayerischen Vermessungsverwaltung (CC BY 4.0), ergänzt aus OSM `natural=tree` |
 | Straßennetz für den KI-Verkehr | 898 Knoten / 1.031 Kanten | befahrbare Straßen |
 | Gelände (seit v3.32.0) | 73 × 52 Punkte im 50-m-Raster (Mittel ±25 m) plus Feinraster 289 × 205 (≈ 12,4 m, `data/terrain-fine.js`), 287–456 m ü. NN | DGM1 der Bayerischen Vermessungsverwaltung (1-m-Raster, CC BY 4.0), 20 Kacheln à 1 × 1 km; vorher EU-DEM 25 m |
 | Luftbilder (Boden und Dächer) | 24 Kacheln à ≈ 600 × 640 m, ≈ 0,6 m pro Pixel, 5 MB | DOP 40 der Bayerischen Vermessungsverwaltung (CC BY 4.0), WMS `geoservices.bayern.de/od/wms/dop/v1/dop40` |
@@ -140,7 +140,7 @@ Build-Schritt veröffentlichen (Vercel: Repository importieren, kein Build-Befeh
 | Umland: Luftbilder | 1.055 Kacheln à 512 × 512 px (≈ 1,9 m pro Pixel), 60 MB | Bayern: DOP 40 (CC BY 4.0); Thüringer Gebiet: GDI-Th `th_dop` (CC BY 4.0, „© GDI-Th“); Mischkacheln setzt der Browser zusammen |
 | Schnellreiseziele | 12 in der Stadt + 18 Orte und Sehenswürdigkeiten im Landkreis | Marktplatz, Rathaus, St. Moriz, Schloss Ehrenburg, Landestheater, Hofgarten, Veste, Albertsplatz, Kongresshaus Rosengarten, Bahnhof, Bismarckturm, Hexenturm |
 
-Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Luftbilder und 3D-Gebäudemodelle LoD2: Bayerische
+Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Luftbilder, 3D-Gebäudemodelle LoD2 und Einzelbäume (bearbeitet): Bayerische
 Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0). Luftbilder Thüringen: © GDI-Th (CC BY 4.0). Gelände
 (seit v3.32.0): DGM1/DGM5 der Bayerischen Vermessungsverwaltung (CC BY 4.0, auf das Spielraster gemittelt); Höhen in
 Thüringen: Terrarium (Mapzen, AWS Open Data). Die Quellenangaben werden im Spiel unten rechts angezeigt
@@ -166,6 +166,7 @@ und müssen dort bleiben.
 | `js/signals.js` | Verkehrsregelung (seit v3.14.0, `TrafficControl` als `region.control`): Ampelkreuzungen (Knoten mit ≥ 3 Straßen und OSM-Ampel/Furt bis 32 m) und Fußgängerampeln auf der Strecke, Schaltung je Ort (`state`: Gruppe 0 = Arme parallel zum ersten, Gruppe 1 quer; 13 s grün, 2,5 s gelb, 1,5 s alles rot, 1 s rot-gelb; Fußgängerampel 40-s-Umlauf), Regeln je Arm (`rules`: Halt-/Wartelinie, Haifischzähne, Fahrbahnpfeile, Lage der Linie hinter einer Furt), Haltepunkte je Kante für den Verkehr (`stopsOn`), Masten mit Lichtern als Instanzen je Kachel bzw. Innenstadt (`build`, Lichter alle 0,15 s in der Nähe geschaltet) |
 | `js/tile-worker.js` | Höhengitter einer Umland-Kachel (seit v3.12.0, `TileHeights`): Catmull-Rom aus dem groben Raster, Kleinrelief (an Straßen auslaufend), ausgehobene Gewässer, `roadNear`. Läuft als normales Skript (Region rechnet damit dringende Kacheln) und als Worker (Region bestellt die Höhen der nächsten Kacheln vorab, `prefetch`; Ergebnis bitgleich). Ohne Worker: `file://` oder `?worker=0` |
 | `js/ground.js` | Realistische Bodenflächen (seit 30.12.2026, siehe 7.11): `GroundKit.paint` malt je Luftbildkachel eine Nutzungskarte (Bewuchs, Wildheit, Bodenart, zuständig), `GroundKit.textures` setzt 6 Materialien (Rasen, Wiese, Erde, Kies, Asphalt, Pflaster) aus den Fototexturen in `assets/boden/` als `DataArrayTexture` zusammen (Ersatz: selbst gemalt), `GroundKit.GLSL` mischt sie (`groundSurf`). Genutzt von `World.groundTile` (Innenstadt) und `Landscape.paintGround`/`terrainMaterial` (Umland); WebGPU: `NodeKit.groundSurf`. `?boden=0` = alter Boden |
+| `js/treedata.js` | Amtliche Baumstandorte (seit 30.12.2026, siehe 7.12): `TreeData.request(i, j)` lädt `data/baeume/{i}_{j}.bin`, `core(R)` Bäume der Innenstadt, `covered` Abdeckung (Bayern), `scale` Maßstab aus der Baumhöhe, `conifer` Nadelbaum ja/nein. `?baeume=0` = OSM und Zufall wie früher |
 | `js/treegen.js` | Baumgenerator (seit 05.12.2026, siehe 7.10): `TreeGen.broadleaf(art, seed, detail)` (Linde, Ahorn, Eiche: Stamm, Hauptäste im goldenen Winkel, Seitenäste, Blattbüschel-Karten nach außen; nah und fern), `TreeGen.conifer(seed, detail)` (Fichte mit Astquirlen aus gekreuzten Zweigkarten), Blatt-/Nadeltextur `leafCanvas()` und Rinde `barkCanvas()` aus der Leinwand, kein Download. `?treegen=0` schaltet ab (alte Formen) |
 | `js/world.js` | Baut die Welt: Höhenmodell (Catmull-Rom auf 12,5 m verfeinert), Bodentextur (Leinwand, 1 px/m), Straßenbänder, Gebäude (LoD2-Flächen bzw. eigene Extrusion aus OSM, in 250-m-Kacheln für Sichtbarkeitsprüfung), Bäume (instanziert), Stadtplan. Dazu Kollision (`collideCircle`), `heightAt`, `insideBuilding`, `nearestRoad` |
 | `js/vehicle.js` | Automodelle (Pkw, Sportwagen mit Spoiler, Supersportwagen mit Heckflügel (aus dem Sportwagen abgeleitet, `CarModels.deriveSuper`), Taxi mit Dachschild, Streifenwagen mit Blaulicht), Fahrwerte je Typ, Arcade-Fahrphysik (Längs- und Seitenhaftung, Handbremse, Steigung, Teilschritte gegen Durchtunneln), Schaden, Brand, Wrack, Auto-gegen-Auto-Kollision |
@@ -244,6 +245,7 @@ und müssen dort bleiben.
 | `tools/fetch-ortho.js` | Lädt die Luftbildkacheln nach `data/ortho/` (Kachelgrenzen liegen auf Linien des Geländegitters) und schreibt `data/ortho/tiles.js` |
 | `data/ortho/` | Luftbildkacheln `r{zeile}_c{spalte}.jpg` und `tiles.js` (Lage der Kacheln) |
 | `tools/fetch-lod2.js` | Lädt die LoD2-Kacheln für den Ausschnitt von `download1/2.bayernwolke.de` und prüft sie mit den SHA-256-Summen aus der Metalink-Datei `geodaten.bayern.de/odd/a/lod2/citygml/meta/metalink/09.meta4` |
+| `tools/convert-trees.js` | `data/raw/baeume/125004_baeume.gpkg` und OSM-Rohdaten → `data/baeume.js` (Innenstadt, Abdeckung) und `data/baeume/*.bin` (4 Byte je Baum); ≈ 20 s, Node ab 22.5 |
 | `tools/convert-lod2.js` | CityGML → `data/lod2.js`: Wand-, Dach- und Bodenflächen, UTM → Länge/Breite → Spielmeter (`projX`/`projZ` wie in `convert.js`), Höhen relativ zu `terrain.base`, Wände nach außen und Dächer nach oben gedreht, Namen und Typen aus OSM |
 | `tools/convert.js` | Rohdaten → `data/coburg.js` (Projektion in Meter, Gebäudehöhen, Straßenbreiten, Multipolygone, Straßennetz, Gelände) |
 | `server.js`, `start.bat`, `start-lan.bat` | Webserver ohne Abhängigkeiten auf Port 8175 (`--lan` Heimnetz, `--public` Hosting), hängt den Mehrspieler-Server an; `/api/rooms` (Lobby-Liste), `/api/health` |
@@ -1624,6 +1626,23 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   - Der Verkehr fährt weiter auf Schienen: er weicht nicht aus und bleibt bei Unfällen nur kurz stehen.
 
 ## 7. Nächste Schritte
+
+### 7.12 Bäume an den richtigen Stellen (seit 30.12.2026)
+
+- [x] **Amtliche Baumstandorte** („Einzelbäume“, Gebiet 125004 Coburg, Stand 2025, 3,03 Mio. Bäume, CC BY 4.0) ersetzen die
+  Zufallsbäume in Innenstadt, Dörfern, Feldflur und Wald, nah und in den fernen Kacheln. Rohdatei (332 MB) nur lokal in
+  `data/raw/baeume/`; Adresse und Format stehen in `tools/convert-trees.js`. Im Spiel 9,4 MB, je Kachel höchstens 32 KB.
+- [x] Lage geprüft: 7.051 OSM-Bäume zugeordnet, mittlerer Abstand 1,3 m, kein Versatz; im Hofgarten deckungsgleich mit dem Luftbild.
+- [x] **Höhe gemessen** (Wald meist 20–28 m, früher höchstens ≈ 13 m). Kronenbreite geschätzt, Form höchstens 2-fach gestreckt.
+- [x] OSM liefert die Baumart, wo sie eingetragen ist, und fehlende Bäume. Sonst Nadelbäume im Wald in Beständen (geschätzt).
+- [x] Bäume in Häusern und im Wasser fallen weg, frei stehende auf der Fahrbahn rücken bis 4 m an den Rand. Kein geparktes
+  Auto auf einem Baum (`ParkKit.treeOn`). Orte, Rennstarts, Landeplätze und Story-Koordinaten sind frei.
+- [x] Büsche, Hecken und Waldränder weiter geschätzt (die Messung beginnt bei 5 m Höhe). Außerhalb Bayerns wie bisher OSM und Zufall.
+- [x] Ausgedünnt wird nur Wald: höchstens 8.000 Bäume je Kachel, Innenstadt 42 % der Waldbäume, mobil 50 %, leicht 40 % davon.
+- [x] Leistung gegen `?baeume=0`: voll +0,8 bis +2,3 ms GPU in Stadt und Dorf, mobil ≈ +0,5 ms (bester Lauf); CPU gleich.
+- [ ] Bekannt (schon vorher): in weiten Fernsichten manchmal ein dunkler Strich am Horizont (Gelände jenseits ≈ 5,3 km gilt
+  der Nachbearbeitung wegen der Tiefenschwelle 0,99999 in `js/post.js` vermutlich als Himmel und bekommt keinen Dunst).
+- [ ] Möglich: Laub- und Nadelbäume aus dem Infrarot-Luftbild (DOP20 CIR) unterscheiden.
 
 ### 7.11 Realistische Bodenflächen (seit 30.12.2026)
 

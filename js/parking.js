@@ -37,6 +37,17 @@ const ParkKit = {
     return out;
   },
 
+  // steht auf dem Stellplatz ein Baum (Baumscheibe)? R.trees: Innenstadt, sonst die Bäume der Kachel
+  treeOn(R, t, s) {
+    const T = R.trees || t.trees, g = R.trees ? R.treeGrid : t.treeGrid;
+    if (!T || !g) return false;
+    for (const k of g.query(s.x, s.z, 4, [])) {
+      const dx = T[k * 3] - s.x, dz = T[k * 3 + 1] - s.z, r = T[k * 3 + 2];
+      if (Math.abs(dx * s.nx + dz * s.nz) < 2.5 + r && Math.abs(dx * s.nz - dz * s.nx) < 1.1 + r) return true;
+    }
+    return false;
+  },
+
   // Formen je Autoart: Lack und alles Übrige (Glas, Zierteile, Leuchten, Räder) als ein dunkler Körper
   shapes(kind) {
     const C = this._shapes || (this._shapes = {});
@@ -82,7 +93,7 @@ const ParkKit = {
     // seit v3.20.0: Belegung gleichmäßig über alle Flächen der Kachel (vorher füllten die ersten Flächen die Höchstzahl)
     const cars = [], max = t.parkMax || PARK.max, fill = Math.min(PARK.fill, 1.15 * max / Math.max(1, kept.length));
     for (const s of kept) {
-      if (cars.length >= max || this.hash(s.x, s.z, 1) > fill) continue;
+      if (cars.length >= max || this.hash(s.x, s.z, 1) > fill || this.treeOn(R, t, s)) continue;
       const kind = PARK.kinds[Math.floor(this.hash(s.x, s.z, 2) * PARK.kinds.length)];
       const pal = kindPalette(kind), color = pal[Math.floor(this.hash(s.x, s.z, 3) * pal.length)];
       // vorwärts oder rückwärts eingeparkt
@@ -113,6 +124,7 @@ const ParkKit = {
   buildCore(R) {
     const W = R.world, C = R.core, lots = [];
     const A = {
+      trees: W.trees, treeGrid: W.treeGrid,
       insideBuilding: (x, z, m) => W.insideBuilding(x, z, m),
       nearRoad: (x, z, m) => !!W.nearRoad(x, z, m),
       walkAt: () => null,

@@ -602,14 +602,21 @@ class Region {
     // rechnet sie selbst), solange baut update() andere Aufträge
     for (const w of want) if (!w.trees && !w.life) this.prefetch(w);
     if (this.hcache.size > 24) for (const [k, c] of this.hcache) if (c.hg0 && !want.some(w => w.key === k)) this.hcache.delete(k);
-    const ready = w => w.trees || w.life || !this.hw || (c => c && (c.hg0 || performance.now() - c.pending > 1500))(this.hcache.get(w.key));
+    // gemessene Baumstandorte (js/treedata.js) für Bäume und ferne Wälder rechtzeitig holen
+    const TD = typeof TreeData !== 'undefined' && TreeData.M ? TreeData : null;
+    if (TD) {
+      for (const w of want) if (w.st === 2 && w.d < REGION.trees + 300) TD.request(w.ti, w.tj);
+      for (const w of farWant) if (w.st === 2) TD.request(w.ti, w.tj);
+    }
+    const treesHere = w => { const e = TD && w.st === 2 ? TD.request(w.ti, w.tj) : null; return !e || e.state !== 'lädt'; };
+    const ready = w => w.trees ? treesHere(w) : w.life || !this.hw || (c => c && (c.hg0 || performance.now() - c.pending > 1500))(this.hcache.get(w.key));
     // sonst ein Auftrag nach dem anderen, bis die Zeit für dieses Bild um ist
     const until = performance.now() + REGION.sliceMs;
     while (performance.now() < until) {
       if (!this.job) {
         let w = want.find(w => !(force || w.d < 350) && ready(w));
         if (w) want.splice(want.indexOf(w), 1);
-        else w = farWant.shift(); // ferne Kacheln zuletzt
+        else { const n = farWant.findIndex(treesHere); w = n < 0 ? null : farWant.splice(n, 1)[0]; } // ferne Kacheln zuletzt
         if (!w) break;
         this.job = this.startJob(w);
         if (!this.job) continue;
@@ -885,14 +892,29 @@ class Region {
         yield;
         const rnd = U.rng(f.key * 29 + 11), lists = [[], []];
         let budget = 6000;
+        let real = typeof TreeData !== 'undefined' ? TreeData.request(f.ti, f.tj) : null;
+        if (real && real.state !== 'da') real = null;
+        const have = real ? (x, z) => TreeData.covered(f.ti, f.tj, (x - x0) / this.tw, (z - z0) / this.th) : () => false;
+        if (real) {
+          const TA = this.treeAssets();
+          for (let k = 0, n = Math.min(real.u.length, budget); k < n; k++) {
+            if (k % 1500 === 1499) yield;
+            const [x, z, h, kind] = TreeData.decode(real.u, k, x0, z0, this.tw, this.th), needle = TreeData.conifer(x, z, kind) ? 1 : 0;
+            if (this.inCore(x, z)) continue;
+            const [s, sy] = TreeData.scale(needle ? TA.pine : TA.leaf, h, kind, needle);
+            lists[needle].push(x, z, s, sy);
+          }
+        }
         for (const { a, bb } of forests) {
           const hh = U.hashStr(a.k + a.p[0] + ',' + a.p[1]), conifer = 0.15 + (hh % 100) / 100 * 0.7;
           const count = Math.min(Math.round(Math.abs(U.polyArea(a.p)) / 115), budget);
           for (let k = 0, tries = 0; k < count && tries < count * 2; tries++) {
             const x = bb.minX + rnd() * (bb.maxX - bb.minX), z = bb.minZ + rnd() * (bb.maxZ - bb.minZ);
             if (!U.pointInPoly(x, z, a.p) || (a.ho && a.ho.some(q => U.pointInPoly(x, z, q)))) continue;
-            lists[rnd() < conifer ? 1 : 0].push(x, z, 0.55 + Math.pow(rnd(), 0.7) * 1.15);
             k++;
+            if (have(x, z)) continue;
+            const s = 0.55 + Math.pow(rnd(), 0.7) * 1.15;
+            lists[rnd() < conifer ? 1 : 0].push(x, z, s, s * (0.85 + rnd() * 0.35));
           }
           budget -= count;
           if (budget <= 0) break;
@@ -901,12 +923,12 @@ class Region {
         const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
         f.forest = [];
         lists.forEach((L, kind) => {
-          const n = L.length / 3;
+          const n = L.length / 4;
           if (!n) return;
           const m = new THREE.InstancedMesh(imps[kind].geo, imps[kind].mat, n);
           for (let i = 0; i < n; i++) {
-            const x = L[i * 3], z = L[i * 3 + 1], s = L[i * 3 + 2];
-            q.setFromAxisAngle(up, rnd() * 6.28); ps.set(x, this.coarseAt(x, z) - 0.2, z); sc.set(s, s * (0.85 + rnd() * 0.35), s);
+            const x = L[i * 4], z = L[i * 4 + 1], s = L[i * 4 + 2];
+            q.setFromAxisAngle(up, rnd() * 6.28); ps.set(x, this.coarseAt(x, z) - 0.2, z); sc.set(s, L[i * 4 + 3], s);
             m.setMatrixAt(i, m4.compose(ps, q, sc));
             m.setColorAt(i, c.set(kind ? '#3f6634' : greens[Math.floor(rnd() * greens.length)]).multiplyScalar(0.85 + rnd() * 0.3));
           }
@@ -2563,8 +2585,29 @@ class Region {
       !(this.land && this.land.onTrack(x, z, t, m * 0.6));
     const onEdge = (x, z) => Math.abs(x - t.x0) < 0.6 || Math.abs(x - t.x1) < 0.6 || Math.abs(z - t.z0) < 0.6 || Math.abs(z - t.z1) < 0.6;
     const rT = U.rng(t.key * 31 + 7);
+    // amtliche Baumstandorte mit gemessener Höhe (js/treedata.js). Sind sie noch unterwegs (Schnellreise), stehen erst
+    // nur Büsche da, und die Kachel wird neu bepflanzt, sobald sie ankommen
+    let real = typeof TreeData !== 'undefined' ? TreeData.request(t.ti, t.tj) : null;
+    if (real && real.state === 'lädt') real.cbs.push(() => { if (this.loaded.get(t.key) === t && this.treesOn.has(t.key)) this.rebuildTrees(t); });
+    if (real && real.state === 'fehlt') real = null;
+    const have = real ? (x, z) => TreeData.covered(t.ti, t.tj, (x - t.x0) / this.tw, (z - t.z0) / this.th) : () => false;
+    const realGrid = new Set(), rk = (x, z) => Math.floor((x - t.x0) / 5) * 4096 + Math.floor((z - t.z0) / 5);
+    const nearReal = (x, z) => { for (let a = -5; a <= 5; a += 5) for (let b = -5; b <= 5; b += 5) if (realGrid.has(rk(x + a, z + b))) return true; return false; };
+    if (real && real.u) {
+      const inHouse = (x, z) => this.insideBuilding(x, z, 0.5, t), onRoad = (x, z) => this.nearRoad(x, z, 1.0, t);
+      for (let k = 0; k < real.u.length; k++) {
+        if (k % 400 === 399) yield;
+        if (TreeData.skip(real.u[k])) continue;
+        const q0 = TreeData.decode(real.u, k, t.x0, t.z0, this.tw, this.th), kind = q0[3];
+        if (this.inCore(q0[0], q0[1])) continue;
+        const q = this.world.placeTree(q0[0], q0[1], kind === 1, inHouse, onRoad);
+        if (!q || wet(q[0], q[1]) || (this.land && this.land.onTrack(q[0], q[1], t, 0.6))) continue;
+        realGrid.add(rk(q[0], q[1]));
+        pts.push([q[0], q[1], TreeData.conifer(q0[0], q0[1], kind) ? 1 : 0, 1, q0[2], kind]);
+      }
+    }
     // echte Einzelbäume (OSM): liegt einer durch geschätzte Straßenbreiten auf der Fahrbahn, an den Rand rücken
-    for (let i = 0; i < d.trees.length; i += 2) {
+    if (!real) for (let i = 0; i < d.trees.length; i += 2) {
       const q = this.world.offCarriageway(d.trees[i], d.trees[i + 1], 1.0), s = 0.8 + rT() * 0.6;
       if (q && !wet(q[0], q[1]) && !this.inCore(q[0], q[1])) pts.push([q[0], q[1], 0, s]);
     }
@@ -2582,7 +2625,9 @@ class Region {
       let made = 0;
       for (let tries = 0; made < count && tries < count * 3; tries++) {
         const x = bb.minX + rnd() * (bb.maxX - bb.minX), z = bb.minZ + rnd() * (bb.maxZ - bb.minZ);
-        if (!inside(x, z) || !free(x, z, 1.5)) continue;
+        if (!inside(x, z)) continue;
+        if (have(x, z)) { made++; if (!scrub || rnd() > 0.6 || !free(x, z, 1.5)) continue; pts.push([x, z, 2, 0.8 + rnd() * 0.9]); continue; }
+        if (!free(x, z, 1.5)) continue;
         if (scrub && rnd() < 0.6) pts.push([x, z, 2, 0.8 + rnd() * 0.9]);
         else pts.push([x, z, rnd() < conifer ? 1 : 0, forest ? 0.55 + Math.pow(rnd(), 0.7) * 1.15 : 0.75 + rnd() * 0.7]);
         made++;
@@ -2605,7 +2650,7 @@ class Region {
               const off = 0.5 + rnd() * 4.5, x = ax + (bx - ax) * s0 / len + nx * off, z = az + (bz - az) * s0 / len + nz * off;
               if (!free(x, z, 1.2)) continue;
               if (rnd() < 0.72) pts.push([x, z, 2, 0.7 + rnd() * 0.9]);
-              else pts.push([x, z, rnd() < conifer * 0.6 ? 1 : 0, 0.45 + rnd() * 0.45]);
+              else if (!have(x, z)) pts.push([x, z, rnd() < conifer * 0.6 ? 1 : 0, 0.45 + rnd() * 0.45]);
               made++;
             }
             continue;
@@ -2615,7 +2660,7 @@ class Region {
             const x = ax + (bx - ax) * s0 / len + nx * off, z = az + (bz - az) * s0 / len + nz * off;
             if (!free(x, z, 1.2)) continue;
             if (off < 3.5) pts.push([x, z, 2, 0.6 + rnd() * 0.8 + off * 0.08]);
-            else pts.push([x, z, rnd() < conifer * 0.6 ? 1 : 0, 0.38 + (off - 3) / 7 * 0.45 + rnd() * 0.2]);
+            else if (!have(x, z)) pts.push([x, z, rnd() < conifer * 0.6 ? 1 : 0, 0.38 + (off - 3) / 7 * 0.45 + rnd() * 0.2]);
             made++;
           }
         }
@@ -2636,13 +2681,13 @@ class Region {
       const along = (p, step, f) => { for (let k = 0; k + 3 < p.length; k += 2) { const ax = p[k], az = p[k + 1], bx = p[k + 2], bz = p[k + 3], L = Math.hypot(bx - ax, bz - az); for (let s0 = rT() * step; s0 < L; s0 += step * (0.8 + rT() * 0.4)) f(ax + (bx - ax) * s0 / L, az + (bz - az) * s0 / L, -(bz - az) / L, (bx - ax) / L); } };
       for (const h of rr.hedges) along(h.p, 1.7, (x, z, nx, nz) => { const o = (rT() - 0.5) * 0.9, px = x + nx * o, pz = z + nz * o; if (free(px, pz, 0.5)) pts.push([px, pz, 2, 0.85 + rT() * 0.5]); });
       if (rr.hedges.length && this.detailsOn) hedgeBody = this.hedgeBody(t, rr.hedges, free);
-      for (const r of rr.rows) along(r.p, 8, (x, z) => { if (free(x, z, 1)) pts.push([x, z, 0, 0.8 + rT() * 0.45]); });
+      for (const r of rr.rows) along(r.p, 8, (x, z) => { if (free(x, z, 1) && !(have(x, z) && nearReal(x, z))) pts.push([x, z, 0, 0.8 + rT() * 0.45]); });
     }
     // Gärten, Zäune, Einfahrten und Rundballen in den Dörfern
-    if (this.land && t.buildings.length) { yield; t.villageMeshes = yield* this.land.villageSteps(t, pts, free); }
+    if (this.land && t.buildings.length) { yield; t.villageMeshes = yield* this.land.villageSteps(t, pts, free, have); }
     yield;
     // Feldgehölze, Hecken und Einzelbäume, die das Luftbild zeigt, OSM aber nicht kennt
-    yield* this.photoVegSteps(t, pts, free);
+    yield* this.photoVegSteps(t, pts, free, have, nearReal);
     if (!pts.length) { if (t.canopy) t.canopy.visible = false; return; }   // auch ohne Bäume keine Hülle mehr in der Nähe
     yield;
     const A = this.treeAssets(), rnd = U.rng(t.key);
@@ -2657,9 +2702,10 @@ class Region {
     let k = 0;
     for (const p of pts) {
       if (++k % 1500 === 0) yield;
-      const s = p[3];
+      let s = p[3], sy = s * (0.85 + rnd() * 0.35);
+      if (p[4]) { [s, sy] = TreeData.scale(p[2] ? A.pine : A.leaf, p[4], p[5], p[2]); s *= 0.9 + rnd() * 0.2; }
       q.setFromAxisAngle(up, rnd() * 6.28);
-      ps.set(p[0], this.heightAt(p[0], p[1]) - 0.2, p[1]); sc.set(s, s * (0.85 + rnd() * 0.35), s);
+      ps.set(p[0], this.heightAt(p[0], p[1]) - 0.2, p[1]); sc.set(s, sy, s);
       m4.compose(ps, q, sc);
       const kind = p[2], cell = U.clamp(Math.floor((p[0] - t.x0) / cw), 0, N - 1) + N * U.clamp(Math.floor((p[1] - t.z0) / ch), 0, N - 1);
       if (kind === 2) {
@@ -2743,7 +2789,7 @@ class Region {
   // Gehölze aus dem Luftbild: dunkelgrüne Flecken außerhalb von Wald, Häusern, Straßen und Wasser werden zu Büschen
   // (Hecken, schmale Streifen) und Bäumen (große Flecken)
   photoVegetation(t, pts, free) { for (const _ of this.photoVegSteps(t, pts, free)); }
-  *photoVegSteps(t, pts, free) {
+  *photoVegSteps(t, pts, free, have = () => false, nearReal = null) {
     const img = this.photoImage(t);
     if (!img || !img.width || img.width < 64) return;
     t.photoVeg = true;
@@ -2772,7 +2818,10 @@ class Region {
         if (n < 3 || rnd() > 0.6) continue;
         const wx = t.x0 + (x + rnd()) / S * this.tw, wz = t.z0 + (y + rnd()) / S * this.th;
         if (!free(wx, wz, 1.2)) continue;
-        if (n >= 8 && rnd() < 0.45) pts.push([wx, wz, rnd() < 0.15 ? 1 : 0, 0.7 + rnd() * 0.6]);
+        // wo die Bäume gemessen sind, zeigt der dunkle Fleck deren Krone (nichts) oder ein niedriges Gehölz (Busch)
+        const known = have(wx, wz);
+        if (known && nearReal(wx, wz)) continue;
+        if (!known && n >= 8 && rnd() < 0.45) pts.push([wx, wz, rnd() < 0.15 ? 1 : 0, 0.7 + rnd() * 0.6]);
         else pts.push([wx, wz, 2, 0.8 + rnd() * 0.8]);
         made++;
       }

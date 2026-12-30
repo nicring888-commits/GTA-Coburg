@@ -180,11 +180,12 @@
     { src: 'data/region/ortho.js', what: 'Luftbilder Landkreis' },
     { src: 'data/region/ortho-ktx2.js', what: 'Luftbilder (KTX2)' },
     { src: 'data/region-rural.js', what: 'Feldwege und Hecken' },
+    { src: 'data/baeume.js', what: 'Bäume' },
     { src: 'data/roadnodes.js', what: 'Zebrastreifen und Ampeln' },
     { src: 'data/busstops.js', what: 'Bushaltestellen' },
     Q.hd && { src: 'data/region/ortho-hd.js', what: 'scharfe Luftbilder' },
   ].filter(Boolean);
-  const CODE = ['mp/protocol.js', 'js/mp-config.js'].concat(['settings', 'util', 'materials', 'post', 'atmosphere', 'water', 'landscape', 'ground', 'reality', 'facade-layout', 'treegen', 'world', 'urbanground', 'houses', 'archetypes', 'tile-worker', 'signals', 'region',
+  const CODE = ['mp/protocol.js', 'js/mp-config.js'].concat(['settings', 'util', 'materials', 'post', 'atmosphere', 'water', 'landscape', 'ground', 'reality', 'facade-layout', 'treegen', 'treedata', 'world', 'urbanground', 'houses', 'archetypes', 'tile-worker', 'signals', 'region',
     'vehicle', 'parking', 'carlights', 'lightcarpet', 'traffic', 'player', 'ui', 'fx', 'pedestrians', 'people', 'worldmodels', 'landmarks', 'props', 'townlife', 'bus', 'heli', 'driver', 'police', 'race', 'places', 'weapons', 'interiors',
     'property', 'venues', 'net-p2p', 'net', 'tsl-materials', 'tsl-facade', 'tsl-post', 'gfx-webgpu', 'mainmenu', 'story-dialogue', 'story-core', 'story-k1', 'story-k2', 'story-k3', 'story-k4', 'story-k5', 'story-k6', 'story-k7', 'tutorial'].concat(/[?&]bench\b/.test(location.search) ? ['bench'] : [], ['game', 'touch']).map(n => `js/${n}.js`));
 

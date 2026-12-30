@@ -951,7 +951,7 @@ Landscape.prototype.villageAssets = function () {
 // Gärten um Wohnhäuser: Zaun zur Straße mit Tor und Einfahrt, an den anderen Seiten Hecke oder Lattenzaun,
 // Obstbäume und Büsche im Garten (gehen als Punkte an buildTrees). Rundballen an Scheunen.
 // Generator (Zeitscheiben, js/region.js): gibt alle 25 Häuser die Kontrolle ab, liefert am Ende die Meshes
-Landscape.prototype.villageSteps = function* (t, pts, free) {
+Landscape.prototype.villageSteps = function* (t, pts, free, have = () => false) {
   const R = this.region, A = this.villageAssets(), rnd = U.rng(t.key * 101 + 9);
   const fences = { picket: [], rail: [], mesh: [], wall: [], privacy: [], site: [] }, bales = [];
   const drive = new Bucket(), drive2 = new Bucket(), white = new THREE.Color('#ffffff');
@@ -1056,7 +1056,10 @@ Landscape.prototype.villageSteps = function* (t, pts, free) {
     const ba = corners[back], bc = corners[(back + 1) % 4];
     for (let k = 0, n = 1 + Math.floor(rnd() * 3); k < n; k++) {
       const f = 0.2 + rnd() * 0.6, x = ba[0] + (bc[0] - ba[0]) * f + (cx - ba[0]) * 0.18, z = ba[1] + (bc[1] - ba[1]) * f + (cz - ba[1]) * 0.18;
-      if (free(x, z, 1.5)) pts.push([x, z, rnd() < 0.18 ? 1 : rnd() < 0.5 ? 2 : 0, 0.5 + rnd() * 0.3]);
+      if (free(x, z, 1.5)) {
+        const kind = rnd() < 0.18 ? 1 : rnd() < 0.5 ? 2 : 0, s = 0.5 + rnd() * 0.3;
+        pts.push([x, z, have(x, z) ? 2 : kind, s]);   // Standorte bekannt: nur Büsche
+      }
     }
   }
   this.siteFences(t, fences.site);

@@ -3727,15 +3727,21 @@ class World {
     const pts = [];
     const d = this.data;
     const wet = (x, z) => this.water && this.water.carveAt(x, z) > 0; // keine Bäume im Wasser
+    // amtliche Baumstandorte mit gemessener Höhe (js/treedata.js); ohne sie OSM-Einzelbäume und Zufall wie bisher
+    const real = this.region && typeof TreeData !== 'undefined' ? TreeData.core(window.COBURG_REGION) : null;
+    for (const t of real || []) {
+      const q = this.placeTree(t[0], t[1], t[3] === 1, (x, z) => this.insideBuilding(x, z, 0.5), (x, z) => this.nearRoad(x, z, 1.0));
+      if (q && !wet(q[0], q[1])) pts.push([q[0], q[1], TreeData.conifer(t[0], t[1], t[3]) ? 1 : 0, t[2], t[3]]);
+    }
     // echte Einzelbäume (OSM): liegt einer durch geschätzte Straßenbreiten auf der Fahrbahn, an den Rand rücken
-    for (let i = 0; i < d.trees.length; i += 2) {
+    if (!real) for (let i = 0; i < d.trees.length; i += 2) {
       const q = this.offCarriageway(d.trees[i], d.trees[i + 1], 1.0);
       if (q && !wet(q[0], q[1])) pts.push([q[0], q[1], 0]);
     }
     const keep = (x, z) => (!this.region || this.inCoreRect(x, z)) && !wet(x, z); // außerhalb pflanzt das Umland
     const DENSITY = { forest: 1 / 70, park: 1 / 500, cemetery: 1 / 300, allotments: 1 / 600, meadow: 1 / 2500, residential: 1 / 1800 };
     let budget = 16000;
-    for (const a of d.areas) {
+    if (!real) for (const a of d.areas) {
       const dens = DENSITY[a.k];
       if (!dens) continue;
       const area = Math.abs(U.polyArea(a.p));
@@ -3780,10 +3786,11 @@ class World {
       const pm = pines.length ? new THREE.InstancedMesh(pineGeo, leafMat, pines.length) : null;
       let pi = 0;
       list.forEach((t, i) => {
-        const s = 0.7 + rnd() * 0.65;
+        let s = 0.7 + rnd() * 0.65, sy = s * (0.85 + rnd() * 0.3);
+        if (t[3]) { [s, sy] = TreeData.scale(t[2] ? pineGeo : TA.crowns[kind[i]], t[3], t[4], t[2]); s *= 0.9 + rnd() * 0.2; }
         const y = this.heightAt(t[0], t[1]) - 0.2;
         q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
-        ps.set(t[0], y, t[1]); sc.set(s, s * (0.85 + rnd() * 0.3), s);
+        ps.set(t[0], y, t[1]); sc.set(s, sy, s);
         m4.compose(ps, q, sc);
         const wj = kind[i] + 1; wms[wj].setMatrixAt(wi[wj]++, m4);
         const col = new THREE.Color(t[2] ? '#3f6634' : greens[Math.floor(rnd() * greens.length)]).multiplyScalar(0.85 + rnd() * 0.3);
@@ -3875,6 +3882,15 @@ class World {
 
   // Punkt (Baum, Laterne) von Fahrbahnen weg an den Fahrbahnrand rücken (Abstand m zur Kante). Gibt [x, z] zurück,
   // oder null, wenn dort kein Platz ist (z. B. zwischen zwei Fahrbahnen)
+  // gemessener Baum: nicht im Haus; im Wald nicht auf der Straße, frei stehend an den Fahrbahnrand (höchstens 4 m)
+  placeTree(x, z, forest, inHouse, onRoad) {
+    if (inHouse(x, z)) return null;
+    if (!onRoad(x, z)) return [x, z];
+    if (forest) return null;
+    const q = this.offCarriageway(x, z, 1.0);
+    return q && Math.hypot(q[0] - x, q[1] - z) <= 4 && !inHouse(q[0], q[1]) ? q : null;
+  }
+
   offCarriageway(x, z, m) {
     for (let it = 0; it < 4; it++) {
       let hit = null, hd = 0, hc = null;

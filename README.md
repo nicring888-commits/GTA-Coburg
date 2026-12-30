@@ -53,7 +53,7 @@ bleiben im Browser gespeichert.
 ## Daten und Quellen
 
 - Kartendaten © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) (ODbL)
-- Luftbilder (DOP) und 3D-Gebäudemodelle (LoD2): Bayerische Vermessungsverwaltung – [www.geodaten.bayern.de](https://geodaten.bayern.de/opengeodata/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de))
+- Luftbilder (DOP), 3D-Gebäudemodelle (LoD2) und Einzelbäume (bearbeitet): Bayerische Vermessungsverwaltung – [www.geodaten.bayern.de](https://geodaten.bayern.de/opengeodata/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de))
 - Höhen: EU-DEM über opentopodata.org
 
 Die Quellenangaben stehen auch im Spiel unten rechts und müssen dort bleiben.
