@@ -542,7 +542,9 @@ class BusSystem {
       const car = b.car;
       if (!car) continue;
       const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
-      out.push({ x: car.x, z: car.z, vx: car.vx, vz: car.vz }, { x: car.x - fx * 4.2, z: car.z - fz * 4.2 }, { x: car.x + fx * 4.2, z: car.z + fz * 4.2 });
+      // held: steht im Verkehr (Ampel), nicht am Halt – dann überholt ihn niemand (js/traffic.js)
+      const held = b.state === 'drive', m = k => ({ x: car.x + fx * k, z: car.z + fz * k, y: car.y, vx: car.vx, vz: car.vz, bus: true, held });
+      out.push(m(0), m(-4.2), m(4.2));
     }
     return out;
   }

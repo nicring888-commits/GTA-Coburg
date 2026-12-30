@@ -419,6 +419,7 @@ class Weapons {
     // Schüsse scheuchen die Leute auf; vor den Augen der Polizei gibt es einen Stern
     const px = vehicle ? vehicle.x : p.x, pz = vehicle ? vehicle.z : p.z;
     this.peds.panic(px, pz, 35);
+    if (this.police.traffic) this.police.traffic.scare(px, pz, 45);
     if (this.police.stars === 0 && this.reportT <= 0) {
       this.reportT = 1.5;
       if (this.police.witness(px, pz, 90)) this.police.crime(0, 'Schüsse! Die Polizei hat es gesehen', 1);

@@ -242,7 +242,9 @@ Format: **Ort** · Ablauf · Erfolg · Belohnung · Übergang. Orte sind reale O
     Danach **Abspann** (Mitwirkende, Quellen, eigene Statistik; Esc überspringt) und **freies Spiel**: keine Story-Marker,
     Spielstand „Story abgeschlossen (Ende X)“, Epilog-SMS. „Neues Spiel“ startet die Geschichte für einen anderen Weg.
 
-## 6. Nebenmissionen (Plan)
+## 6. Nebenmissionen
+
+Seit v3.35.0 im Spiel (`js/jobs.js`): Kfz Weber, Taxi, Erwins Lieferdienst, Voss-Plakate. Der Rest ist Plan.
 
 - **Kfz Weber** (ab Kapitel 1): Reparatur- und Abschleppaufträge, Teile holen – Geld und Tobi +.
 - **Taxi** (im Taxi `F`): Fahrgäste zwischen Sehenswürdigkeiten, Trinkgeld nach Tempo und Fahrstil.

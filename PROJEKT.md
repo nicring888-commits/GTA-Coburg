@@ -3,7 +3,7 @@
 > Lebendes Projektdokument. Wird bei jeder Arbeitssitzung aktualisiert:
 > Stand, Änderungen und **nächste Schritte** stehen immer hier.
 
-**Version:** 3.34.0 „Tutorial“ (01.12.2026, Branch `fix/strassen-gelaende-tutorial`; zuletzt auf `main`: 3.33.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 30.12.2026
+**Version:** 3.35.0 „Navi, Verkehr und Nebenjobs“ (30.12.2026, Branch `reality/phase1`, auf `main` übernommen; Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 30.12.2026
 
 ---
 
@@ -170,7 +170,9 @@ und müssen dort bleiben.
 | `js/treegen.js` | Baumgenerator (seit 05.12.2026, siehe 7.10): `TreeGen.broadleaf(art, seed, detail)` (Linde, Ahorn, Eiche: Stamm, Hauptäste im goldenen Winkel, Seitenäste, Blattbüschel-Karten nach außen; nah und fern), `TreeGen.conifer(seed, detail)` (Fichte mit Astquirlen aus gekreuzten Zweigkarten), Blatt-/Nadeltextur `leafCanvas()` und Rinde `barkCanvas()` aus der Leinwand, kein Download. `?treegen=0` schaltet ab (alte Formen) |
 | `js/world.js` | Baut die Welt: Höhenmodell (Catmull-Rom auf 12,5 m verfeinert), Bodentextur (Leinwand, 1 px/m), Straßenbänder, Gebäude (LoD2-Flächen bzw. eigene Extrusion aus OSM, in 250-m-Kacheln für Sichtbarkeitsprüfung), Bäume (instanziert), Stadtplan. Dazu Kollision (`collideCircle`), `heightAt`, `insideBuilding`, `nearestRoad` |
 | `js/vehicle.js` | Automodelle (Pkw, Sportwagen mit Spoiler, Supersportwagen mit Heckflügel (aus dem Sportwagen abgeleitet, `CarModels.deriveSuper`), Taxi mit Dachschild, Streifenwagen mit Blaulicht), Fahrwerte je Typ, Arcade-Fahrphysik (Längs- und Seitenhaftung, Handbremse, Steigung, Teilschritte gegen Durchtunneln), Schaden, Brand, Wrack, Auto-gegen-Auto-Kollision |
-| `js/traffic.js` | KI-Verkehr auf dem Straßennetz: fährt rechts, beachtet Einbahnstraßen, bremst vor Kurven, Hindernissen und dem Spieler; seit v3.14.0 Verkehrsregeln (`ruleLimit`: rote Ampel, Stopp, Vorfahrt achten mit `clear`, Zebrastreifen mit `crossingBusy`) |
+| `js/traffic.js` | KI-Verkehr auf dem Straßennetz: fährt rechts, beachtet Einbahnstraßen, bremst vor Kurven, Hindernissen und dem Spieler; seit v3.14.0 Verkehrsregeln (`ruleLimit`: rote Ampel, Stopp, Vorfahrt achten mit `clear`, Zebrastreifen mit `crossingBusy`); seit v3.35.0 Reaktionen (`react`, `crashStep`, `scare`, `honkedAt`, siehe 7.13) |
+| `js/navi.js` | Navigation (seit v3.35.0, siehe 7.13): `Navi` mit eigenem Wegpunkt (`set`, `clear`, gespeichert in `save.wp`) und Auftragsziel (`setJob`, hat Vorrang), Routensuche `find`, Abbiegehinweise, Tafel `#nav-panel` |
+| `js/jobs.js` | Nebenjobs (seit v3.35.0, siehe 7.13): `Jobs` mit Taxi, Erwins Lieferdienst, Kfz Weber (Panne, Bestellung) und Voss-Plakaten; Tafel `#job-panel`, Stand in `save.jobs`; `?jobs=0` schaltet sie ab |
 | `js/player.js` | Spielfigur mit Lauf-Animation, Springen, Kollision mit Häusern, Bäumen und Autos; mit anderem Aussehen auch Polizisten |
 | `js/ui.js` | Minikarte (dreht mit, Markierungen für Polizei, Checkpoints, Rennstarts, Läden, ferne am Rand), großer Stadtplan (Zoom, Verschieben, Klick = Reise), Ortsschilder, Geld, Sterne, Lebens- und Schadensbalken, große Meldungen |
 | `js/game.js` | Szene, Licht und Schatten (folgt dem Spieler, Größe je Qualitätsstufe), Tag/Nacht folgt der Uhr (`syncNight`), Eingabe, Kamera (weicht Hauswänden aus), Ton (WebAudio: Motor, Hupe, Aufprall, Martinshorn, Explosion, Signaltöne), Spielstand (Geld, Leben), Spawn am Bahnhof, Straftaten, Verhaftet/Erledigt, Feuer und Explosionen, Lackiererei und Händler, Hauptschleife |
@@ -339,6 +341,8 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
 
 ## 6. Stand
 
+- ✅ v3.35.0 (30.12.2026, Branch `reality/phase1`): **Navigation, reagierender Verkehr, Nebenjobs** (7.13). Mit dieser Version gehen
+  auch die Arbeiten aus 7.7 bis 7.12 auf `main`: Straßen und Tutorial, realistische Gebäude, Menschen, Weltobjekte, Bäume, Böden.
 - ✅ v3.34.0 (01.12.2026, Branch `fix/strassen-gelaende-tutorial`): **Straßen ohne durchstoßenden Boden, Tutorial.**
   - **Boden in der Straße behoben** (seit dem DGM1-Gelände in v3.32.0): Die Fahrbahnbänder tasten das Gelände nur alle
     4 m an ihren Kanten ab, das DGM1-Gelände hat dazwischen Kuppen. Gemessen stießen 1 % der Fahrbahnfläche der
@@ -1623,9 +1627,32 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   - KI-Gegner verschrammen sich in der engen Altstadt (deshalb robustere Autos); Rennbalance (Tempo der Gegner,
     Preisgeld) ist geschätzt.
   - Polizisten schießen nicht, es gibt keine Waffen und keine Fußgänger.
-  - Der Verkehr fährt weiter auf Schienen: er weicht nicht aus und bleibt bei Unfällen nur kurz stehen.
 
 ## 7. Nächste Schritte
+
+### 7.13 Navigation, reagierender Verkehr, Nebenjobs (v3.35.0, 30.12.2026)
+
+- [x] **Wegpunkt mit Navigation** (`js/navi.js`): Klick auf den Stadtplan oder einen Ort in der Liste setzt ihn, Klick auf den
+  Wegpunkt löscht ihn. Route auf Karte und Minikarte, Tafel mit nächstem Abbiegen, Straße, Strecke und Zeit, Kreisverkehre mit
+  Ausfahrt. Beachtet Einbahnstraßen im Auto. Zu Fuß gilt in der Innenstadt
+  das Netz aller Wege (`walkNet`: Fußgängerzone, Gassen, Treppen, Plätze), außerhalb das Straßennetz ohne Einbahnregeln. Sucht nur im zusammenhängenden Hauptnetz (11.452 von 11.660 Knoten),
+  höchstens 7 ms je Route quer durch den Landkreis. Schnellreise gibt es weiter als Knopf am Wegpunkt.
+  Fußwege durch Häuser (Durchgänge sind im Spiel zugebaut) fallen weg. Fußrouten ab Markt: im Mittel 1,3 × Luftlinie.
+  Nebenbei behoben: Die Schnellreise setzte die Figur bei „Bahnhof“ zwischen die Wände des Gebäudes.
+- [x] **Verkehr, der reagiert** (`js/traffic.js`): hält Abstand zum Vordermann, fährt um stehende Autos und Personen herum (wartet auf
+  Gegenverkehr), hupt, wendet nach 16 s ohne Durchkommen, macht bei Blaulicht und Hupe Platz, weicht bei Frontalfahrt aus,
+  flieht vor Schüssen und Explosionen. Hart gerammte Autos rollen mit echter Physik aus, blinken und fädeln wieder ein.
+- [x] **Alter Fehler behoben:** 27 Einbahnstücke ohne Ausfahrt (z. B. Ende der Judengasse) hielten Autos für immer fest;
+  `findTraps` nimmt sie aus dem Netz des Verkehrs. Gemessen an drei Orten je 120 s gegen v3.34.0 (gleiche Zufallsfolge):
+  stehende Autos 3–11 % statt 7–23 %, längstes Stehen 21 s statt 100 s, Rechenzeit gleich (0,12 ms je Bild).
+- [x] **Nebenjobs** (`js/jobs.js`), nur offline und nicht während Missionen, Rennen oder in Innenräumen:
+  Taxi (im Taxi `F`; Trinkgeld nach Tempo und Fahrstil), Erwins Lieferdienst am Markt (drei Lieferungen auf Zeit), Kfz Weber
+  (abwechselnd Pannenauto heil herbringen und bestelltes Modell besorgen), 20 Voss-Plakate zum Abreißen (`E`).
+- [ ] Bezahlung und Zeiten nach echtem Spielen nachstellen; bisher nur in Simulationen durchgespielt.
+- [ ] Auf echten Smartphones prüfen (Tafeln bisher nur in der Handy-Ansicht des Browsers geprüft).
+- [ ] Offen aus `STORY.md` 6: Sarahs Fotoaufträge, Zufallsbegegnungen, besondere Fahrzeuge.
+- Messfalle: Ampeln laufen nach `performance.now()`; in geraffter Simulation bleiben sie sonst stehen. Für Verkehrstests
+  `performance.now` mit der simulierten Zeit ersetzen.
 
 ### 7.12 Bäume an den richtigen Stellen (seit 30.12.2026)
 
@@ -2181,7 +2208,7 @@ Offen:
 - [x] Kapitel 7 (Missionen 31–35), drei Enden, Abspann, freies Spiel (v3.29.0) – Phase 5 fertig, Story komplett.
 - [x] v3.29.0 auf `main` übernommen und gepusht.
 - [ ] Ganze Story einmal mit echter Steuerung durchspielen (Schleichen, Fußverfolgungen, Polizeiflucht, Rammen, Tempo der Verfolgungen).
-- [ ] Nebenmissionen (`STORY.md` 6): Kfz-Weber-Aufträge, Taxi, Bratwurst-Lieferdienst, Voss-Plakate sammeln.
+- [x] Nebenmissionen (`STORY.md` 6): Kfz-Weber-Aufträge, Taxi, Bratwurst-Lieferdienst, Voss-Plakate sammeln (v3.35.0, siehe 7.13).
 - [ ] Polish: Lippen-/Kopfbewegung der 3D-Figuren, eigene Innenräume (Voss-Villa, Redaktion), Story-Musik.
 
 ### 7.1 Grafik-Fahrplan „GTA-V-Realismus, regionale Architektur, WebGPU“ (seit 02.11.2026)
@@ -2369,7 +2396,7 @@ Rohdaten. Zuletzt G10 WebGPU-Nachzug (PBR, Lichterteppich, Wasser-Strömung, Gel
 
 - [ ] Fußgänger als KI-Figuren auf Gehwegen und Plätzen
 - [x] ~~Brücken über die Itz mit eigener Höhe~~ Talbrücken seit v2.1.0; flache Itz-Brücken liegen weiter auf dem Gelände (das Flussbett ist dort nicht ausgehoben)
-- [ ] Spielziele: Taxi- oder Lieferaufträge zwischen Sehenswürdigkeiten, Sammelobjekte, Zeitrennen
+- [x] (v3.35.0) Spielziele: Taxi- oder Lieferaufträge zwischen Sehenswürdigkeiten, Sammelobjekte, Zeitrennen
 - [ ] Straßenlaternen aus OSM `highway=street_lamp` (Ampeln: erledigt in v3.14.0)
 - [ ] Touch-Steuerung für Smartphone und Tablet
 - [x] ~~Tag-Nacht-Wechsel fließend statt per Taste, dazu Wetter (Regen, Nebel)~~ Erledigt in v2.4.0 (Uhr, Abendrot, Wetter)
@@ -2392,10 +2419,11 @@ Rohdaten. Zuletzt G10 WebGPU-Nachzug (PBR, Lichterteppich, Wasser-Strömung, Gel
   Waffen-Pickups an versteckten Orten, Gangs, die zurückschießen
 - [ ] Fußgänger: an Zebrastreifen/Ampeln über die Straße, einander ausweichen, Verkehr hält für sie an
 - [ ] Weihnachtsmarkt im Winter; Ladenschilder genauer an die echte Ladentür setzen (Hausnummern-Positionen aus OSM `addr:*`)
-- [ ] Missionen (Taxi-Fahrten, Kurierfahrten, „Auto liefern“ auf Bestellung), Stunt-Sprünge
+- [x] Missionen (Taxi-Fahrten, Kurierfahrten, „Auto liefern“ auf Bestellung) (v3.35.0)
+- [ ] Stunt-Sprünge
 - [ ] Rennen auch mit Fahndung („illegales Straßenrennen“, Polizei taucht während des Rennens auf)
 - [ ] Mehr Fahrzeugtypen (Lieferwagen, Motorrad; Stadtbus im Linienverkehr seit v3.20.0)
-- [ ] Verkehr mit echter Fahrphysik, der auf Unfälle reagiert (heute fährt er auf Schienen)
+- [x] Verkehr, der auf Unfälle reagiert (v3.35.0): fährt weiter auf Schienen, gerammte Autos aber mit echter Physik
 
 ## 8. Story-Modus „Zurück in der Heimat“ (seit v3.22.0)
 

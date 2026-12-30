@@ -133,7 +133,7 @@
   if (window.Reality) Reality.init();   // PROJECT COBURG REALITY: Gebäudedatenbank prüfen (vor dem Bau der Häuser)
   if (window.FacadeLayout) FacadeLayout.init(window.Reality);   // Fassadenplan je DB-Haus (Datentextur, aBldg)
   const world = new World(window.COBURG, scene, renderer);
-  let ui, traffic, player, nav, fx, police, races, places, spawn, peds, props, property, life, net, lobby, weapons;
+  let ui, traffic, player, nav, navi, fx, police, races, places, spawn, peds, props, property, life, net, lobby, weapons;
   let buses = null;   // Stadtbusse und Haltestellen (js/bus.js, seit v3.20.0)
   let heli = null, heliPads = null;   // Helikopter (js/heli.js, seit v3.20.0): geflogener Hubschrauber, Landeplätze
   let carpet = null; // Lichterteppich und Lichtglocke (js/lightcarpet.js, seit v3.19.0)
@@ -148,11 +148,12 @@
   let over = null;         // Verhaftet/Erledigt-Sequenz
   let menu = null;         // Hauptmenü und Pausenmenü (js/mainmenu.js, seit v3.21.0)
   let story = null;        // Story-Modus „Zurück in der Heimat“ (js/story-*.js, seit v3.22.0)
+  let jobs = null;         // Nebenjobs (js/jobs.js, seit v3.35.0)
   let tut = null;          // Tutorial bei neuem Spiel (js/tutorial.js, seit v3.34.0)
   let session = false;     // in dieser Seite schon gespielt (Menü zeigt „Fortsetzen“)
   let paused = false;      // Pausenmenü offen
   let halted = false;      // „Beenden“: keine Bilder mehr zeichnen
-  const VERSION = '3.34.0';
+  const VERSION = '3.35.0';
   const AUTOPLAY_KEY = 'gta-coburg-autoplay';
 
   const progress = (text, f) => boot.progress(text, f);
@@ -170,6 +171,8 @@
     player.onSplash = (x, y, z) => fx.splash(x, y, z, 1);   // Sprung ins Wasser
     player.setOutfit(save.outfit);
     nav = new RoadNav(world);
+    navi = new Navi({ world, scene, nav, ui, audio, save, persist });
+    ui.navi = navi;
     fx = new FX(scene);
     police = new Police({ world, scene, nav, traffic, fx, ui,
       others: () => nonPlayerCars().concat(races.cars()),
@@ -192,6 +195,13 @@
     progress('Fußgänger und Stadtleben …', 0.99);
     peds = new Pedestrians(world, scene);
     traffic.peds = peds;
+    // Hupen im Verkehr: leiser mit der Entfernung
+    traffic.onHorn = (c, dur) => {
+      const p = mode === 'drive' ? car : player, d = Math.hypot(c.x - p.x, c.z - p.z);
+      if (d > 90 || !started || paused || property.inside) return;
+      const k = 0.05 * (1 - d / 90), f = 0.92 + (c.flashSeed || 0.5) * 0.1;
+      audio.beep(392 * f, dur, 0, 'square', k); audio.beep(494 * f, dur, 0, 'square', k);
+    };
     // Waffen (js/weapons.js): Waffenläden, Schüsse, Granaten, Pickups
     weapons = new Weapons({ world, scene, fx, ui, audio, peds, police, property, camera, cam, save, persist, addMoney, keys, pressed,
       player: () => player, car: () => car, ride: () => ride, mode: () => mode, cars: allCars, blast });
@@ -239,6 +249,12 @@
       enterCar, exitCar, lockPointer, landmarks: () => ui.landmarks, trafficCars: () => traffic.cars,
       over: () => !!over, busy: () => !!(races.active || property.inside || ride || property.menuOpen),
       menuOpen: () => !!(menu && menu.open) || paused, playing: () => started,
+    });
+    if (typeof Jobs !== 'undefined' && !/[?&]jobs=0\b/.test(location.search)) jobs = new Jobs({
+      world, scene, nav, navi, ui, audio, save, persist, addMoney, parked, places, exitCar,
+      player: () => player, car: () => car, mode: () => mode, stars: () => police.stars,
+      stall: () => props.grill || null,
+      blocked: () => !!(over || races.active || property.inside || ride || net.online || (story && (story.run || story.lockInput))),
     });
     if (typeof Tutorial !== 'undefined') tut = new Tutorial({
       save, persist, cam, keys, audio, player: () => player, car: () => car, mode: () => mode, stars: () => police.stars, story: () => story,
@@ -864,7 +880,7 @@
     } else {
       let p = { x, z };
       if (world.insideBuilding(x, z, 0)) {
-        const r = world.nearestRoad(x, z, 300);
+        const r = (world.inCoreRect(x, z) && navi.walkLocate(x, z)) || world.nearestRoad(x, z, 300); // nicht auf Wege durch Häuser
         if (r) p = { x: r.x, z: r.z };
       }
       player.place(p.x, p.z, world);
@@ -987,6 +1003,7 @@
   function blast(x, y, z, src) {
     fx.explosion(x, y, z);
     peds.panic(x, z, 45);
+    traffic.scare(x, z, 90);
     lastBoom = { x, z, t: 0.5 };
     const px = mode === 'drive' ? car.x : player.x, pz = mode === 'drive' ? car.z : player.z;
     audio.boom(Math.hypot(x - px, z - pz));
@@ -995,7 +1012,8 @@
       const d = Math.hypot(o.x - x, o.z - z);
       if (d > 9) continue;
       o.damage((9 - d) * 9);
-      if (!o.ai) { const k = (9 - d) * 1.5 / (d || 1); o.vx += (o.x - x) * k; o.vz += (o.z - z) * k; o.sleeping = false; }
+      if (o.ai && !o.ai.crash) o.ai.crash = {};
+      { const k = (9 - d) * 1.5 / (d || 1); o.vx += (o.x - x) * k; o.vz += (o.z - z) * k; o.sleeping = false; }
     }
     if (mode === 'walk' && !ride && !over) {
       const d = Math.hypot(player.x - x, player.z - z);
@@ -1292,11 +1310,17 @@
       horn: mode === 'drive' && !!keys.KeyH, walking: mode === 'walk' && !ride && !property.inside && !over });
   }
 
+  // Lage für das Navi (js/navi.js)
+  function navMe() {
+    const p = mode === 'drive' ? car : ride || (mode === 'fly' && heli ? heli : player);
+    return { x: p.x, z: p.z, drive: mode === 'drive' || !!ride, fly: mode === 'fly', heading: mode === 'fly' && heli ? heli.yaw : p.heading,
+      hide: !!(races.active || property.inside || over || (story && story.lockInput)) };
+  }
   function mapExtra() {
     const locked = police.stars > 0 ? 'Schnellreise gesperrt: Die Polizei sucht dich!' : races.active ? 'Schnellreise gesperrt: Rennen läuft'
       : ride ? 'Schnellreise gesperrt: Du fährst mit' : null;
     const players = net.blips().map(b => ({ name: 'Spieler: ' + b.name, x: b.x, z: b.z, type: 'player', color: b.color }));
-    return { locked, raceStarts: races.list, places: places.list.concat(property.mapPlaces(), weapons.mapPlaces(), heliPads ? heliPads.mapPlaces() : [], story ? story.blips() : [], players) };
+    return { locked, me: navMe(), raceStarts: races.list, places: places.list.concat(property.mapPlaces(), weapons.mapPlaces(), heliPads ? heliPads.mapPlaces() : [], story ? story.blips() : [], jobs ? jobs.mapPlaces() : [], players) };
   }
 
   function step(dt) {
@@ -1324,6 +1348,8 @@
     if (tut) tut.update(dt, pressed);
     const SL = !!(story && story.lockInput);
     if (SL) for (const k in pressed) if (k !== 'KeyP') delete pressed[k];
+    navi.update(dt, navMe());
+    if (jobs) jobs.update(dt);
     if (property.inside) { indoorStep(dt); return; }
     // Tasten mit einmaliger Wirkung
     if (pressed.KeyM) { ui.openMap(mode === 'drive' ? car.x : player.x, mode === 'drive' ? car.z : player.z, travel, mapExtra()); document.exitPointerLock?.(); return; }
@@ -1335,6 +1361,7 @@
     if (pressed.KeyC && (mode === 'drive' || ride)) camMode = 1 - camMode;
     const freeze = !!(races.active && races.active.t < 0) || SL;
     if (pressed.KeyE && story && story.useKey()) delete pressed.KeyE;   // Story-Gespräche, Kisten …
+    if (pressed.KeyE && !freeze && jobs && jobs.use()) delete pressed.KeyE;
     if (pressed.KeyE && !freeze) {
       if (ride) endRide(true);
       else if (mode === 'fly') {
@@ -1361,7 +1388,9 @@
     const shop = ride ? null : property.shopAt(mode === 'drive' ? car.x : player.x, mode === 'drive' ? car.z : player.z);
     const gunShop = mode === 'walk' && !ride ? weapons.shopAt(player.x, player.z) : null;
     if (pressed.KeyF && !ride) {
+      const nearRace = mode === 'drive' && races.near({ x: car.x, z: car.z, inCar: true });
       if (races.active) races.stop('Rennen abgebrochen');
+      else if (!door && !gunShop && !shop && !nearRace && jobs && jobs.key()) { /* Nebenjob */ }
       else if (door) { property.openHome(door); return; }
       else if (gunShop) { weapons.openShop(gunShop); return; }
       else if (shop && (mode === 'walk' || Math.abs(car.speed) < 4)) { property.openShop(shop); return; }
@@ -1400,12 +1429,13 @@
       police.hitOfficers(car);
       car.updateGround(world, dt, false);
       car.sync();
-      if (car.lastImpact > 3) audio.thump(car.lastImpact);
+      if (car.lastImpact > 3) { audio.thump(car.lastImpact); if (jobs) jobs.bump(car.lastImpact); }
       audio.engine(true, car.speed, input.throttle);
       tireMarks(car, input, dt);
       waterSpray(car, dt);
       audio.horn(!!keys.KeyH);
       if (pressed.KeyH) peds.panic(car.x + Math.sin(car.heading) * 7, car.z + Math.cos(car.heading) * 7, 8, 0.5); // Hupe: aus dem Weg!
+      if (pressed.KeyH) traffic.honkedAt(car);
       if (car.burning && burnWarned !== car) { burnWarned = car; ui.toast('Das Auto brennt! Schnell raus: E', 2.5); }
       if (car.siren) car.flash(performance.now() / 1000);
     } else if (mode === 'fly') {
@@ -1464,7 +1494,7 @@
       }
     }
     const obstacles = (mode === 'drive' ? [car] : [{ x: player.x, z: player.z }]).concat(police.cars(), races.cars(), net.remoteCars, net.walkers, story ? story.driven : []);
-    traffic.update(dt, px, pz, buses ? obstacles.concat(buses.obstacles()) : obstacles);
+    traffic.update(dt, px, pz, buses ? obstacles.concat(buses.obstacles()) : obstacles, { statics: parked.concat(wrecks).filter(c => c !== car), player: mode === 'drive' ? car : obstacles[0] });
     if (buses) {
       buses.update(dt, px, pz, obstacles);
       // Busse sind feste Hindernisse für Spieler und eigenes Auto (Quader 11,5 × 2,6 m)
@@ -1562,14 +1592,15 @@
       const pp = gunShop ? `<kbd>F</kbd> ${gunShop.name}: Waffen und Munition` : property.prompt(player.x, player.z, true);
       if (pp) prompt = prompt ? prompt + ' · ' + pp : pp;
     }
+    if (jobs) prompt = jobs.prompt(prompt);
     if (story) prompt = story.prompt(prompt);
     ui.setPrompt(prompt);
     const ri = races.mapInfo();
     const vc = mode === 'drive' ? car : ride;
     ui.drawMinimap(px, pz, vc ? vc.heading : player.heading, cam.yaw, traffic.cars, vc ? vc.speed : 0, {
       police: police.cars(), officers: police.officers.filter(o => o.state === 'run').map(o => o.fig),
-      race: ri, places: places.list.concat(property.mapPlaces(), weapons.mapPlaces(), heliPads ? heliPads.mapPlaces() : [], story ? story.blips() : []), raceStarts: races.list, wanted: police.stars > 0,
-      route: story ? story.route : null,
+      race: ri, places: places.list.concat(property.mapPlaces(), weapons.mapPlaces(), heliPads ? heliPads.mapPlaces() : [], story ? story.blips() : [], jobs ? jobs.mapPlaces() : []), raceStarts: races.list, wanted: police.stars > 0,
+      route: story ? story.route : null, navi: navi.mapInfo(),
       players: net.blips(),
     });
   }
@@ -1687,7 +1718,7 @@
     out.length = 0;
     for (let i = 0; i < Math.min(max, cand.length); i++) out.push(cand[i]);
   };
-  window.game = { gfx: GfxProbe, world, parked, wrecks, cam, save, get car() { return car; }, get player() { return player; }, get traffic() { return traffic; },
+  window.game = { gfx: GfxProbe, world, parked, wrecks, cam, save, get car() { return car; }, get player() { return player; }, get traffic() { return traffic; }, get navi() { return navi; }, get jobs() { return jobs; },
     get police() { return police; }, get peds() { return peds; }, get buses() { return buses; }, set buses(v) { buses = v; }, get heli() { return heli; }, get heliPads() { return heliPads; }, enterHeli, get props() { return props; }, get life() { return life; }, get races() { return races; }, get places() { return places; }, get nav() { return nav; },
     get mode() { return mode; }, get spawn() { return spawn; }, get property() { return property; }, get atmo() { return atmo; }, get net() { return net; }, get ride() { return ride; }, get weapons() { return weapons; }, camera, post, csm: CSM, sunFar, bench: typeof Bench !== 'undefined' ? Bench : null, travel, toggleNight, cycleWeather, enterCar, exitCar, explode, busted, wasted, addMoney,
     keys, pressed, get menu() { return menu; }, get story() { return story; }, get tutorial() { return tut; }, menuStep, openPause,

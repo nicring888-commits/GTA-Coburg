@@ -126,6 +126,8 @@
     <div class="bar-row hidden" id="car-row"><span class="ico">🔧</span><div class="hbar"><div id="car-bar"></div></div></div>
   </div>
   <div id="race-panel" class="hidden"></div>
+  <div id="nav-panel" class="hidden"></div>
+  <div id="job-panel" class="hidden"></div>
   <div id="minimap-wrap"><canvas id="minimap" width="220" height="220"></canvas><div id="compass">N</div></div>
   <div id="speedo" class="hidden"><div id="speed-val">0</div><div class="unit">km/h</div><div id="gear">D</div></div>
   <div id="bust" class="hidden"><div>Festnahme</div><div class="hbar"><div id="bust-bar"></div></div></div>
@@ -146,13 +148,15 @@
   <div class="map-panel">
     <div class="map-head">
       <h2>Karte Coburg und Landkreis</h2>
-      <span class="map-tip" id="map-tip">Klick auf die Karte = dorthin reisen</span>
+      <span class="map-tip" id="map-tip">Klick = Wegpunkt mit Navigation setzen</span>
       <button id="map-close" aria-label="Schließen">✕</button>
     </div>
     <div class="map-body">
       <div id="map-canvas-wrap"><canvas id="bigmap"></canvas></div>
       <div class="map-side">
-        <h3>Schnellreise</h3>
+        <h3>Wegpunkt</h3>
+        <div id="map-target"></div>
+        <h3>Orte</h3>
         <ul id="landmarks"></ul>
       </div>
     </div>
@@ -189,7 +193,8 @@
         <p><kbd>E</kbd> ein-/aussteigen, Auto klauen</p>
         <p><kbd>F</kbd> Rennen starten/abbrechen, Auto verkaufen</p>
         <p><kbd>F</kbd> an Haustür oder Autohaus: ansehen, kaufen</p>
-        <p><kbd>G</kbd> Garage · <kbd>M</kbd> Stadtplan · <kbd>N</kbd> Zeitraffer Tag/Nacht</p>
+        <p><kbd>F</kbd> im Taxi, bei Erwin am Markt oder Kfz Weber: Nebenjob starten/beenden</p>
+        <p><kbd>G</kbd> Garage · <kbd>M</kbd> Stadtplan, Klick setzt Wegpunkt mit Navi · <kbd>N</kbd> Zeitraffer Tag/Nacht</p>
         <p><kbd>K</kbd> Wetter wechseln · <kbd>O</kbd> Grafik: Ultra, Hoch, Mittel, Niedrig · <kbd>B</kbd> Bewegungsunschärfe an/aus</p>
         <p>In der Wohnung: <kbd>E</kbd> benutzen · <kbd>F</kbd> kaufen/Infos</p>
         <p>Online: <kbd>T</kbd>/<kbd>Enter</kbd> Chat · <kbd>Tab</kbd> Spieler, Einladungslink · <kbd>E</kbd> am Auto eines Mitspielers: mitfahren</p>
