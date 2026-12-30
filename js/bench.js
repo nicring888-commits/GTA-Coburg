@@ -64,7 +64,12 @@ const Bench = {
     const W = this.g.world;
     const cy = W.heightAt(P.cx, P.cz) + P.h, ty = W.heightAt(P.x, P.z) + P.lookH;
     this.g.debugCam = { pos: [P.cx, cy, P.cz], look: [P.x, ty, P.z] };
+    // festes Sichtfeld: die freie Kamera übernimmt sonst das FOV des vorigen Zustands (Hauptmenü 50°, zu Fuß/Auto
+    // Einstellung + Tempo), und Bilder desselben Punkts wären nicht vergleichbar (seit PROJECT COBURG REALITY P1)
+    const cam = this.g.camera, fov = P.fov || this.FOV;
+    if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
   },
+  FOV: 50,
   sky(clock, weather) {
     const A = this.g.atmo;
     A.auto = false; A.skipTarget = null;
@@ -110,7 +115,9 @@ const Bench = {
   // Bild der Leinwand als JPEG (gleich nach dem Zeichnen, sonst ist der Zeichenpuffer leer)
   snap(quality = 0.9) {
     this.frame();
-    return new Promise(res => this.g.post.renderer.domElement.toBlob(res, 'image/jpeg', quality));
+    // WebGPU-Modus (?gfx=webgpu): die Probe zeichnet auf ihre eigene Leinwand unter der unsichtbaren WebGL-Leinwand
+    const G = this.g.gfx, cnv = G && G.ready ? G.r.domElement : this.g.post.renderer.domElement;
+    return new Promise(res => cnv.toBlob(res, 'image/jpeg', quality));
   },
   async save(label, file, body) {
     const r = await fetch(`/api/bench-save?label=${encodeURIComponent(label)}&file=${encodeURIComponent(file)}`, { method: 'POST', body });
@@ -121,14 +128,36 @@ const Bench = {
   fix(w = 1280, h = 720) {
     const g = this.g, r = g.post.renderer;
     r.setPixelRatio(1); r.setSize(w, h, false);
+    // WebGPU-Modus: die Probe hat eigene Leinwand und Größe (die Nachbearbeitungskette folgt der Leinwand)
+    if (g.gfx && g.gfx.ready) { g.gfx.r.setPixelRatio(1); g.gfx.r.setSize(w, h, false); }
     g.camera.aspect = w / h; g.camera.updateProjectionMatrix();
   },
   restore() {
     const g = this.g;
+    if (g.gfx && g.gfx.ready) { g.gfx.r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); g.gfx.r.setSize(innerWidth, innerHeight); }
     if (g.post.eye) g.post.eye.fixedDt = 0;
     g.hold = false; g.debugCam = null;
     g.post.cool = 0; g.post.apply();
     g.camera.aspect = innerWidth / innerHeight; g.camera.updateProjectionMatrix();
+  },
+
+  // PROJECT COBURG REALITY: Kamerapunkte eines Straßenabschnitts aus bench/sections/<name>.json
+  // game.bench.section('steinweg-sued', 'cr-steinweg-ist')            ganzer Lauf (Punkte × 4 Uhrzeiten × 3 Wetter)
+  // game.bench.section('steinweg-sued', 'x', { points: ['s01'] })     nur ausgewählte Punkte
+  async sectionPoints(name) {
+    const r = await fetch(`/bench/sections/${name}.json?t=${Date.now()}`);
+    if (!r.ok) throw new Error('Abschnitt fehlt: ' + name);
+    return (await r.json()).points;
+  },
+  async section(name, label, o = {}) {
+    const all = await this.sectionPoints(name);
+    const pts = o.points ? all.filter(p => o.points.includes(p.id)) : all;
+    return this.run(label, { ...o, points: pts });
+  },
+  async sectionView(name, pid, clock = 13, weather = 'clear') {
+    const p = (await this.sectionPoints(name)).find(q => q.id === pid);
+    if (!p) throw new Error('Punkt fehlt: ' + pid);
+    return this.view(p, clock, weather);
   },
 
   async view(id, clock = 13, weather = 'clear') {
@@ -142,14 +171,15 @@ const Bench = {
   async run(label, o = {}) {
     const g = this.g, pts = o.points || this.points.map(p => p.id);
     const times = o.times || this.times, weathers = o.weathers || this.weathers;
-    const res = { label, date: new Date().toISOString(), quality: g.post.level, version: o.version || null,
+    const res = { label, date: new Date().toISOString(), quality: g.post.level, version: o.version || null, fov: this.FOV,
       size: [g.post.renderer.domElement.width, g.post.renderer.domElement.height], shots: [] };
     const t0 = performance.now();
     this.fix(o.w, o.h);
     res.size = [o.w || 1280, o.h || 720];
     try {
-      for (const id of pts) {
-        await this.go(id);
+      for (const pt of pts) {
+        const id = typeof pt === 'string' ? pt : pt.id;   // Punkte als Name oder als Objekt (Abschnitts-Punkte)
+        await this.go(pt);
         for (const w of weathers) for (const t of times) {
           this.sky(t, w);
           for (let i = 0; i < 3; i++) this.frame(); // Umgebungsbild, Schatten, Bloom einschwingen

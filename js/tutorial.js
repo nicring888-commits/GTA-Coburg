@@ -56,7 +56,7 @@ class Tutorial {
           text: () => 'Die <b>gelbe Zeile</b> unten sagt dir, was zu tun ist. Den Weg zeigt die <b>Linie auf der Minikarte</b>, das Ziel ein gelber Lichtstrahl.' },
         { id: 'map', title: 'Stadtplan',
           text: () => touch ? 'Tippe auf <b>🗺</b>: der Stadtplan. Dort siehst du Ziele, Läden und Wohnungen und kannst schnell reisen.'
-            : `${k('KeyM')} öffnet den <b>Stadtplan</b>: Ziele, Läden, Wohnungen und Schnellreise. ${k('KeyM')} oder <kbd>Esc</kbd> schließt ihn.`,
+            : `${k('KeyM')} öffnet den <b>Stadtplan</b>: Ein Klick setzt einen <b>Wegpunkt</b> mit Navigation, daneben gibt es Schnellreise. ${k('KeyM')} oder <kbd>Esc</kbd> schließt ihn.`,
           tick(dt, P) { return P.KeyM ? 1 : 0; } },
         { id: 'journal', title: 'Tagebuch', need: () => !!story() && !touch,
           text: () => '<kbd>J</kbd> öffnet das <b>Tagebuch</b>: Missionen, Personen und was bisher geschah. <kbd>J</kbd> schließt es wieder.',

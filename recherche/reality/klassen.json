@@ -1,0 +1,27 @@
+{
+ "hinweis": "Gebäudeklassen für PROJECT COBURG REALITY (Plan 3.2). Werte sind Tabellen für FacadeLayout/Material Engine, keine Shader-Zweige. Farben als Fotoeindruck; die Material Engine kalibriert sie dunkler/entsättigter (Lehre v3.31.0).",
+ "klassen": {
+  "altstadt-fachwerk": { "name": "Fachwerkhaus, Fachwerk sichtbar", "zeit": "15.–17. Jh.", "geschossHoehe": [2.6, 3.0], "eg": ["wohnen", "laden"], "material": "fachwerk", "fenster": ["sprossen", "kreuzstock"], "dach": ["sattel"], "deckung": ["biber"] },
+  "altstadt-putz": { "name": "Verputztes Bürgerhaus (Kern oft älter, Fassade Barock/Biedermeier)", "zeit": "16.–19. Jh.", "geschossHoehe": [2.8, 3.3], "eg": ["laden", "laden-pfeiler"], "material": "putz", "fenster": ["sprossen", "kreuzstock"], "dach": ["sattel", "mansard", "walm"], "deckung": ["biber", "schiefer"] },
+  "klassizismus": { "name": "Klassizistisches Bürger- oder Eckhaus", "zeit": "1800–1860", "geschossHoehe": [3.2, 3.8], "eg": ["laden", "arkade", "wohnen"], "material": "putz", "fenster": ["sprossen"], "dach": ["walm", "sattel"], "deckung": ["schiefer", "biber"] },
+  "gruenderzeit": { "name": "Gründerzeit/Historismus", "zeit": "1860–1905", "geschossHoehe": [3.3, 4.0], "eg": ["laden", "laden-pfeiler"], "material": "putz|klinker-sandstein", "fenster": ["sprossen", "segmentbogen"], "dach": ["mansard", "walm", "flach"], "deckung": ["schiefer", "falz"] },
+  "geschaeftshaus-historismus": { "name": "Bank-/Geschäftshaus in Sandstein, Neobarock/Jugendstil", "zeit": "1890–1914", "geschossHoehe": [3.6, 4.5], "eg": ["laden", "rundbogen"], "material": "sandstein", "fenster": ["rundbogen", "sprossen"], "dach": ["mansard"], "deckung": ["biber", "schiefer"] },
+  "zwischenkrieg": { "name": "Zwischenkriegszeit/Heimatstil", "zeit": "1919–1945", "geschossHoehe": [3.0, 3.4], "eg": ["laden"], "material": "putz", "fenster": ["sprossen", "kreuzstock"], "dach": ["sattel", "walm"], "deckung": ["biber", "falz"] },
+  "nachkrieg": { "name": "Nachkriegsbau/Wiederaufbau", "zeit": "1950–1975", "geschossHoehe": [2.9, 3.2], "eg": ["laden", "durchgang"], "material": "putz|platten", "fenster": ["modern", "band"], "dach": ["sattel", "flach"], "deckung": ["falz", "schiefer"] },
+  "neubau": { "name": "Neubau ab 1975", "zeit": "1975–heute", "geschossHoehe": [3.0, 3.5], "eg": ["laden", "durchgang"], "material": "putz|platten", "fenster": ["modern", "band"], "dach": ["sattel", "flach"], "deckung": ["falz", "blech"] }
+ },
+ "merkmale": {
+  "sicherheit": "foto = eigenes Referenzbild gesichtet · nachbarfoto = nur am Rand eines Nachbarbilds sichtbar · unbelegt = typische Annahme ohne Bild",
+  "stellung": "traufständig | giebelständig | eck",
+  "geschosse": "Vollgeschosse inkl. EG (ohne Dach)",
+  "traufeLod2/firstLod2": "Höhen in m über Grund aus LoD2 an der Straßenfassade (Fakt, nicht geschätzt)",
+  "achsen/rhythmus": "Fensterachsen der Hauptfassade zur Straße, Rhythmus z. B. 3+3",
+  "eg": "laden | laden-pfeiler | arkade | wohnen | durchgang | rundbogen",
+  "farbe/gliederung": "Hex als Fotoeindruck (Fassade / Faschen, Gesimse, Lisenen)",
+  "material": "putz | sandstein | klinker-sandstein | fachwerk | platten",
+  "fenster": "sprossen | kreuzstock | segmentbogen | rundbogen | modern | band",
+  "gesimse": "gurt | trauf | konsol | zahnschnitt",
+  "dach": "{ form: sattel|walm|mansard|flach, deckung: biber|falz|schiefer|blech, farbe }",
+  "gauben/zwerchhaus/erker": "Anzahl und Typ"
+ }
+}

@@ -1,0 +1,890 @@
+{
+ "abschnitt": "steinweg-sued",
+ "kriterien": [
+  "proportionen",
+  "dach",
+  "fassade",
+  "fenster",
+  "material",
+  "referenz",
+  "einbindung"
+ ],
+ "pruefungen": [
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_33.5_-321.1",
+   "adresse": "Steinweg 23",
+   "werte": {
+    "proportionen": 3,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 2,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: fenster",
+   "notiz": "Fenster schmal-hoch statt breit (Kreuzstock ~1,2 m); 2 Segmentgauben fehlen; Ocker zu gelb; Zwerchhaus zu klein, sitzt hinter der Traufe statt in der Flucht"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_46.4_-343.1",
+   "adresse": "Steinweg 29",
+   "werte": {
+    "proportionen": 4,
+    "dach": 2,
+    "fassade": 4,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: dach",
+   "notiz": "Farbe, 6 Achsen, Ecklisenen gut; Gauben winzig statt 5 großer Segmentgauben (3+2) auf steilem Biberdach; Ladenzone grau statt schwarzer Granit mit Goldschrift; Fenster zu schmal"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33",
+   "werte": {
+    "proportionen": 3,
+    "dach": 2,
+    "fassade": 4,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.14,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: dach",
+   "notiz": "Gliederung (Zahnschnitt, Faschen) gut; Dach falsch: Giebel zur Straße statt Walmdach mit umlaufendem Gesims und zurückgesetztem Zwerchhaus; Verdachung 1. OG kaum sichtbar"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_81.5_-364.6",
+   "adresse": "Steinweg 34",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 4,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.43,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Mittel 3.43 < 4",
+   "notiz": "Lisenen, Brüstungsfelder, Verdachungen, Segmentbögen gut; Altrosa in der Sonne zu satt-korallenrot; Ladenzone im Foto grauer Putz, im Spiel rote Wand mit schwarzen Fenstern"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_80.6_-351.9",
+   "adresse": "Steinweg 32",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Mittel 3.29 < 4",
+   "notiz": "Verdachungen 1. OG, graue Faschen gut; Pfeilerhalle mit Säulen im EG nur angedeutet; Fenster zu schmal; Dachhäuser mit je einem statt zwei Fenstern"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_75.1_-317.8",
+   "adresse": "Steinweg 24",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Mittel 3.29 < 4",
+   "notiz": "Farbe und 5 Achsen gut; EG-Pfeilerhalle mit Steinplatten fehlt (nur dunkle Öffnung); Fenster zu schmal; Zwerchhaus kaum sichtbar"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_40.2_-334.4",
+   "adresse": "Steinweg 27",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 2,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: fenster",
+   "notiz": "Farbe, 6 Achsen, dunkle Gewände, Zwerchhaus gut; Fenster schmal-hoch statt breit fast quadratisch; Holzverdachungen 1. OG fehlen"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_67.5_-282.6",
+   "adresse": "Steinweg 18",
+   "werte": {
+    "proportionen": 3,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 2,
+    "einbindung": 4
+   },
+   "mittel": 3,
+   "shots": "cr-steinweg-bounce",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: referenz",
+   "notiz": "Achsen falsch: 7 gleichmäßig statt 3+3 mit Abstand; Greige zu warm-gelb; QA-Punkt schaut durch eine Gasse (28 m)"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_81.5_-364.6",
+   "adresse": "Steinweg 34",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Fenster, Ladenzone grau, Farbe weniger korallenrot – fehlt: Gauben im Foto dunkel/weiß statt rosa, 3 statt 4"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_80.6_-351.9",
+   "adresse": "Steinweg 32",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Pfeilerhalle mit Quadern, Fensterformat – fehlt: Säulen und Gitter-Oberlicht, Dachhäuser mit je 2 Fenstern"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_40.2_-334.4",
+   "adresse": "Steinweg 27",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Fensterformat, Fliesen-Ladenzone – fehlt: dunkle Holzverdachungen im 1. OG"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_75.1_-317.8",
+   "adresse": "Steinweg 24",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.71,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Mittel 3.71 < 4",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Steinplatten-Pfeilerhalle, Fensterformat – fehlt: Zwerchhaus mit Flachdach kaum sichtbar, kräftiges Gesims über dem EG"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_67.5_-282.6",
+   "adresse": "Steinweg 18",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.43,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Mittel 3.43 < 4",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Rhythmus 3+3 stimmt jetzt – fehlt: Greige wirkt in der Sonne zu gelb, Schieferverkleidete Gauben"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_33.5_-321.1",
+   "adresse": "Steinweg 23",
+   "werte": {
+    "proportionen": 3,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Mittel 3.29 < 4",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Fensterformat stimmt – fehlt: Segmentgauben, Zwerchhaus in der Fassadenflucht, Ocker noch zu gelb"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_46.4_-343.1",
+   "adresse": "Steinweg 29",
+   "werte": {
+    "proportionen": 4,
+    "dach": 2,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.71,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: dach",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Granit-Ladenzone, Fensterformat – Dach weiter Hauptlücke (große Segmentgauben 3+2 fehlen, Dach zu flach)"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33",
+   "werte": {
+    "proportionen": 3,
+    "dach": 2,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-p4c",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: dach",
+   "notiz": "Runde 2 (Bilder cr-p4c2-haeuser): Fensterformat – Dachform weiter falsch (Giebel statt Walm)"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_81.5_-364.6",
+   "adresse": "Steinweg 34",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": true,
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): 3 weiß gefasste Gauben auf dunklem Dach, Gliederung, graue Ladenzone, Fensterformat; Rest: Schlusssteine, Altrosa leicht kräftig"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_80.6_-351.9",
+   "adresse": "Steinweg 32",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": true,
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): 3 Dachhäuser mit je 2 Fenstern, Verdachungen, gequaderte Pfeilerhalle; Rest: Säulen und Gitter-Oberlicht fehlen"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_46.4_-343.1",
+   "adresse": "Steinweg 29",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": true,
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): 3+2 helle Segmentgauben, Granit-Ladenzone, Ecklisenen; Rest: Goldschrift Hofschlachter fehlt"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_40.2_-334.4",
+   "adresse": "Steinweg 27",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): fehlt weiter: dunkle Holzverdachungen im 1. OG"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_33.5_-321.1",
+   "adresse": "Steinweg 23",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.71,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": false,
+   "fehler": "Mittel 3.71 < 4",
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): Zwerchhaus in der Flucht, Gauben, Fensterformat; fehlt: braune Faschen, Ocker noch etwas zu gelb"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_75.1_-317.8",
+   "adresse": "Steinweg 24",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.71,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": false,
+   "fehler": "Mittel 3.71 < 4",
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): fehlt: Zwerchhaus mit Flachdach, kräftiges Gesims über dem EG"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_67.5_-282.6",
+   "adresse": "Steinweg 18",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.43,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": false,
+   "fehler": "Mittel 3.43 < 4",
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): Rhythmus stimmt; fehlt: 2 Schiefergauben (werden nicht gebaut), Greige zu gelb"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33",
+   "werte": {
+    "proportionen": 3,
+    "dach": 2,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.29,
+   "shots": "cr-steinweg-p4d2",
+   "bestanden": false,
+   "fehler": "Kriterium unter 3: dach",
+   "notiz": "Runde 3 (Bilder cr-p4d-haeuser, cr-p4d-dach): Dachform aus LoD2 falsch (Giebel statt Walm mit zurückgesetztem Zwerchhaus)"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_40.2_-334.4",
+   "adresse": "Steinweg 27",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4e",
+   "bestanden": true,
+   "notiz": "Runde 4 (Bilder cr-p4e-haeuser): dunkle Holzverdachungen und -gewände 1. OG, Fensterformat, Fliesen-Ladenzone, Zwerchhaus + Schiefergauben"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_75.1_-317.8",
+   "adresse": "Steinweg 24",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4e",
+   "bestanden": true,
+   "notiz": "Runde 4 (Bilder cr-p4e-haeuser): schiefergraues Zwerchhaus mit Flachdach, kräftiges EG-Gesims, Steinplatten-Pfeilerhalle"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_33.5_-321.1",
+   "adresse": "Steinweg 23",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4e",
+   "bestanden": true,
+   "notiz": "Runde 4 (Bilder cr-p4e-haeuser): Zwerchhaus mit Segmentgiebel in der Flucht, 2 Segmentgauben, graubraune Faschen, Ocker gedämpft, Kreuzstockformat"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_67.5_-282.6",
+   "adresse": "Steinweg 18",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.71,
+   "shots": "cr-steinweg-p4e",
+   "bestanden": false,
+   "fehler": "Mittel 3.71 < 4",
+   "notiz": "Runde 4 (Bilder cr-p4e-haeuser): 2 Schiefergauben und Rhythmus 3+3 stimmen; Greige wirkt in der Sonne zu gelb, Putz zu glatt"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_81.5_-341.5",
+   "adresse": "Steinweg 30",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p4f",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "Runde 5 (Bilder cr-p4f-haeuser): Schindel-Zwerchhaus, 2 Gurtgesimse, Farbe; fehlt: kräftigere Stockwerksgesimse, Fenster ohne Faschen, ein großes Schaufenster statt 5"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_68.1_-304.8",
+   "adresse": "Steinweg 20",
+   "werte": {
+    "proportionen": 4,
+    "dach": 3,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p4f",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "Runde 5 (Bilder cr-p4f-haeuser): Konsolgesims, Ecklisenen, EG-Gesims; fehlt: Walmdach über Eck, muschelförmiges Vordach am Eckeingang"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_64.6_-217.3",
+   "adresse": "Steinweg 4",
+   "werte": {
+    "proportionen": 3,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 3,
+    "material": 3,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.43,
+   "shots": "cr-steinweg-p4f",
+   "bestanden": false,
+   "fehler": "Mittel 3.43 < 4",
+   "notiz": "Runde 5 (Bilder cr-p4f-haeuser): Farbe, Walmdach, Gurt; fehlt: Schmalseite nur 2 Achsen (Spiel 4), zurückgesetztes EG mit Glas"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_81.5_-341.5",
+   "adresse": "Steinweg 30",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p4g",
+   "bestanden": true,
+   "notiz": "Runde 6 (cr-p4g-haeuser): kräftige Stockwerksgesimse, Fenster ohne Faschen und schmaler, Schindel-Zwerchhaus; Rest: ein großes Schaufenster statt 5 Öffnungen"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_23.7_-188.6",
+   "adresse": "Steinweg 1",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p5",
+   "bestanden": true,
+   "notiz": "P5 (Bilder cr-p5-haeuser, d19): Sandstein-Rundbogenarkade, 7 Achsen, Sandsteingewände, Schiefer-Walmdach mit dunklen Gauben; Rest: Freitreppe, Glasvorbau des Cafés"
+  },
+  {
+   "datum": "2026-12-02",
+   "gebaeude": "L2_29.8_-299.9",
+   "adresse": "Steinweg 19",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p5",
+   "bestanden": true,
+   "notiz": "P5 (Bilder cr-p5-haeuser, d19): Verdachungen 1. OG, graue Faschen, Konsolgesims, graue Segmentbogen-Ladenzone, Mansarde mit Zwerchhaus und weißen Gauben; Rest: ornamentierte Konsolen unter den Sohlbänken"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_39.5_-357.1",
+   "adresse": "Steinweg 31",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p5b",
+   "bestanden": true,
+   "notiz": "P5 (Bilder cr-p5b-haeuser, d31; Referenz Commons Coburg-Steinweg31v): Klinker mit gequaderten Sandstein-Eckquadern, Konsolgesims, Sandsteingewände, Verdachungen 1. OG, 4 Rundbögen im EG, Klinker-Zwerchhaus; Rest: geschweifter Sandstein-Aufsatz am Zwerchhaus, gekuppelte Fenster"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_11.2_-229.0",
+   "adresse": "Steinweg 5-7",
+   "werte": {
+    "proportionen": 3,
+    "dach": 3,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.43,
+   "shots": "cr-steinweg-p5c",
+   "bestanden": false,
+   "fehler": "Mittel 3.43 < 4",
+   "notiz": "P5 (cr-p5b-haeuser, Referenz Coburg-Steinweg5): Rundbogen-EG, dunkle Mansardgauben, ruhiger Sandstein, Fensterformat; fehlt: Eckerker über drei Geschosse mit welscher Haube (eigene Geometrie), Bossenquader-Sockel, paarweise Fensterachsen mit Lisenen"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_36.8_-310.6",
+   "adresse": "Steinweg 21",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p5d",
+   "bestanden": true,
+   "notiz": "(cr-p5c-haeuser): Referenz Coburg-Steinweg-21: 7 Achsen, Verdachungen 1. OG, Gurtgesims, hell gequadertes EG mit Läden, braunes Satteldach ohne Gauben; Rest: Medaillons, rundbogige Holztür"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_67.5_-312.2",
+   "adresse": "Steinweg 22",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.71,
+   "shots": "cr-steinweg-p5d",
+   "bestanden": false,
+   "fehler": "Mittel 3.71 < 4",
+   "notiz": "(cr-p5c-haeuser): Referenz Coburg-Steinweg-22: Giebel aus LoD2, Farbe, gelbe Putz-Ladenzone, braune Rahmen; fehlt: 2 Fenster im Giebel (Raster endet an der Traufe), ein großes Schaufenster statt 3 Öffnungen"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_67.5_-282.6",
+   "adresse": "Steinweg 18",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p5e",
+   "bestanden": true,
+   "notiz": "(n18, Referenz Coburg-Steinweg18): oliv-greige wie Foto, Rhythmus 3+3, helle breite Faschen, Gurt, 2 Schiefergauben; Rest: EG im Foto ein durchgehendes Schaufensterband mit heller Putzzone darüber"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_64.6_-217.3",
+   "adresse": "Steinweg 4",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p6b",
+   "bestanden": true,
+   "notiz": "(cr-p6b-haeuser e4, Referenz Coburg-Steinweg4): Schmalseite zum Steinweg 2 weit gestellte Achsen, Längsseite dichtes Achsmaß, gelb, graues Gurtgesims, rotes Walmdach, dunkle Ladenzone; Rest: EG im Foto zurückgesetzt mit verkleidetem Eckpfeiler"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_67.5_-312.2",
+   "adresse": "Steinweg 22",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p6b",
+   "bestanden": true,
+   "notiz": "(cr-p6b-haeuser h22): Giebel mit Fenster, 4 Achsen, blassgrün, gelbe Putz-Ladenzone, braune Rahmen; Rest: im Foto 2+1 Giebelfenster, ein großes Schaufenster"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_11.2_-229.0",
+   "adresse": "Steinweg 5-7",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 3,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p6b",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "(cr-p6b-haeuser erker57, Referenz Coburg-Steinweg5): Eckerker mit welscher Haube, Rundbogen-EG, dunkle Gauben, ruhiger Sandstein; fehlt: paarweise Achsen mit Lisenen, Bossenquader-Sockel"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_11.2_-229.0",
+   "adresse": "Steinweg 5-7",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p6c",
+   "bestanden": true,
+   "notiz": "(cr-p6b-haeuser h5-7, erker57c; Referenz Coburg-Steinweg5): Eckerker über drei Geschosse mit welscher Haube, paarweise Achsen mit Lisenen, Rundbogen-EG, dunkle Mansardgauben, Sandstein; Rest: Bossenquader-Sockel, Ornamentreliefs"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_68.1_-304.8",
+   "adresse": "Steinweg 20",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p6d",
+   "bestanden": true,
+   "notiz": "(cr-p6d-haeuser h20, roof20; Referenz Coburg-Steinweg20): Walmdach über Eck per Dachersatz, Konsolgesims, Ecklisenen, graugrün; Rest: muschelförmiges Vordach am Eckeingang"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p6d",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "(cr-p6d-haeuser h33, roof33b; Referenz Coburg-Steinweg33): Walmdach mit Zwerchhaus per Dachersatz, Zahnschnitt, Verdachungen 1. OG, blassgrün; Zwerchhaus im Foto mit Dreiecksgiebel breiter, Gaststätten-EG mit Holztür"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_13.9_-274.6",
+   "adresse": "Steinweg 15-17",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 3,
+    "einbindung": 4
+   },
+   "mittel": 3.86,
+   "shots": "cr-steinweg-p6d",
+   "bestanden": false,
+   "fehler": "Mittel 3.86 < 4",
+   "notiz": "(cr-p6d-haeuser h15-17, roof15; Referenz Coburg-Steinweg15): Nr. 15 per Dachersatz als eigenes 3-geschossiges Haus mit Mansarde und 2 Gauben, Abschlusswand zum höheren Kaufhaus Nr. 17; Nr. 17 selbst nicht recherchiert"
+  },
+  {
+   "datum": "2026-12-03",
+   "gebaeude": "L2_36.3_-371.5",
+   "adresse": "Steinweg 33",
+   "werte": {
+    "proportionen": 4,
+    "dach": 4,
+    "fassade": 4,
+    "fenster": 4,
+    "material": 4,
+    "referenz": 4,
+    "einbindung": 4
+   },
+   "mittel": 4,
+   "shots": "cr-steinweg-p6e",
+   "bestanden": true,
+   "notiz": "(cr-p6d-haeuser c33, roof33b): Walmdach mit Zwerchhaus (3 Fenster wie Foto) per Dachersatz, Zahnschnitt, Verdachungen 1. OG, blassgrün, Putz-EG; Rest: Holztür im Steingewände"
+  }
+ ]
+}

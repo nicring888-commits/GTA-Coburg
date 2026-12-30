@@ -779,9 +779,10 @@ class Vehicle {
       L.t = now; L.sp = sp; L.h = this.heading;
     }
     this.tailMat.emissiveIntensity = carMaterials().tail.emissiveIntensity + L.brake * 2.6;
-    const on = L.turn !== 0 && (now * 1.5) % 1 < 0.5;
-    this.blinkL.visible = on && L.turn > 0;
-    this.blinkR.visible = on && L.turn < 0;
+    const warn = !!(this.hazard || (this.ai && this.ai.crash));     // Warnblinker nach einem Unfall
+    const on = (warn || L.turn !== 0) && (now * 1.5) % 1 < 0.5;
+    this.blinkL.visible = on && (warn || L.turn > 0);
+    this.blinkR.visible = on && (warn || L.turn < 0);
   }
 
   // Kreise in Weltkoordinaten (für Auto-Auto-Kollisionen)
@@ -812,7 +813,9 @@ function collideCars(a, b) {
     const d2 = dx * dx + dz * dz;
     if (d2 >= R * R) continue;
     const d = Math.sqrt(d2) || 1e-3, nx = dx / d, nz = dz / d, push = R - d;
-    const movable = !b.ai && !b.remote; // KI-Verkehr und Autos anderer Spieler (Mehrspieler) weichen nicht aus
+    // Verkehr: ein harter Treffer wirft das Auto aus der Spur, ab dann gilt echte Fahrphysik (Traffic.crashStep)
+    if (b.ai && !b.ai.crash && b.kind !== 'bus' && (a.vx - b.vx) * nx + (a.vz - b.vz) * nz < -TRAFFIC.crash) b.ai.crash = {};
+    const movable = (!b.ai || !!b.ai.crash) && !b.remote; // KI-Verkehr und Autos anderer Spieler (Mehrspieler) weichen nicht aus
     const share = movable ? 0.5 : 1;
     a.x += nx * push * share; a.z += nz * push * share;
     if (movable) { b.x -= nx * push * 0.5; b.z -= nz * push * 0.5; }

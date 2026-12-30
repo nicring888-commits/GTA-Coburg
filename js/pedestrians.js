@@ -26,6 +26,8 @@ class Pedestrians {
     this.rnd = Math.random;
     this.buildGraph();
     this.buildMeshes();
+    // nahe Figuren als animierte Rocketbox-Menschen (js/people.js, nur wenn geladen)
+    this.crowd = typeof Crowd !== 'undefined' ? new Crowd(scene) : null;
     this.spawnT = 0; this.threatT = 0;
     this._m = new THREE.Matrix4(); this._b = new THREE.Matrix4(); this._p = new THREE.Matrix4(); this._c = new THREE.Color();
   }
@@ -439,8 +441,16 @@ class Pedestrians {
       i++;
     };
     this._r = this._r || new THREE.Matrix4(); this._sv = this._sv || new THREE.Vector3();
-    for (const p of this.list) put(p);
-    for (const p of this.sitters) if (Math.abs(p.x - camX) < 220 && Math.abs(p.z - camZ) < 220) put(p);
+    // die nächsten als animierte Figur (js/people.js), diese hier auslassen
+    let rb = null;
+    if (this.crowd && this.crowd.on) {
+      const c = this._cand || (this._cand = []); c.length = 0;
+      for (const p of this.list) if (Math.abs(p.x - camX) < 50 && Math.abs(p.z - camZ) < 50) c.push(p);
+      for (const p of this.sitters) if (Math.abs(p.x - camX) < 50 && Math.abs(p.z - camZ) < 50) c.push(p);
+      rb = this.crowd.update(c, camX, camZ);
+    }
+    for (const p of this.list) if (!rb || !rb.has(p)) put(p);
+    for (const p of this.sitters) if (Math.abs(p.x - camX) < 220 && Math.abs(p.z - camZ) < 220 && (!rb || !rb.has(p))) put(p);
     for (const m of [this.mLegs, this.mArms]) { m.count = i * 2; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
     for (const m of [this.mTorso, this.mHead, this.mHair]) { m.count = i; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   }

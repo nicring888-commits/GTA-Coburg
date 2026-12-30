@@ -2,7 +2,7 @@
 'use strict';
 
 // Farben der Orte auf Minikarte und Stadtplan
-const PLACE_COLOR = { spray: '#38d97a', dealer: '#ff9a2e', shop: '#2ed3c6', flat: '#b57cff', home: '#e9b949', mycar: '#ffe066', food: '#ff8a3d', store: '#ff5fa2', guns: '#e2463f', story: '#ffd23a', storyTarget: '#ffe14d' };
+const PLACE_COLOR = { job: '#ffb020', spray: '#38d97a', dealer: '#ff9a2e', shop: '#2ed3c6', flat: '#b57cff', home: '#e9b949', mycar: '#ffe066', food: '#ff8a3d', store: '#ff5fa2', guns: '#e2463f', story: '#ffd23a', storyTarget: '#ffe14d' };
 
 class UI {
   constructor(world) {
@@ -192,6 +192,9 @@ class UI {
       ctx.beginPath(); for (let i = 0; i < rp.length; i += 2) i ? ctx.lineTo(rp[i], rp[i + 1]) : ctx.moveTo(rp[0], rp[1]); ctx.stroke();
       ctx.strokeStyle = 'rgba(194,123,255,0.95)'; ctx.lineWidth = 4.5 / k; ctx.stroke();
     }
+    // Navi: Route zum Wegpunkt oder Jobziel (js/navi.js)
+    const NV = extra.navi;
+    if (NV && NV.path && !race) this.drawRoute(ctx, NV.path, NV.color, k);
     // andere Autos
     ctx.fillStyle = '#3b6fd1';
     for (const c of cars) if (c.kind !== 'police') { ctx.beginPath(); ctx.arc(c.x, c.z, 3.2 / k * 0.9, 0, 6.283); ctx.fill(); }
@@ -212,6 +215,7 @@ class UI {
     };
     for (const c of cars) if (c.kind === 'police') blip(c.x, c.z, '#2a5bd7', 3.5, false);
     for (const p of extra.places || []) blip(p.x, p.z, PLACE_COLOR[p.type] || '#fff', p.type === 'flat' ? 3.5 : p.type === 'storyTarget' ? 6.5 : 5, p.type !== 'flat', p.type === 'mycar' || p.type === 'storyTarget' ? 'dot' : 'sq');
+    if (NV && !race) blip(NV.x, NV.z, NV.color, 6.5, true);
     if (!race) for (const r of extra.raceStarts || []) blip(r.x, r.z, '#3aa0ff', 5, true, 'sq');
     if (race) {
       for (const c of race.rivals) blip(c.x, c.z, '#ffffff', 4, false);
@@ -233,6 +237,13 @@ class UI {
     ctx.restore();
     this.$('compass').style.transform = `rotate(${rot}rad)`;
     this.$('minimap-wrap').classList.toggle('alarm', !!extra.wanted);
+  }
+
+  drawRoute(ctx, p, color, k) {
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath(); for (let i = 0; i < p.length; i += 2) i ? ctx.lineTo(p[i], p[i + 1]) : ctx.moveTo(p[0], p[1]);
+    ctx.strokeStyle = 'rgba(8,20,34,0.6)'; ctx.lineWidth = 8 / k; ctx.stroke();
+    ctx.strokeStyle = color; ctx.lineWidth = 4.5 / k; ctx.stroke();
   }
 
   // ---------- Spielstand-Anzeigen ----------
@@ -301,20 +312,59 @@ class UI {
     const ul = this.$('landmarks');
     ul.innerHTML = '';
     const ex = this.mapExtra;
-    this.$('map-tip').textContent = ex.locked ? ex.locked : 'Klick auf die Karte = dorthin reisen';
+    this.$('map-tip').textContent = 'Klick = Wegpunkt mit Navigation setzen · Klick auf den Wegpunkt = löschen';
     const entries = this.landmarks.map(l => ({ ...l, cls: '' }))
       .concat((ex.raceStarts || []).map(r => ({ name: 'Rennen: ' + r.name, x: r.x, z: r.z, cls: 'race' })))
       .concat((ex.places || []).map(p => ({ name: p.name, x: p.x, z: p.z, cls: p.type })));
+    this.mapPoints = entries;
+    this.drawTarget();
     for (const l of entries) {
       const li = document.createElement('li');
       const btn = document.createElement('button');
       btn.textContent = l.name;
       btn.className = l.cls;
-      btn.disabled = !!ex.locked;
-      btn.onclick = () => this.onTravel(l.x, l.z, l.name);
+      btn.onclick = () => this.pickTarget(l.x, l.z, l.name);
       li.appendChild(btn); ul.appendChild(li);
     }
     this.drawBigMap();
+  }
+
+  // Wegpunkt setzen (Klick auf Karte oder Liste); auf den vorhandenen geklickt: löschen
+  pickTarget(x, z, name) {
+    const N = this.navi, r = 14 * devicePixelRatio / this.view.scale;
+    if (!N) return;
+    if (!name) {
+      if (N.user && Math.hypot(N.user.x - x, N.user.z - z) < r) { N.clear(); this.afterTarget(); return; }
+      // auf ein Symbol geklickt: genau diesen Ort nehmen
+      let best = null, bd = r;
+      for (const l of this.mapPoints || []) { const d = Math.hypot(l.x - x, l.z - z); if (d < bd) { bd = d; best = l; } }
+      if (best) { x = best.x; z = best.z; name = best.name; }
+    }
+    N.set(x, z, name);
+    this.afterTarget();
+  }
+  afterTarget() {
+    const P = this.mapExtra.me || { ...this.player, drive: false };
+    this.navi.refresh(P.x, P.z, P.drive, P.heading);
+    this.drawTarget(); this.drawBigMap();
+  }
+  // Kasten „Wegpunkt“ über der Liste: Entfernung, Schnellreise, löschen
+  drawTarget() {
+    const box = this.$('map-target'), N = this.navi, ex = this.mapExtra;
+    if (!box || !N) return;
+    const U0 = N.user, T = N.target;
+    box.innerHTML = '';
+    const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; box.appendChild(e); return e; };
+    if (N.job) add('p', 'Auftrag: ' + N.job.name, 'mt-job');
+    if (!U0) { if (!N.job) add('p', 'Noch kein Wegpunkt gesetzt.', 'muted'); return; }
+    add('b', U0.name);
+    const R = T === U0 && N.route;
+    add('p', R ? `${N.dist(R.len)}${(ex.me || {}).drive ? ' · ' + Math.max(1, Math.round(R.time / 60)) + ' min' : ' Fußweg'}` : `${N.dist(Math.hypot(U0.x - this.player.x, U0.z - this.player.z))} Luftlinie`, 'muted');
+    const go = add('button', 'Schnellreise', 'mt-go'), del = add('button', 'Löschen', 'mt-del');
+    go.disabled = !!ex.locked;
+    if (ex.locked) add('p', ex.locked, 'mt-lock');
+    go.onclick = () => { const w = N.user; N.clear(); this.onTravel(w.x, w.z, w.name === 'Wegpunkt' ? null : w.name); };
+    del.onclick = () => { N.clear(); this.afterTarget(); };
   }
 
   closeMap() {
@@ -341,10 +391,10 @@ class UI {
     });
     window.addEventListener('mouseup', e => {
       if (!drag || !this.mapOpen) { drag = null; return; }
-      if (!drag.moved && e.target === this.big && !this.mapExtra.locked) { const p = toWorld(e); this.onTravel(p.x, p.z, null); }
+      if (!drag.moved && e.target === this.big) { const p = toWorld(e); this.pickTarget(p.x, p.z, null); }
       drag = null;
     });
-    // Touch: ein Finger verschiebt/tippt = reisen, zwei Finger zoomen
+    // Touch: ein Finger verschiebt/tippt = Wegpunkt, zwei Finger zoomen
     const tp = new Map();
     let pinch = 0, tdrag = null;
     this.big.style.touchAction = 'none';
@@ -370,8 +420,8 @@ class UI {
     const tend = e => {
       if (!tp.has(e.pointerId)) return;
       tp.delete(e.pointerId);
-      if (e.type === 'pointerup' && tdrag && !tdrag.moved && tp.size === 0 && !this.mapExtra.locked) {
-        const p = toWorld(e); this.onTravel(p.x, p.z, null);
+      if (e.type === 'pointerup' && tdrag && !tdrag.moved && tp.size === 0) {
+        const p = toWorld(e); this.pickTarget(p.x, p.z, null);
       }
       if (tp.size === 0) tdrag = null;
       pinch = 0;
@@ -434,6 +484,15 @@ class UI {
     };
     for (const r of ex.raceStarts || []) icon(r.x, r.z, '#3aa0ff', 'Rennen: ' + r.name);
     for (const p of ex.places || []) icon(p.x, p.z, p.color || PLACE_COLOR[p.type] || '#fff', p.name);
+    // Navi: Route und Stecknadel
+    const NV = this.navi && this.navi.mapInfo();
+    if (NV) {
+      if (NV.path) this.drawRoute(ctx, NV.path, NV.color, v.scale / devicePixelRatio);
+      const r = 8 * devicePixelRatio * px;
+      ctx.fillStyle = NV.color; ctx.strokeStyle = '#0b1420'; ctx.lineWidth = 2 * devicePixelRatio * px;
+      ctx.beginPath(); ctx.arc(NV.x, NV.z - r * 2.2, r, Math.PI * 0.85, Math.PI * 2.15); ctx.lineTo(NV.x, NV.z); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(NV.x, NV.z - r * 2.2, r * 0.38, 0, 6.283); ctx.fill();
+    }
     ctx.fillStyle = '#e9b949'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2 * devicePixelRatio * px;
     ctx.beginPath(); ctx.arc(this.player.x, this.player.z, 8 * devicePixelRatio * px, 0, 6.283); ctx.fill(); ctx.stroke();
   }

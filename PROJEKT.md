@@ -3,7 +3,7 @@
 > Lebendes Projektdokument. Wird bei jeder Arbeitssitzung aktualisiert:
 > Stand, Änderungen und **nächste Schritte** stehen immer hier.
 
-**Version:** 3.34.0 „Tutorial“ (01.12.2026, Branch `fix/strassen-gelaende-tutorial`; zuletzt auf `main`: 3.33.0, Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 01.12.2026
+**Version:** 3.35.0 „Navi, Verkehr und Nebenjobs“ (30.12.2026, Branch `reality/phase1`, auf `main` übernommen; Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 30.12.2026
 
 ---
 
@@ -127,7 +127,7 @@ Build-Schritt veröffentlichen (Vercel: Repository importieren, kein Build-Befeh
 | Gebäude, die in LoD2 fehlen (Neubauten, Container, Randgebäude) | ≈ 160 | OSM `building`, mit geschätzter Höhe und Walmdach |
 | Straßen und Wege (eigene Breiten, Mittellinien, Gehwege) | 3.420 | OSM `highway` |
 | Flächen (Parks, Wald, Wiesen, Wasser, Sportplätze …) | 337 | OSM `landuse`, `leisure`, `natural` |
-| Bäume (echte Einzelbäume plus Wald und Parks aufgefüllt) | ≈ 17.000 | OSM `natural=tree` und Flächen |
+| Bäume (gemessene Standorte und Höhen, siehe 7.12) | 30.000 in der Innenstadt, 2,36 Mio. im Landkreis | „Einzelbäume“ der Bayerischen Vermessungsverwaltung (CC BY 4.0), ergänzt aus OSM `natural=tree` |
 | Straßennetz für den KI-Verkehr | 898 Knoten / 1.031 Kanten | befahrbare Straßen |
 | Gelände (seit v3.32.0) | 73 × 52 Punkte im 50-m-Raster (Mittel ±25 m) plus Feinraster 289 × 205 (≈ 12,4 m, `data/terrain-fine.js`), 287–456 m ü. NN | DGM1 der Bayerischen Vermessungsverwaltung (1-m-Raster, CC BY 4.0), 20 Kacheln à 1 × 1 km; vorher EU-DEM 25 m |
 | Luftbilder (Boden und Dächer) | 24 Kacheln à ≈ 600 × 640 m, ≈ 0,6 m pro Pixel, 5 MB | DOP 40 der Bayerischen Vermessungsverwaltung (CC BY 4.0), WMS `geoservices.bayern.de/od/wms/dop/v1/dop40` |
@@ -140,7 +140,7 @@ Build-Schritt veröffentlichen (Vercel: Repository importieren, kein Build-Befeh
 | Umland: Luftbilder | 1.055 Kacheln à 512 × 512 px (≈ 1,9 m pro Pixel), 60 MB | Bayern: DOP 40 (CC BY 4.0); Thüringer Gebiet: GDI-Th `th_dop` (CC BY 4.0, „© GDI-Th“); Mischkacheln setzt der Browser zusammen |
 | Schnellreiseziele | 12 in der Stadt + 18 Orte und Sehenswürdigkeiten im Landkreis | Marktplatz, Rathaus, St. Moriz, Schloss Ehrenburg, Landestheater, Hofgarten, Veste, Albertsplatz, Kongresshaus Rosengarten, Bahnhof, Bismarckturm, Hexenturm |
 
-Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Luftbilder und 3D-Gebäudemodelle LoD2: Bayerische
+Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Luftbilder, 3D-Gebäudemodelle LoD2 und Einzelbäume (bearbeitet): Bayerische
 Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0). Luftbilder Thüringen: © GDI-Th (CC BY 4.0). Gelände
 (seit v3.32.0): DGM1/DGM5 der Bayerischen Vermessungsverwaltung (CC BY 4.0, auf das Spielraster gemittelt); Höhen in
 Thüringen: Terrarium (Mapzen, AWS Open Data). Die Quellenangaben werden im Spiel unten rechts angezeigt
@@ -165,9 +165,14 @@ und müssen dort bleiben.
 | `js/region.js` | Umland (seit v2.0.0): Kacheln laden und abbauen (`update`, `ensure`), feines Gelände je Kachel (`makeHeights`, Catmull-Rom wie in der Innenstadt), Luftbild je Kachel (Thüringer Mischkacheln im Canvas zusammengesetzt), Straßen aus dem Netz, OSM-Häuser, Bäume nur in der Nähe; Abfragen `heightAt`, `insideBuilding`, `nearestRoad`, `collide`, `clamp` (Landkreisrand), `anchor` (Säulen und Schilder auf die echte Höhe setzen), Übersichtskarte `paintMap`, Minikarte `drawNear` |
 | `js/signals.js` | Verkehrsregelung (seit v3.14.0, `TrafficControl` als `region.control`): Ampelkreuzungen (Knoten mit ≥ 3 Straßen und OSM-Ampel/Furt bis 32 m) und Fußgängerampeln auf der Strecke, Schaltung je Ort (`state`: Gruppe 0 = Arme parallel zum ersten, Gruppe 1 quer; 13 s grün, 2,5 s gelb, 1,5 s alles rot, 1 s rot-gelb; Fußgängerampel 40-s-Umlauf), Regeln je Arm (`rules`: Halt-/Wartelinie, Haifischzähne, Fahrbahnpfeile, Lage der Linie hinter einer Furt), Haltepunkte je Kante für den Verkehr (`stopsOn`), Masten mit Lichtern als Instanzen je Kachel bzw. Innenstadt (`build`, Lichter alle 0,15 s in der Nähe geschaltet) |
 | `js/tile-worker.js` | Höhengitter einer Umland-Kachel (seit v3.12.0, `TileHeights`): Catmull-Rom aus dem groben Raster, Kleinrelief (an Straßen auslaufend), ausgehobene Gewässer, `roadNear`. Läuft als normales Skript (Region rechnet damit dringende Kacheln) und als Worker (Region bestellt die Höhen der nächsten Kacheln vorab, `prefetch`; Ergebnis bitgleich). Ohne Worker: `file://` oder `?worker=0` |
+| `js/ground.js` | Realistische Bodenflächen (seit 30.12.2026, siehe 7.11): `GroundKit.paint` malt je Luftbildkachel eine Nutzungskarte (Bewuchs, Wildheit, Bodenart, zuständig), `GroundKit.textures` setzt 6 Materialien (Rasen, Wiese, Erde, Kies, Asphalt, Pflaster) aus den Fototexturen in `assets/boden/` als `DataArrayTexture` zusammen (Ersatz: selbst gemalt), `GroundKit.GLSL` mischt sie (`groundSurf`). Genutzt von `World.groundTile` (Innenstadt) und `Landscape.paintGround`/`terrainMaterial` (Umland); WebGPU: `NodeKit.groundSurf`. `?boden=0` = alter Boden |
+| `js/treedata.js` | Amtliche Baumstandorte (seit 30.12.2026, siehe 7.12): `TreeData.request(i, j)` lädt `data/baeume/{i}_{j}.bin`, `core(R)` Bäume der Innenstadt, `covered` Abdeckung (Bayern), `scale` Maßstab aus der Baumhöhe, `conifer` Nadelbaum ja/nein. `?baeume=0` = OSM und Zufall wie früher |
+| `js/treegen.js` | Baumgenerator (seit 05.12.2026, siehe 7.10): `TreeGen.broadleaf(art, seed, detail)` (Linde, Ahorn, Eiche: Stamm, Hauptäste im goldenen Winkel, Seitenäste, Blattbüschel-Karten nach außen; nah und fern), `TreeGen.conifer(seed, detail)` (Fichte mit Astquirlen aus gekreuzten Zweigkarten), Blatt-/Nadeltextur `leafCanvas()` und Rinde `barkCanvas()` aus der Leinwand, kein Download. `?treegen=0` schaltet ab (alte Formen) |
 | `js/world.js` | Baut die Welt: Höhenmodell (Catmull-Rom auf 12,5 m verfeinert), Bodentextur (Leinwand, 1 px/m), Straßenbänder, Gebäude (LoD2-Flächen bzw. eigene Extrusion aus OSM, in 250-m-Kacheln für Sichtbarkeitsprüfung), Bäume (instanziert), Stadtplan. Dazu Kollision (`collideCircle`), `heightAt`, `insideBuilding`, `nearestRoad` |
 | `js/vehicle.js` | Automodelle (Pkw, Sportwagen mit Spoiler, Supersportwagen mit Heckflügel (aus dem Sportwagen abgeleitet, `CarModels.deriveSuper`), Taxi mit Dachschild, Streifenwagen mit Blaulicht), Fahrwerte je Typ, Arcade-Fahrphysik (Längs- und Seitenhaftung, Handbremse, Steigung, Teilschritte gegen Durchtunneln), Schaden, Brand, Wrack, Auto-gegen-Auto-Kollision |
-| `js/traffic.js` | KI-Verkehr auf dem Straßennetz: fährt rechts, beachtet Einbahnstraßen, bremst vor Kurven, Hindernissen und dem Spieler; seit v3.14.0 Verkehrsregeln (`ruleLimit`: rote Ampel, Stopp, Vorfahrt achten mit `clear`, Zebrastreifen mit `crossingBusy`) |
+| `js/traffic.js` | KI-Verkehr auf dem Straßennetz: fährt rechts, beachtet Einbahnstraßen, bremst vor Kurven, Hindernissen und dem Spieler; seit v3.14.0 Verkehrsregeln (`ruleLimit`: rote Ampel, Stopp, Vorfahrt achten mit `clear`, Zebrastreifen mit `crossingBusy`); seit v3.35.0 Reaktionen (`react`, `crashStep`, `scare`, `honkedAt`, siehe 7.13) |
+| `js/navi.js` | Navigation (seit v3.35.0, siehe 7.13): `Navi` mit eigenem Wegpunkt (`set`, `clear`, gespeichert in `save.wp`) und Auftragsziel (`setJob`, hat Vorrang), Routensuche `find`, Abbiegehinweise, Tafel `#nav-panel` |
+| `js/jobs.js` | Nebenjobs (seit v3.35.0, siehe 7.13): `Jobs` mit Taxi, Erwins Lieferdienst, Kfz Weber (Panne, Bestellung) und Voss-Plakaten; Tafel `#job-panel`, Stand in `save.jobs`; `?jobs=0` schaltet sie ab |
 | `js/player.js` | Spielfigur mit Lauf-Animation, Springen, Kollision mit Häusern, Bäumen und Autos; mit anderem Aussehen auch Polizisten |
 | `js/ui.js` | Minikarte (dreht mit, Markierungen für Polizei, Checkpoints, Rennstarts, Läden, ferne am Rand), großer Stadtplan (Zoom, Verschieben, Klick = Reise), Ortsschilder, Geld, Sterne, Lebens- und Schadensbalken, große Meldungen |
 | `js/game.js` | Szene, Licht und Schatten (folgt dem Spieler, Größe je Qualitätsstufe), Tag/Nacht folgt der Uhr (`syncNight`), Eingabe, Kamera (weicht Hauswänden aus), Ton (WebAudio: Motor, Hupe, Aufprall, Martinshorn, Explosion, Signaltöne), Spielstand (Geld, Leben), Spawn am Bahnhof, Straftaten, Verhaftet/Erledigt, Feuer und Explosionen, Lackiererei und Händler, Hauptschleife |
@@ -209,6 +214,8 @@ und müssen dort bleiben.
 | `js/story-k3.js` | Kapitel 3 „Hinter den Kulissen“, Missionen 11–15 (seit v3.24.0): Verfolgung zu Fuß (`runPath`), Wachleute mit Lichtkegel (`Guards`), Verfolger-Autos (`hunters`) |
 | `css/story.css` | Kinobalken, Dialogfenster, Untertitel, Missions-HUD, Handy, Titelkarten, Ergebnis, Dokument, Tagebuch (seit v3.22.0) |
 | `js/heli.js` | Helikopter (seit v3.20.0): `Helicopter` (prozedurales Modell, Flugmodell `update`, Boden/Dach `floorAt`, Gebäude `blocked`, Rotor mit unscharfer Scheibe in `sync`), `HeliPads` (Landeplätze `HELIPADS`, Platz suchen und bauen ab 900 m, bereitstehende Hubschrauber, `take`/`park`/`remove`, `mapPlaces`, `worldWithPads`); in `game.js` Modus `fly` (`enterHeli`, `exitHeli`, Kamera, Hinweise); `?heli=0` |
+| `js/reality.js` | PROJECT COBURG REALITY (seit 01.12.2026): Gebäudedatenbank aus `data/reality.js` mit Prüfung gegen `data/lod2.js` (`Reality.get(index)`, `byId`, `stats`); Werkzeuge in `tools/reality/`, Daten in `recherche/reality/` (siehe 7.8) |
+| `js/facade-layout.js` | PROJECT COBURG REALITY P1: Fassadenplan je DB-Haus (Geschosse, EG, Achsen je Wand, Laden, Zufall aus der ID) → Vertex-Attribut `aBldg` + Datentextur (5 Texel je Haus: Fenster, Material, Deckung, Gliederung) für `facadeShader`; Gauben-Plan, Wand-/Dachfarbe; ohne Eintrag unverändert. Prüfbilder je Haus: `bench/reality-houses.js` |
 | `data/coburg.js` | **Erzeugt** von `tools/convert.js`: kompakte Spielwelt als `window.COBURG` (≈ 1,4 MB) |
 | `data/lod2.js` | **Erzeugt** von `tools/convert-lod2.js`: Gebäudeflächen als `window.COBURG_LOD2` (≈ 5,9 MB) |
 | `data/facades.js` | **Erzeugt** von `tools/convert-facades.js` (seit v3.8.0): je LoD2-Haus Denkmal, Baustoff und Geschosse aus OSM als `window.COBURG_FACADES` (23 KB; fehlt sie, gibt es keine Denkmal-Fassaden) |
@@ -240,6 +247,7 @@ und müssen dort bleiben.
 | `tools/fetch-ortho.js` | Lädt die Luftbildkacheln nach `data/ortho/` (Kachelgrenzen liegen auf Linien des Geländegitters) und schreibt `data/ortho/tiles.js` |
 | `data/ortho/` | Luftbildkacheln `r{zeile}_c{spalte}.jpg` und `tiles.js` (Lage der Kacheln) |
 | `tools/fetch-lod2.js` | Lädt die LoD2-Kacheln für den Ausschnitt von `download1/2.bayernwolke.de` und prüft sie mit den SHA-256-Summen aus der Metalink-Datei `geodaten.bayern.de/odd/a/lod2/citygml/meta/metalink/09.meta4` |
+| `tools/convert-trees.js` | `data/raw/baeume/125004_baeume.gpkg` und OSM-Rohdaten → `data/baeume.js` (Innenstadt, Abdeckung) und `data/baeume/*.bin` (4 Byte je Baum); ≈ 20 s, Node ab 22.5 |
 | `tools/convert-lod2.js` | CityGML → `data/lod2.js`: Wand-, Dach- und Bodenflächen, UTM → Länge/Breite → Spielmeter (`projX`/`projZ` wie in `convert.js`), Höhen relativ zu `terrain.base`, Wände nach außen und Dächer nach oben gedreht, Namen und Typen aus OSM |
 | `tools/convert.js` | Rohdaten → `data/coburg.js` (Projektion in Meter, Gebäudehöhen, Straßenbreiten, Multipolygone, Straßennetz, Gelände) |
 | `server.js`, `start.bat`, `start-lan.bat` | Webserver ohne Abhängigkeiten auf Port 8175 (`--lan` Heimnetz, `--public` Hosting), hängt den Mehrspieler-Server an; `/api/rooms` (Lobby-Liste), `/api/health` |
@@ -333,6 +341,8 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
 
 ## 6. Stand
 
+- ✅ v3.35.0 (30.12.2026, Branch `reality/phase1`): **Navigation, reagierender Verkehr, Nebenjobs** (7.13). Mit dieser Version gehen
+  auch die Arbeiten aus 7.7 bis 7.12 auf `main`: Straßen und Tutorial, realistische Gebäude, Menschen, Weltobjekte, Bäume, Böden.
 - ✅ v3.34.0 (01.12.2026, Branch `fix/strassen-gelaende-tutorial`): **Straßen ohne durchstoßenden Boden, Tutorial.**
   - **Boden in der Straße behoben** (seit dem DGM1-Gelände in v3.32.0): Die Fahrbahnbänder tasten das Gelände nur alle
     4 m an ihren Kanten ab, das DGM1-Gelände hat dazwischen Kuppen. Gemessen stießen 1 % der Fahrbahnfläche der
@@ -366,8 +376,7 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
     - Satellitenschüsseln an 13 % der Südseiten.
     - An Brandwänden zu Nachbarhäusern kommt nichts dazu.
   - **Offen:**
-    - Der WebGPU-Zwilling (`js/tsl-facade.js`, nur mit `?gfx=webgpu`) hat die Unregelmäßigkeit noch nicht, dort
-      bleibt das alte Raster.
+    - ~~Der WebGPU-Zwilling hat die Unregelmäßigkeit noch nicht~~ – seit 05.12.2026 nachgezogen (7.8).
     - Blumenkästen fehlen. Die Fensterlagen entstehen im Shader, dazu passende Bauteile müssten dieselbe Rechnung in
       JavaScript nachbilden.
     - Erker, Regenrinnen an Giebelseiten und Antennen sind ebenfalls noch nicht da.
@@ -1618,9 +1627,559 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   - KI-Gegner verschrammen sich in der engen Altstadt (deshalb robustere Autos); Rennbalance (Tempo der Gegner,
     Preisgeld) ist geschätzt.
   - Polizisten schießen nicht, es gibt keine Waffen und keine Fußgänger.
-  - Der Verkehr fährt weiter auf Schienen: er weicht nicht aus und bleibt bei Unfällen nur kurz stehen.
 
 ## 7. Nächste Schritte
+
+### 7.13 Navigation, reagierender Verkehr, Nebenjobs (v3.35.0, 30.12.2026)
+
+- [x] **Wegpunkt mit Navigation** (`js/navi.js`): Klick auf den Stadtplan oder einen Ort in der Liste setzt ihn, Klick auf den
+  Wegpunkt löscht ihn. Route auf Karte und Minikarte, Tafel mit nächstem Abbiegen, Straße, Strecke und Zeit, Kreisverkehre mit
+  Ausfahrt. Beachtet Einbahnstraßen im Auto. Zu Fuß gilt in der Innenstadt
+  das Netz aller Wege (`walkNet`: Fußgängerzone, Gassen, Treppen, Plätze), außerhalb das Straßennetz ohne Einbahnregeln. Sucht nur im zusammenhängenden Hauptnetz (11.452 von 11.660 Knoten),
+  höchstens 7 ms je Route quer durch den Landkreis. Schnellreise gibt es weiter als Knopf am Wegpunkt.
+  Fußwege durch Häuser (Durchgänge sind im Spiel zugebaut) fallen weg. Fußrouten ab Markt: im Mittel 1,3 × Luftlinie.
+  Nebenbei behoben: Die Schnellreise setzte die Figur bei „Bahnhof“ zwischen die Wände des Gebäudes.
+- [x] **Verkehr, der reagiert** (`js/traffic.js`): hält Abstand zum Vordermann, fährt um stehende Autos und Personen herum (wartet auf
+  Gegenverkehr), hupt, wendet nach 16 s ohne Durchkommen, macht bei Blaulicht und Hupe Platz, weicht bei Frontalfahrt aus,
+  flieht vor Schüssen und Explosionen. Hart gerammte Autos rollen mit echter Physik aus, blinken und fädeln wieder ein.
+- [x] **Alter Fehler behoben:** 27 Einbahnstücke ohne Ausfahrt (z. B. Ende der Judengasse) hielten Autos für immer fest;
+  `findTraps` nimmt sie aus dem Netz des Verkehrs. Gemessen an drei Orten je 120 s gegen v3.34.0 (gleiche Zufallsfolge):
+  stehende Autos 3–11 % statt 7–23 %, längstes Stehen 21 s statt 100 s, Rechenzeit gleich (0,12 ms je Bild).
+- [x] **Nebenjobs** (`js/jobs.js`), nur offline und nicht während Missionen, Rennen oder in Innenräumen:
+  Taxi (im Taxi `F`; Trinkgeld nach Tempo und Fahrstil), Erwins Lieferdienst am Markt (drei Lieferungen auf Zeit), Kfz Weber
+  (abwechselnd Pannenauto heil herbringen und bestelltes Modell besorgen), 20 Voss-Plakate zum Abreißen (`E`).
+- [ ] Bezahlung und Zeiten nach echtem Spielen nachstellen; bisher nur in Simulationen durchgespielt.
+- [ ] Auf echten Smartphones prüfen (Tafeln bisher nur in der Handy-Ansicht des Browsers geprüft).
+- [ ] Offen aus `STORY.md` 6: Sarahs Fotoaufträge, Zufallsbegegnungen, besondere Fahrzeuge.
+- Messfalle: Ampeln laufen nach `performance.now()`; in geraffter Simulation bleiben sie sonst stehen. Für Verkehrstests
+  `performance.now` mit der simulierten Zeit ersetzen.
+
+### 7.12 Bäume an den richtigen Stellen (seit 30.12.2026)
+
+- [x] **Amtliche Baumstandorte** („Einzelbäume“, Gebiet 125004 Coburg, Stand 2025, 3,03 Mio. Bäume, CC BY 4.0) ersetzen die
+  Zufallsbäume in Innenstadt, Dörfern, Feldflur und Wald, nah und in den fernen Kacheln. Rohdatei (332 MB) nur lokal in
+  `data/raw/baeume/`; Adresse und Format stehen in `tools/convert-trees.js`. Im Spiel 9,4 MB, je Kachel höchstens 32 KB.
+- [x] Lage geprüft: 7.051 OSM-Bäume zugeordnet, mittlerer Abstand 1,3 m, kein Versatz; im Hofgarten deckungsgleich mit dem Luftbild.
+- [x] **Höhe gemessen** (Wald meist 20–28 m, früher höchstens ≈ 13 m). Kronenbreite geschätzt, Form höchstens 2-fach gestreckt.
+- [x] OSM liefert die Baumart, wo sie eingetragen ist, und fehlende Bäume. Sonst Nadelbäume im Wald in Beständen (geschätzt).
+- [x] Bäume in Häusern und im Wasser fallen weg, frei stehende auf der Fahrbahn rücken bis 4 m an den Rand. Kein geparktes
+  Auto auf einem Baum (`ParkKit.treeOn`). Orte, Rennstarts, Landeplätze und Story-Koordinaten sind frei.
+- [x] Büsche, Hecken und Waldränder weiter geschätzt (die Messung beginnt bei 5 m Höhe). Außerhalb Bayerns wie bisher OSM und Zufall.
+- [x] Ausgedünnt wird nur Wald: höchstens 8.000 Bäume je Kachel, Innenstadt 42 % der Waldbäume, mobil 50 %, leicht 40 % davon.
+- [x] Leistung gegen `?baeume=0`: voll +0,8 bis +2,3 ms GPU in Stadt und Dorf, mobil ≈ +0,5 ms (bester Lauf); CPU gleich.
+- [ ] Bekannt (schon vorher): in weiten Fernsichten manchmal ein dunkler Strich am Horizont (Gelände jenseits ≈ 5,3 km gilt
+  der Nachbearbeitung wegen der Tiefenschwelle 0,99999 in `js/post.js` vermutlich als Himmel und bekommt keinen Dunst).
+- [ ] Möglich: Laub- und Nadelbäume aus dem Infrarot-Luftbild (DOP20 CIR) unterscheiden.
+
+### 7.11 Realistische Bodenflächen (seit 30.12.2026)
+
+Auftrag: Das unscharfe Luftbild am Boden in Stadt, Dörfern und kleinen Orten durch passende Materialien ersetzen. Die
+Ackertexturen, Straßen, Gehwege, Gebäude, Bäume, Gewässer und Grundstücksgrenzen bleiben unverändert.
+
+- [x] **`js/ground.js`**: Kartendaten (Flächennutzung, Plätze, Höfe) ergeben je Kachel eine Nutzungskarte. Der Shader legt
+  danach Rasen, Wiese, Erde, Kies, Asphalt oder Pflaster an. Das Luftbild ist nur noch ein weichgezeichneter Hinweis auf
+  Grün oder befestigt und färbt leicht; erst ab 450–1100 m Abstand kommt es zurück (Vogelperspektive).
+- [x] Keine sichtbare Wiederholung: zwei verschobene Ausschnitte je Material, große Farbflecken, trockene Stellen.
+  Übergänge folgen der Höhe der Materialien (Halme über Fugen).
+- [x] Hohes Gras und einzelne Blumen auf ungemähten Flächen (`Landscape.makeMeadow`, eigener Zufall, damit der Feldbewuchs
+  gleich bleibt). Gemähter Rasen bekommt keine 3D-Büschel: Sie wirkten als dunkle Flecken.
+- [x] Unscharfe Foto-Säume an Feldrändern werden ebenfalls ersetzt. Die Ackerflächen selbst rechnen wie vorher.
+- [x] WebGPU-Zwilling. Stolperstein in three r186: Ein `select`-Knoten wird beim zweiten Gebrauch nicht nach `int`
+  umgewandelt, daher `.toVar()` vor `.depth()`.
+- [x] **Prüfung** (`bench/sections/boden.json`, 32 Ansichten in Innenstadt, Wohn- und Gewerbegebieten, Dörfern, Feldern):
+  Ackerflächen gegenüber `?boden=0` gleich (Nahansicht 0,1 % abweichende Pixel, nur Halme im Wind); Höhen, Kollision und
+  Straßensuche gleich (Prüfsumme 8eb0f135); Regen, Nacht, Stufen leicht und mobil, WebGPU ohne Fehler.
+- [x] Leistung: rund +0,1 bis +0,6 ms GPU in den ruhigen Messungen (Fernansichten schwanken auch ohne Änderung zu stark),
+  CPU ohne messbaren Unterschied. Einmalig beim Laden etwa 17 ms je Kachel.
+- [x] **Fototexturen (30.12.2026):** Die sechs Materialien kommen jetzt aus CC0-Fotos (ambientCG Grass001/Grass004, Poly Haven
+  dirt, gravel_floor_02, asphalt_01, concrete_pavers_02; `assets/boden/LIZENZEN.md`). `tools/boden-texturen.py` bereitet sie
+  auf: Farbe relativ zum Mittelwert (die Grundfarben bleiben im Shader), Höhe, Steigung, Verdeckung. Größe 6,2 MB, für
+  leicht/mobil 1,5 MB. `GroundKit.load` lädt im Hintergrund; fehlt eine Datei, bleibt für diese Ebene das selbst gemalte
+  Material. Das Malen entfällt sonst (40 ms statt 1,2 s Vorbereitung). `?bodentex=0` zeigt nur die gemalten Materialien.
+- [x] Pflaster wechselt den Ausschnitt an ganzen Steinen (Überblenden ergab doppelte Fugen).
+- [x] Behoben: Braune Stellen im Foto machten aus Pflaster rechnerisch Asphalt; kahle Stellen großer Sportplätze waren
+  Asphalt und sind jetzt Erde (Spielfelder unter 1500 m² bleiben Asphalt).
+
+Offen:
+- [ ] Die Bodenart ist aus Karte und Foto geschätzt: Einzelne Höfe oder Wege können falsch als Rasen oder Pflaster erscheinen.
+  Parkwege, die in den Kartendaten fehlen, sind nicht als Wege erkennbar.
+- [ ] Marktplatz und Dächer hatten schon eigene Materialien bzw. Fototexturen und wurden nicht angefasst.
+- [ ] WebGPU: Kiesflächen in Dörfern erscheinen teils als Gras (Foto dort ohne Weichzeichnung); Laub weiter zu dunkel (7.10).
+
+### 7.10 Bäume aus dem Generator (seit 05.12.2026)
+
+- [x] **Baumgenerator `js/treegen.js`** (Idee wie EZ-Tree, aber eigener Code, nichts heruntergeladen). Die Bäume werden
+  beim Start erzeugt: Stamm mit Hauptästen (goldener Winkel) und Seitenästen als Röhren, Blattbüschel-Karten an den
+  äußeren Zweigen, schräg nach außen gedreht und nie flach liegend, runde Normalen und Eigenschatten aus der Krone.
+  - **Arten:** Linde, Ahorn und Eiche in der Innenstadt, je Baum zufällig wie bisher die drei Kronenformen; im Umland
+    die Ahorn-Form. Dazu die **Fichte** mit Stamm bis zur Spitze und Astquirlen alle ≈ 0,5 m (flache und steile
+    Zweigkarte gekreuzt). Büsche und die Hüllen ganz weit weg bleiben aus `treeCrown` (mit der neuen Blatttextur).
+  - **Texturen aus der Leinwand:** Blatttextur 1024² (Büschel mit gezeichneten Blättern an Zweigen, Nadelzweig, dichtes
+    Laub für Hüllen) und Rinde 256×512 (Längsrisse, wiederholt).
+  - **Holz je Art** statt eines Stamms für alle, mit eigener Detailstufe (Innenstadt über `addTreeLod` wie das Laub,
+    jetzt auch für Holz und Fichten; Umland: Laubholz und Fichtenholz als eigene Gruppen im `TreeSet`, ferne Impostoren
+    mit Rinde). **Das Holz wiegt sich im Wind wie das Laub** (`World.woodShader`, WebGPU `NodeKit.wood`, gleiche Phase).
+  - **Dreiecke** (nah / fern): Linde 372 Laub + 532 Holz / 124 + 44, Ahorn 434 + 610 / 146 + 50, Eiche 304 + 424 /
+    102 + 32, Fichte 324 + 36 / 100 + 8 (vorher Krone 172–298 + Stamm 92 / 20–40, Fichte 99 / 12).
+  - **Werkzeug:** `bench/trees.html` (`TREES.view(datei, {fern, list, cam})`) zeigt die Bäume einzeln, nah und fern,
+    und speichert nach `bench/shots/baeume/`.
+  - **Geprüft** (1280×720, `game.bench`): Park in der Innenstadt, Wald bei Dörfles-Esbach (Tag und Nacht), Feldflur
+    bei Meeder (ferne Bäume), Rosengarten, WebGPU, `?treegen=0`. Vergleich alt/neu: `bench/shots/baeume/vergleich.jpg`.
+  - **Messung** (je 45 Bilder, neu gegen `?treegen=0`): Park GPU 5,2 gegen 8,4 ms, Park 2 5,4 gegen 5,2 ms, Wald 5,4
+    gegen 5,7 ms, Rosengarten 4,8 gegen 6,8 ms; Zeichenaufrufe Park 1782 gegen 2218 (Fichten jetzt mit Detailstufe).
+    Kein Mehraufwand messbar (Rauschen; Dreiecke im Wald +0,9 Mio.).
+- [ ] **WebGPU:** Laub (alt wie neu) deutlich dunkler als unter WebGL, weil `NodeKit.leaf` die runde
+  Kronenschattierung und das Gegenlicht von `World.leafShader` nicht hat. Nachziehen.
+- [ ] Mögliche Feinarbeit: weitere Arten (Birke, Kastanie, Kiefer), Herbstfärbung, Fichten im Umland mit eigener
+  ferner Hülle statt der Zweigkarten.
+
+### 7.9 Realistische Menschen (seit 05.12.2026)
+
+- **Entscheidung (05.12.2026, Freigabe der Nutzerin):** Figuren aus der **Microsoft Rocketbox Avatar Library** (MIT,
+  github.com/microsoft/Microsoft-Rocketbox), Bewegungen aus der **Quaternius Universal Animation Library 1 + 2** (CC0).
+  Nicht genommen: Mixamo (Weitergabe der Dateien verboten, Browserspiel liefert sie offen aus), Ready Player Me (seit
+  31.01.2026 abgeschaltet), gezeichnete CC0-Figuren (nicht realistisch), Reallusion (kostenpflichtig, Web-Lizenz unklar).
+- **Bestand Rocketbox:** 40 Erwachsene, 4 Kinder, 73 Berufe (u. a. 8 Polizei, Bau, Feuerwehr, Medizin, Büro, Lieferdienst);
+  ganzes Archiv ≈ 4,1 GB, je Figur ≈ 100 MB Texturen (TGA 2048²).
+- **Probe (05.12.2026):** `Female_Adult_01`, `Male_Adult_01`, `Male_Child_01` (268 MB) in `assets/people/roh/` (von git
+  ausgenommen). Je Figur ein Skinned Mesh, 6.660–8.732 Dreiecke, 81 Knochen (3ds-Max-Biped `Bip01_*`, mit Gesichtsknochen),
+  2–3 Materialien (Körper, Kopf, Haar/Wimpern mit Alpha), Einheit cm (Größe 174 / 182 / 143 cm); Fassung `_facial` mit
+  175 Morph-Zielen (für Story-Gesichter). Im Archiv gibt es nur die hipoly-Fassung als FBX. Fallstricke beim Laden: die FBX
+  verweisen auf `Export/*.tga` (liegen in `Textures/`), Grundfarbe steht auf Schwarz (auf Weiß setzen), Haar braucht
+  alphaTest. Ansicht: `bench/shots/people/probe3.jpg`.
+- [x] **Aufbereitung** (05.12.2026): `bench/peopleprep.html` (im Browser wie `carprep.html`; `PEOPLEPREP.run()`), Ergebnis
+  in `assets/people/` (3 GLB, zusammen 5,2 MB, Nennung in `assets/people/LIZENZEN.md`). Je Figur:
+  - Skelett 23 Knochen (`Bip01`, `Pelvis`, `Spine`–`Spine2`, `Neck`, `Head`, je Seite `Clavicle`/`UpperArm`/`Forearm`/`Hand`/
+    `Thigh`/`Calf`/`Foot`/`Toe0`); Finger an die Hand, Gesicht an den Kopf umgewichtet; Kinder heißen im Original `Bip02_*`
+    (vereinheitlicht). Ruhehaltung A-Pose wie im Original. Knochenachsen sind 3ds-Max-Biped-Achsen (für die Übertragung
+    der Bewegungen beachten).
+  - Maßstab m, Füße y = 0, Blick +z (aus der Richtung der Füße).
+  - **ein Material, ein Zeichenaufruf**: Farbatlas 1024² RGBA (PNG; Körper, Kopf, Haar mit Alpha → alphaTest 0,4) und
+    Normalen-Atlas 1024² (JPEG); Rauheit 0,8.
+  - `lod0` Original (6.660–8.732 Dreiecke), `lod1` 2.500 Dreiecke mit meshoptimizer `simplifyWithAttributes` (Normalen und
+    UV mitbewertet – ohne das zerfallen Lippen und Lider). Beide am selben Skelett.
+  - Geprüft: Ansichten aus den fertigen GLB (`bench/shots/people/prep_*.jpg`), Biegen von Armen/Beinen/Kopf ohne Risse
+    (`prep_pose.jpg`).
+  - Offen: KTX2 statt PNG/JPEG (Atlas ist der größte Teil der 1,4–1,9 MB je Figur); Ohrring u. Ä. fallen im Atlas weg.
+- [x] **Bewegungen** (05.12.2026, Freigabe der Nutzerin): Quaternius Universal Animation Library, Standard v3.0 (15 MB,
+  CC0, itch.io für 0 €) in `assets/people/roh/anim/`; verwendet `UAL1_Standard.glb` (ohne Root Motion – das Spiel bewegt die
+  Figuren selbst). Übertragung `PEOPLEPREP.anims()` in `bench/peopleprep.html`:
+  - Zuordnung Mannequin → Rocketbox (pelvis/spine_01–03/neck_01/Head, clavicle/upperarm/lowerarm/hand, thigh/calf/foot/ball).
+  - Quelle wird nach +z gedreht und Knochen für Knochen in die A-Pose des Ziels gerichtet (Bezug), dann je Bild
+    Tw = Sw · Sref⁻¹ · Tref; Becken als Verschiebung gegen den Bezug, skaliert nach Beckenhöhe (0,92 → 0,90 m).
+    Vorzeichen der Quaternionen stetig gehalten. 30 Bilder/s.
+  - Ergebnis `assets/people/anim.glb` (1,2 MB, nur Skelett + 35 Clips; ausgelassen: A_TPose, Schwert, Zauber, Fackel):
+    Idle, Idle_Talking, Walk, Walk_Formal, Jog_Fwd, Sprint, Sitting_Enter/Idle/Talking/Exit, Swim_Idle/Fwd, Death01,
+    Hit_Chest/Head, Driving, Pistol_* (6), Jump_Start/Jump/Jump_Land, Crouch_Idle/Fwd, Push, Punch_Jab/Cross, Interact,
+    PickUp_Table, Roll, Dance, Fixing_Kneeling.
+  - Übertragen auf `Male_Adult_01`, passt unverändert auf alle drei Figuren (Kind schwebt nicht: Becken liegt lokal unter
+    `Bip01`, das bei jeder Figur auf eigener Hüfthöhe sitzt). Füße höchstens 2 cm im Boden. Bildreihen
+    `bench/shots/people/anim_{walk,idle,jog,sit,death}.jpg`.
+- [x] **Einbau Stufe 1** (05.12.2026, Freigabe der Nutzerin): `js/people.js` (`PeopleModels` lädt `anim.glb` und die
+  Figuren in `js/boot.js` gleichzeitig mit den Automodellen, Zeitlimit 25 s; `Crowd` = Pool je Figur mit
+  `SkeletonUtils.clone` + `AnimationMixer`). `js/pedestrians.js` `draw()`: Kandidaten (Gehende und Sitzende bis 40 m)
+  an `crowd.update()`, die nächsten **24 bis 25 m** (Freigabe erst ab 29 m, kein Flackern) werden echte Figuren, die
+  Instanz-Figuren lassen genau diese aus. lod0 bis 12 m, dahinter lod1. Bewegung je Zustand: `down` → Death01 (einmal,
+  liegen bleiben), `sit` → Sitting_Idle/Talking, `flee` oder > 3,5 m/s → Sprint, > 2,2 → Jog_Fwd, > 0,2 → Walk, sonst
+  Idle/Idle_Talking; Abspieltempo = Gehtempo / Schrittgeschwindigkeit des Clips (gemessen aus dem Fußabstand: Walk
+  0,93, Jog 2,47, Sprint 3,21 m/s). Kinder (`scale < 0.8`) bekommen die Kinderfigur in Originalgröße, Erwachsene
+  Größe 0,94–1,05. Nur Stufe „voll“, ES-Modul-three.js, http(s); `?people=0` schaltet ab (dann werden keine Modelle
+  geladen). Entfernte Fußgänger geben ihren Platz im nächsten Bild von selbst frei (nicht mehr unter den Kandidaten).
+  - Geprüft: Marktplatz WebGL (`bench/shots/people/game_walk.jpg`, `game_sit.jpg`: Sitzende passt ohne Anpassung auf die
+    Bank) und `?gfx=webgpu` (`game_webgpu.jpg`, Lambert, korrekt), `?people=0` (keine Modelle, 0 Figuren).
+  - **Messung** (Marktplatz, dichteste Stelle, 1280×720, je 3×45 Bilder): mit 24 Figuren GPU 3,85–3,87 ms (ohne
+    3,69–3,85), Zeichenaufrufe +54, CPU je Bild +1,0 ms (8,0–8,5 statt 7,1–7,3; Knochenmatrizen und
+    Schattendurchgang); Auswahl + Mixer 0,1 ms. Bench-Ansicht Marktplatz mit 9 Figuren: GPU unverändert ≈ 3,9 ms, Dreiecke +67 000. Weit
+    im GPU-Budget (6,13 ms).
+  - Auffällig: nur 3 Figuren → viele gleich aussehende Menschen nebeneinander (Bild `game_walk.jpg`). Deshalb ist die
+    größere Auswahl der nächste Schritt.
+- [x] **Auswahl 2** (05.12.2026, Freigabe der Nutzerin, 1,19 GB Rohdaten in `assets/people/roh/`): 20 weitere Figuren nach
+  Sichtung aller Vorschaubilder (`bench/shots/people/rb_auswahl.html`): Frauen `Female_Adult_02/04/05/06/09/13/17`, Männer
+  `Male_Adult_02/03/06/08/14/16/18`, Kinder `Female_Child_01/02`, `Male_Child_02`, `Business_Female_01`, `Business_Male_04`
+  (älter), `Sports_Female_02`. Nicht genommen: Vollverschleierung, Party, Golf-Kleidung, Berufskleidung; **Polizei** später
+  (Helm/Waffen/Weste als eigene Materialien, braucht Erweiterung von peopleprep, gehört zum Polizeisystem).
+  - `bench/peopleprep.html`: `PEOPLEPREP.run(PEOPLEPREP.JOBS2)`; Figuren ohne Opacity-Material (keine Haar-Transparenz)
+    speichern die Farbe als JPEG statt PNG → 0,6 statt 1,8 MB. Alle 20: 23 Knochen, Skinning-Abweichung ≤ 0,001 cm,
+    lod1 2.500 Dreiecke; Ansichten `neu_1…4.jpg`. Zusammen 24 GLB = 35 MB.
+  - `js/people.js`: beim Start nur `PEOPLE.boot` (3 Figuren + Bewegungen, 6 MB), die übrigen lädt `PeopleModels.more()`
+    6 s danach nacheinander im Hintergrund (lokal ≈ 2 s); `figOf` wählt aus den schon geladenen (Kinder aus
+    `PeopleModels.children`). Gleiche Bewegungen für alle (Skelette gleich benannt, Ruhehaltung ähnlich) – geprüft.
+  - Spiel: `game_vielfalt.jpg` (Marktplatz, Gehen), `game_vielfalt2.jpg` (Abend, Café-Gäste sitzen auf Stühlen,
+    Sitting_Talking). Messung Bench-Ansicht: GPU 4,06–4,11 ms, CPU 5,6–6,1 ms – unverändert gegenüber Stufe 1 (die Zahl
+    verschiedener Figuren kostet nur Speicher: 20 Atlanten à 1024²).
+- [ ] Danach KTX2-Texturen, falls Speicher oder Ladezeit im Netz knapp werden (35 MB GLB, Vercel).
+- [x] **Polizei** (05.12.2026, Freigabe der Nutzerin, 333 MB Rohdaten): `Police_Male_01` (blau), `Police_Male_03` (dunkle
+  Uniform, Schirmmütze), `Police_Male_07` (Hemd + Schutzweste) als Streife, `Police_Male_02` als SEK ab 4 Sternen.
+  - `bench/peopleprep.html`: Zusatzmaterialien (Ausrüstung, Helm, Pistole; Rocketbox schreibt einmal „equpiment“) teilen
+    sich das Atlasfeld unten rechts in Streifen (`slots()`); `PATCH` übermalt die Aufnäher: afghanische Flagge und Wappen
+    (Police_Male_01) mit Stoff aus der Nachbarschaft, „POLICE“/„S.W.A.T.“ (Brust, Rücken, Mützenband) → „POLIZEI“, in der
+    Normalenkarte flach. `PEOPLEPREP.POLICE`. Ansichten `pol_vorn.jpg`, `pol_hinten.jpg`, `pol_arm*.jpg`, `pol_weste*.jpg`.
+  - `js/people.js` `PoliceLook`: die Blockfigur (`Player`) bleibt für Lage, Kollision, Spiellogik; ihre Teile werden
+    versteckt und die Rocketbox-Figur als Kind der Gruppe angehängt. Bewegung: Zielen → Pistol_Aim_Neutral, stehen →
+    Pistol_Idle, rennen → Sprint (Tempo 0,8–1,8×), gehen → Walk, umgefallen → Death01 (Kippen der Blockfigur wird
+    zurückgenommen). Pistole aus `weaponModel` an `R_Hand`, Lage einmal aus der Zielhaltung berechnet, nur beim Zielen
+    sichtbar (sonst im Holster der Figur). Polizeifiguren werden als Erste nachgeladen, nicht als Passanten benutzt.
+  - `js/police.js`: `dress` beim Aussteigen (nur wenn geladen, sonst Blockfigur), `pose` je Bild (auch liegend),
+    `down` in `downOfficer`, `undress` vor `disposeFigure` (Geometrie/Material gehören allen Kopien).
+  - Geprüft im Bench: Zielen (`pol_ziel.jpg`, `pol_sek_ziel.jpg`), Rennen (`pol_rennen.jpg`), Liegen (`pol_liegt.jpg`),
+    echter Ablauf Streifenwagen → Aussteigen (`pol_aussteigen.jpg`), Aufräumen am Ende der Fahndung.
+  - Nebenbefund (alt, nicht geändert): Streifenwagen kommen nicht in die Fußgängerzone am Marktplatz und bleiben ≈ 70 m
+    entfernt stehen; dort steigt niemand aus.
+- [ ] Polizisten in den Streifenwagen (Fahrer) und Polizei-Story-Figuren; eine Polizistin gibt es bei Rocketbox nur als SEK.
+- [ ] Stufe 2 (nur falls nötig): vorberechnete Animation als Textur für 25–60 m (viele Figuren je Zeichenaufruf).
+- [x] **Spielfigur, Story-Figuren, größerer Umkreis** (05.12.2026, Auftrag der Nutzerin):
+  - `js/people.js` `RealLook`: zieht jede Blockfigur (`Player`) an – Spielfigur, Story-Figuren, Polizisten
+    (`PoliceLook` nutzt es jetzt mit). Blockfigur bleibt für Lage, Kollision, Spiellogik, ihre Teile werden versteckt.
+    `RealLook.want(fig, key)` merkt vor, `Player.sync()` zieht an, sobald das Modell geladen ist, und ruft je Bild
+    `RealLook.pose()`. Bewegung in **zwei Schichten** (Clips je Bild in Oberkörper Spine…Hände und Unterkörper
+    Becken/Beine geteilt, Gewichte von Hand überblendet): Unterkörper läuft (Idle/Walk/Jog_Fwd/Sprint nach
+    `moveSpeed`, Jump in der Luft, Swim_Idle/Swim_Fwd im Wasser), Oberkörper läuft mit oder **zielt**
+    (Pistol_Aim_Up/Neutral/Down nach `pose.pitch`, auch beim Gehen) bzw. **schlägt** (Punch_Cross, Zeit aus
+    `pose.swing`). Waffe (`weaponModel`) in der rechten Hand, sichtbar beim Zielen/Schlagen und mit Schläger. Story:
+    redet eine Figur, spielt sie Idle_Talking (`rbTalk`), Polizisten stehen in Pistol_Idle (`rbIdle`), umgefallen
+    Death01 (`rbDown`). Schwimmen: Clips haben den Wasserspiegel eingebaut, `swimPlace` hebt die Figur gegen die
+    Neigung der Blockfigur auf den Wasserspiegel (Treten: Kopf +0,3 m; Kraulen: Kopf +0,14, Becken 0).
+  - Besetzung `PEOPLE.cast` (Schlüssel aus `STORY_CAST`): Leon `Male_Adult_06` (lädt beim Start mit), Max
+    `Male_Adult_18`, Voss `Male_Adult_03`, Sarah `Sports_Female_02`, Tobi `Male_Adult_08`; diese fünf
+    (`PEOPLE.reserved`) kommen nicht als Passanten vor. Nebenfiguren teilen Modelle mit Passanten und untereinander
+    (Erwin/Kraus/Hessler, Voss/Brandt, Dragan/Hellmuth, Max/Wache) – es gibt zu wenige Männer-Modelle.
+  - Umkreis: **40 echte Figuren bis 40 m** (vorher 24 bis 25 m), Freigabe ab 45 m; Kandidaten der Fußgänger bis 50 m.
+  - Geprüft: alle 18 Story-Figuren mit Modell (`bench/shots/people/story_cast.jpg`), Reden, Gehen; Spielfigur Gehen,
+    Rennen, Zielen beim Gehen, Zielen hoch, Schlag, Sprung (`sp_montage.jpg`), Schwimmen; Polizei nach dem Umbau
+    (SEK ab 4 Sternen, Zielen mit Pistole); `?people=0` (Blockfiguren, nichts geladen); `?gfx=webgpu`.
+  - **Messung** (Marktplatz im Spiel, 1280×720, je 3×45 Bilder): 40 statt 24 Figuren GPU 5,03–5,08 statt 4,89–4,92 ms
+    (+0,14), CPU ≈ +0,5 ms, Zeichenaufrufe +35.
+  - Offen: Kleidungswechsel der Spielfigur (`setOutfit`) wirkt nur auf die Blockfigur; eigene Modelle für alle
+    Story-Figuren (weitere Rocketbox-Männer, Download mit Freigabe); Sitzen/Fahren der Spielfigur (Clips Sitting_*,
+    Driving vorhanden).
+
+- [x] **Weltobjekte mit Modellen** (05.12.2026, Freigabe der Nutzerin, 18,6 MB Rohdaten in `assets/welt/roh/`, nicht im
+  Git): Poly Haven (CC0, 522 Modelle gesichtet über api.polyhaven.com, Übersicht `bench/shots/welt/ph_auswahl.html`,
+  Herkunft `assets/welt/LIZENZEN.md`). Geladen: `street_lamp_01`, `street_lamp_02`, `modular_street_seating`,
+  `outdoor_table_chair_set_01`, `standing_chalkboard_01`, `utility_box_02`, `plastic_crate_02`. Nicht passend: Mülltonne,
+  Hydrant (amerikanisch), Kanaldeckel („WATER“), Bauernbank. Fehlt bei Poly Haven: moderne Mastleuchten, Fahrräder,
+  Poller, Sonnenschirme, Marktstände, deutsche Mülleimer, Tauben (bleiben gebaut).
+  - `bench/weltprep.html` (`WELTPREP.run()`): je Objektart nur die gebrauchten Teile (Bank aus dem Baukasten
+    zusammengesetzt, Stuhl ohne die Schrägstellung im Satz), Boden y = 0, Mitte, Vorderseite +z; Netz `main` mit einem
+    Material (mehrere Ausgangsmaterialien → Farb-/Normalenatlas 1024² im Raster), Netz `head` = Glas + Glühbirne der
+    Laternen; meshoptimizer: Laterne 30.050 → 2.500, Wandlaterne 19.778 → 2.000, Bank 12.500 → 2.500, Stuhl 3.752 →
+    1.856, Tisch 2.324 → 1.567, Aufsteller 800, Kiste 1.236 (Atlas 512², PNG wegen Alpha), Verteilerkasten 800 Dreiecke.
+    Ergebnis `assets/welt/*.glb`, zusammen 2,7 MB. Ansichten `prep_vorn.jpg`, `prep_seite.jpg`.
+  - `js/worldmodels.js` (`WorldModels`, lädt in `js/boot.js` gleichzeitig mit Autos und Menschen; nur Stufe „voll“,
+    `?worldmodels=0` schaltet ab). `js/props.js` `makeMeshes`: Modell statt gebauter Form für `lantern` (114
+    Altstadtlaternen; Glas/Birne bekommen das Laternenmaterial und leuchten nachts), `bench` (58; Enden zusätzlich als
+    Hindernis, Modell 2,45 m lang), `table` (74), `chair` (148; Gäste sitzen ohne Anpassung richtig). Neu, nur mit Modell:
+    Aufsteller am Ende jeder Café-Terrasse (34), je Marktstand drei Gemüsekisten (18).
+  - Geprüft: `bench/shots/welt/spiel_montage.jpg` (Café, Aufsteller, Markt, Laterne, Bank), `spiel_laterne_nacht.jpg`,
+    `spiel_cafe_webgpu.jpg` (`?gfx=webgpu`).
+  - **Messung** (Altstadt beim Café, 1280×720, je 3×45 Bilder): GPU 14,2–15,5 ms mit Modellen gegen 14,2–15,9 ms ohne
+    (Rauschen; dieser Blick ist teuer, auch ohne Modelle), CPU gleich, Zeichenaufrufe gleich, Dreiecke +2,5 Mio.
+    (Instanzen inkl. Schattendurchgänge).
+- [ ] Wandlaternen (`wallLantern`, an Fassaden der Fußgängerzone) und Verteilerkästen (`utilityBox`, an Gehwegen) sind
+  aufbereitet und geladen, aber noch nicht aufgestellt. Danach deutsche Verkehrszeichen (amtliche Werke, gemeinfrei).
+  (Bäume: erledigt, siehe 7.10.)
+
+### 7.8 PROJECT COBURG REALITY – realistische normale Gebäude (seit 01.12.2026)
+
+- [x] Phase 1 Bestandsanalyse und Umsetzungsplan: `recherche/coburg-reality-phase1.md` (Ist-Zustand, Schwachstellen,
+  Konzept mit Building Database, Facade Layout in JS, Fensternische, Material Engine, Dach, LOD, QA mit
+  Statusmaschine). Ist-Aufnahmen: `bench/shots/cr-ist/`. Noch kein Code geändert.
+- [x] Freigabe 01.12.2026: Pilot **Steinweg Süd (Nr. 1–34)**, Branch **`reality/phase1`** (kein Push/Deployment ohne
+  Freigabe), Materialtexturen: die qualitativ bessere Lösung (CC0-PBR-Sets; jeden Download vorher vorlegen).
+- [x] **Mapillary als Recherchequelle** (`recherche/reality/MAPILLARY.md`): Token nur aus `MAPILLARY_ACCESS_TOKEN`
+  (Windows-Benutzervariable), nur im Header; Werkzeuge `tools/reality/` (`mapillary.js` Client mit Cache/Drossel,
+  `mly.js` Abruf + Zuordnung Bild → Fassade, `section.js` Gebäude eines Abschnitts, `lod2.js`, `geo.js`).
+  Grundstock der Building Database: `recherche/reality/gebaeude/steinweg-sued.json` (39 LoD2-Häuser, stabile ID
+  `L2_<x>_<z>`, Adresse, Fassadenkanten, Status). Referenzen mit Lizenz: `recherche/reality/referenzen.md`.
+  Ergebnis Steinweg: nur 30 Aufnahmen (Mohrenstraße 2017 + ein 360°-Bild 2021), 15/39 Häuser abgedeckt.
+  Keine Mapillary-Pixel ins Spiel (Nutzungsbedingungen verbieten abgeleitete Werke).
+- [x] Adressen von Hand nachgetragen (`adresseManuell`, abgeleitet aus der Hausnummernfolge; „Markt 1“ war falsch):
+  30 Häuser im Abschnitt, 9 Randhäuser als Umgebung (`imAbschnitt: false`).
+- [x] **Wikimedia Commons** (`tools/reality/commons.js`, ohne Anmeldung, gedrosselt, Cache): Kategorien
+  „Steinweg <Nr> (Coburg)“ → 61 Fotos für 18 Häuser, alle mit freier Lizenz (CC BY-SA 3.0/4.0 u. a.), Lizenz und Urheber
+  je Bild in `recherche/reality/commons/steinweg-sued.json`. Ohne Commons-Foto: Nr. 6–14, 16, 25, 26, 28 (nicht gelistet).
+- [x] **P0 Grundlagen:**
+  - Statusmaschine `tools/reality/status.js` (offen → recherchiert → geplant → umgesetzt → qa-bestanden; vorwärts nur
+    mit erfüllter Bedingung, zurück nur mit Grund, Verlauf je Haus), `check` und Bericht `recherche/reality/fortschritt.md`.
+  - Qualitätskontrolle `tools/reality/qa.js`: 7 Kriterien (je ≥ 3, Mittel ≥ 4), vollständiger Bench-Lauf des Abschnitts
+    und Leistungsbudget Pflicht; nur dieses Werkzeug setzt „qa-bestanden“.
+  - Datenbank fürs Spiel: `tools/reality/build-db.js` → `data/reality.js` (zusätzliche Datei), `js/reality.js` prüft
+    Häuserzahl und Ursprung `o` gegen `data/lod2.js` (`Reality.get(index)`); sichtbar seit P1 (siehe unten).
+  - Kamerapunkte `bench/sections/steinweg-sued.json` (12 Punkte), `game.bench.section(name, lauf)` /
+    `game.bench.sectionView(name, punkt)`; Ist-Lauf `bench/shots/cr-steinweg-ist/` (12 × 4 Uhrzeiten × 3 Wetter).
+  - Erste gesichtete Referenzen: Nr. 19 und Nr. 5 (Commons) → Status „recherchiert“; Nr. 4 und das 360°-Bild (Mapillary).
+- [x] **P4-Recherche Steinweg Süd** (01.12.2026): alle Commons-/Mapillary-Bilder gesichtet, je Haus `klasse` und
+  `merkmale` in eigenen Worten (Stellung, Geschosse, EG-Art, Achsen/Rhythmus, Farbe als Fotoeindruck, Gliederung,
+  Fenster, Faschen, Gesimse, Dach/Deckung, Gauben, Zwerchhaus, Erker, Besonderheiten) plus Trauf-/Firsthöhe aus LoD2.
+  Klassentabelle `recherche/reality/klassen.json` (8 Klassen + Merkmalsschema). `sicherheit` je Haus: **foto**
+  (15 Häuser, Status „geplant“), **nachbarfoto** (9 Häuser nur am Bildrand eines Nachbarfotos, als `quellen` mit Lizenz
+  belegt, Status „recherchiert“), **unbelegt** (Nr. 8, 9, 10, 11, 12, 14 ohne jedes Bild, Status „offen“).
+  Erkenntnisse u. a.: Nr. 31 Straßenfront Klinker mit Sandstein, dahinter Fachwerk mit Laubengang; Nr. 25, 26, 28
+  Nachkriegsbauten; Nr. 1 grenzt ans Spitaltor (Wahrzeichen, unberührt). Achsen von Nr. 4 und 15-17 bewusst offen
+  gelassen (Hauptfassade in LoD2 nicht eindeutig).
+  Fehler behoben: Hausnummern ohne Straße trafen „Kleine Mauer 1“ (`status.js` sucht Nummern nur noch im Abschnitt).
+- [x] **P1 Facade Layout in JS** (01.12.2026): `js/facade-layout.js` rechnet je DB-Haus Geschosse, EG-Höhe
+  (EG = Hs · r / (n − 1 + r)), Achsen je Wand (Hauptfassade = `merkmale.achsen`, weitere Straßenfassaden im selben
+  Achsmaß, Zuordnung LoD2-Wand → DB-Fassadenkante), Ladenzone ja/nein, Fensterart und den Zufall aus der ID.
+  Übergabe: Vertex-Attribut `aBldg` (1000 + Zeile, Achsen; nur Wände von DB-Häusern) und Datentextur `realityTex`
+  (2 Texel je Haus). Der Shader nimmt die Werte nur bei `aBldg.x ≥ 1000`; Werte außerhalb plausibler Grenzen →
+  bisherige Rechnung. `build-db.js` schreibt jetzt die Straßenfassaden je Haus mit (`f`).
+  Geprüft durch Shader-Tausch in derselben Szene (alter Shader aus `HEAD` gegen neuen, 7 Ansichten): Häuser ohne
+  Eintrag 0–5 Pixel mit Abweichung 1/255 (Rundung des Shader-Compilers), neuer Shader mit abgeschalteten DB-Daten
+  ebenso; Unterschiede nur an DB-Häusern. 24 Häuser mit Eintrag, 50 Wände mit Attribut.
+  Offen: TSL-Zwilling (WebGPU, `?gfx=webgpu`) liest `aBldg` noch nicht – DB-Häuser sehen dort aus wie bisher
+  (three.js warnt sonst bei jeder Geometrie ohne das Attribut); folgt mit P2.
+- [x] **Bench repariert** (01.12.2026): Ursache der abweichenden Bildausschnitte war das Sichtfeld – die freie
+  Bench-Kamera übernahm das FOV des vorigen Zustands (Hauptmenü 50°, zu Fuß/Auto Einstellung + Tempo). `bench.aim`
+  setzt jetzt fest 50° (je Punkt `fov` möglich), `results.json` vermerkt `fov`, `qa.js` lehnt Läufe mit anderem
+  FOV als die Basis ab. Punkt s12 auf die Westseite verlegt (stand hinter einem Sonnenschirm).
+  Neuer Ist-Lauf mit dem Code vor P1: `bench/shots/cr-steinweg-ist2/` (144 Bilder; GPU-Median 5,13 ms, max 15,7;
+  1.162 Aufrufe; 5,48 Mio. Dreiecke) = neue Budget-Basis.
+- [x] **P2 Fensternische** (01.12.2026, nur DB-Häuser, WebGL): analytische Kastennische statt Parallax-Schritt im
+  Rechteck des Atlasfensters – Glas in Nischentiefe (Klasse: Nachkrieg 9 cm … Geschäftshaus 22 cm), Laibung je Seite
+  nach Sonnenrichtung (`uHorSun`) schattiert mit Eckverschattung, Schlagschatten von Sturz und Laibung auf Glas und
+  Laibung, Sohlbank innen und Fensterbank außen mit Schattenkante. Fensterfamilien aus `merkmale.fenster`: Sprossen,
+  Kreuzstock, modern, Segment- und Rundbogen. Nachtlicht der Fenster bleibt erhalten. DB-Häuser: Glasbreite ≈ halbe
+  Achse (max. 1,15 m), keine zufälligen blinden Achsen, keine Klappläden (auf keinem Foto), Putzfaschen.
+  TSL-Zwilling: liest `aBldg` (Achsen, Zufall aus der ID, Ladenzone); Nische und Geschossraster bisher nur WebGL
+  (der Zwilling hat auch den Altstadt-Zweig von v3.33.0 noch nicht). Im WebGPU-Modus bekommt jede Wand das Attribut
+  (Nullen), damit three.js nicht warnt. Beobachtet (nicht von P2): WebGPU meldet nach `bench.fix` „Destroyed texture
+  ShadowDepthTexture“.
+  Shader-Tausch-Test wiederholt: Häuser ohne Eintrag 0–3 Pixel mit 1/255. Messlauf `cr-steinweg-p2` (144 Bilder):
+  GPU-Median 4,94 ms, 1.140 Aufrufe, 5,46 Mio. Dreiecke – im Budget gegenüber `cr-steinweg-ist2`.
+  Bekannt, nicht von P2: Erdgeschossfenster einiger Häuser (z. B. Nr. 31) stecken halb im Gehweg – in P4 beheben.
+- [x] **P3 Teil 1 – Fassadenfarben** (01.12.2026, ohne Download): DB-Häuser bekommen `merkmale.farbe`
+  (Fotoeindruck, um 10 % entsättigt, `FacadeLayout.color`) statt der Zufallspalette. Der Zufall der Palette wird
+  weiter gezogen, damit alle anderen Häuser ihre Farben und Dächer behalten (im Drohnenbild geprüft).
+- [x] **P3 Teil 2a – Materialtexturen geladen** (Freigabe 01.12.2026, alle CC0): Putz (ambientCG Plaster002), Sandstein
+  (Poly Haven large_sandstone_blocks), Klinker (Bricks085), Schiefer altdeutsch (RoofingTiles001), Falzziegel
+  (RoofingTiles012A). Rohdateien 2K in `data/raw/textures/` (nicht im Git), Spielfassungen 1K in `assets/materials/`
+  (3,5 MB), Quellen und Lizenz in `assets/materials/LIZENZEN.md`. Biberschwanz: kein passendes CC0-Set → Form im Shader.
+- [x] **P3 Teil 2b – Wandtexturen im Shader** (02.12.2026, nur DB-Häuser, nur Stufe „voll“, WebGL):
+  `FacadeLayout.materials` lädt Putz/Sandstein/Klinker in zwei Textur-Arrays (Farbe sRGB + Rauheit, Normale; 1024²,
+  je 3 Ebenen, ca. 32 MB GPU mit Mipmaps) und schaltet sie erst nach dem Laden zu (`matReady`). Datentextur jetzt 3 Texel
+  je Haus (Texel 2: Wand- und EG-Material aus `merkmale.material`/`egMaterial`). Putz: Struktur gedämpft auf der
+  Hausfarbe; Sandstein: Quader voll (Ausschnitt aus zwei Lagen, Gesimsband der Vorlage abgeschnitten); Klinker: echte
+  Ziegel- und Fugenfarbe, Gewände in Sandstein; Erdgeschoss in Sandstein (Nr. 1, 24, 32) bzw. Klinker (Nr. 23) laut Recherche.
+  Relief über die Normal Map der Textur. mobil/leicht laden nichts. Messlauf `cr-steinweg-p3` (144 Bilder) im Budget:
+  GPU-Median 3,06 ms, 1.031 Aufrufe, 5,48 Mio. Dreiecke (der niedrigere GPU-Wert gegenüber dem Ist-Lauf ist Messumgebung,
+  nicht Verdienst der Änderung).
+- [x] **P3 Teil 2c – Dachdeckung** (02.12.2026, nur DB-Häuser mit bekannter Deckung, geneigte Luftbild-Dachflächen,
+  WebGL): Dachflächen bekommen `aBldg`, `roofShader` liest die Deckung (Texel 2.z). Biberschwanz als Form im Shader
+  (Reihen 16 cm, Breite 18 cm, runde Unterkante, Schatten, Farbschwankung je Ziegel), Schiefer altdeutsch und
+  Falzziegel aus den Dach-Arrays (512², Kachel 2 m, Relief über eigene Tangenten aus der Hangrichtung). Dachfarbe aus
+  `merkmale.dach.farbe` statt Luftbild, gemalter Biber dunkler und gedeckter (Sonne hellt geneigte Flächen stark auf).
+  GPU-Speicher aller Materialtexturen auf „voll“ ca. 37 MB (Budget 40 MB). Messlauf `cr-steinweg-p3c` im Budget:
+  GPU-Median 4,52 ms, 1.124 Aufrufe, 5,62 Mio. Dreiecke (Ist 5,13 ms / 1.162 / 5,48 Mio.; GPU-Werte schwanken je Lauf).
+- [ ] ~~TSL-Zwilling (WebGPU) für Nische, Wandmaterial und Dachdeckung~~ (erledigt 05.12.2026); Feinabstimmung der
+  Putzfarben (Nr. 19 wirkt grauer als das Foto).
+- [x] **P4 Umsetzung im Pilot, Teil 1** (02.12.2026):
+  - „Fenster im Gehweg“: Ursache war die feste Ladenzone (3,1 m) bei höherem recherchiertem Erdgeschoss – die oberen
+    Hälften der Erdgeschossfenster ragten darüber. DB-Läden reichen jetzt bis zur EG-Oberkante, ohne Wohnfenster darin.
+  - Hauptfassade = parallel zur Straße (Hauptachse der Häuserreihe des Abschnitts), Front aus mehreren LoD2-Stücken
+    zusammengezählt (`fl`). Vorher nahmen Nr. 23, 27, 32 die Seitenwand – auch für die Achsen aus P1.
+  - Geschosszahl: Vorprüfung mit der niedrigsten Traufe aller Straßenfassaden entfernt (verwarf z. B. bei Nr. 32 die
+    recherchierten 3 Geschosse); der Shader prüft je Wand.
+  - Gauben und Zwerchhaus laut Recherche nur über der Hauptfassade, je Haus höchstens die recherchierte Zahl, auch auf
+    steilen Mansardflächen; mehrere Dachhäuser (Nr. 32) als breite Satteldachgauben. Gebaut (game.world.realityDormers):
+    Nr. 1 4/6, 5-7 7/8, 15-17 2/2, 19 2/4+ZW, 23 2/2+ZW, 24 ZW, 27 2+ZW, 29 3/5, 30 ZW, 32 3/3, 33 ZW, 34 4/4;
+    Nr. 18 keine (Dach zu flach für die Regel).
+  - 12 Häuser mit Fotobeleg und Qualität 1 auf „umgesetzt“ (`umsetzung.commit`); Premium Nr. 1, 5-7, 19 bleiben
+    „geplant“ bis P5. Messlauf `cr-steinweg-p4` im Budget (GPU 4,48 ms, 1.056 Aufrufe, 5,51 Mio. Dreiecke).
+- [x] **QA-Vorbefund** (eigene Sichtung, Frontalbilder `bench/shots/cr-p4-haeuser/`): noch kein Haus würde ehrlich mit
+  Mittel ≥ 4 bestehen. Häufigste Lücken: Fassadenfarben teils zu dunkel/satt (Nr. 34 Altrosa wirkt rotbraun, Nr. 19
+  grau statt apricot); Verdachungen und Konsol-/Zahnschnittgesimse fehlen (Nr. 32, 33, 20); Segmentbogen-Gauben werden
+  als Satteldachgauben gebaut (Nr. 23, 29, 34); oberste Fensterreihe mit Segmentbogen fehlt (Nr. 30, 34); Ecklisenen
+  fehlen (Nr. 29, 34). Für die QA fehlen außerdem freie Kamerapunkte je Haus (bei 9–17 m verdecken Markisen,
+  Sonnenschirme und Passanten oft die Fassade).
+- [x] **P4 Teil 2** (02.12.2026, nur DB-Häuser, WebGL):
+  - **Gliederung aus `merkmale`** (Datentextur jetzt 5 Texel je Haus: Texel 3 Flags, Texel 4 Gliederungsfarbe linear):
+    Gurtgesimse über den untersten Geschossen (Anzahl wie recherchiert, Nr. 30 zwei), Traufgesims mit Schattenkante,
+    Konsolgesims (Nr. 19, 20, 32) und Zahnschnitt (Nr. 33) unter der Traufe, gerade Verdachungen in den recherchierten
+    Obergeschossen (`verdachung` „1. OG“ Nr. 32/33, „1. und 2. OG“ Nr. 34) mit Schlagschatten, Ecklisenen glatt
+    (Nr. 5-7, 13, 20, 29) bzw. gequadert (Nr. 34), Brüstungsfelder (Nr. 34), oberste Fensterreihe mit Segmentbogen
+    (`obersteReihe`, Nr. 30, 34). Faschen der DB-Häuser in der Gliederungsfarbe statt Wandfarbe × 1,1. Das zufällige
+    Geschossgesims entfällt bei DB-Häusern mit recherchierten Gesimsen. Neue Merkmale `lisenen`, `bruestung` in
+    `steinweg-sued.json` (aus den schon gesichteten Fotos/Besonderheiten).
+  - **Segmentbogen-Aufbauten** (`World.lodDormers`, `barrel`): Gauben vom Typ `segment` (Nr. 23, 29, 34) mit
+    Bogenfront und Tonnendach bis ins Hauptdach; Zwerchhaus mit Segmentgiebel (Nr. 23 „geschweift-segment“).
+  - **Farbkalibrierung** gemessen (`RH.measure`: Median der Wandpixel der Hauptfassade im Bild gegen `merkmale.farbe`,
+    8/13/17 bzw. 10/13/16 Uhr): Vormittagssonne trifft die Helligkeit, aber satter (Nr. 19 #e9c8a4 → #ddb883) →
+    DB-Wände jetzt 20 % statt 10 % entsättigt (`FacadeLayout.WALL_SAT`). Eine warme Gegen-Tönung wurde getestet und
+    verworfen (sonnige Wände wurden gelb). **Befund (alle Häuser, nicht DB):** Wände im Schatten erscheinen nur mit
+    ≈ 35 % Helligkeit und blaugrau (#e6dcc6 → #5a5f64), Nachmittagssonne orange – es fehlt warmes Streulicht vom
+    sonnigen Gegenüber/Boden. Daher wirkten Nr. 19 grau und Nr. 34 rotbraun. → eigener Punkt unten.
+  - **QA-Kamerapunkte je Haus**: `bench/reality-houses.js` (`RH.point`, `RH.shots`, `RH.measure`, `RH.writePoints`)
+    rechnet je DB-Haus eine Frontalansicht (Mitte der Hauptfassade, Abstand bis zum Gegenüber, Sichtfeld passend zu Front
+    und Dach) und blendet Spieler, Passanten, Autos und Stadtmöbel kurz vor dem Bild aus. Punkte in
+    `bench/sections/steinweg-sued-haeuser.json` (24 Häuser), Bilder `bench/shots/cr-p4b-haeuser/`.
+  - Messlauf `cr-steinweg-p4b2` (144 Bilder, frischer Tab) im Budget: GPU-Median 4,96 ms, 1.127 Aufrufe, 5,53 Mio.
+    Dreiecke (Basis `cr-steinweg-ist2` 5,13 ms / 1.162 / 5,48 Mio.). Der erste Lauf `cr-steinweg-p4b` (10,5 ms) war gestört:
+    207 s statt ≈ 100 s Laufzeit, im selben Tab liefen vorher Aufnahmen – GPU-Werte nur aus frisch geladenen Tabs nehmen.
+- [x] **Beleuchtung im Schatten** (alle Fassaden der Stadt, nicht nur DB) – umgesetzt und **freigegeben**
+  (02.12.2026): `facadeShader` bekommt nach `lights_fragment_maps` eine Rückstrahlung für
+  senkrechte Flächen (nicht auf Glas): Anteil des Sonnenlichts 0,11 × Sonnenhöhe (Pflaster) + bis 0,09, wenn das
+  Gegenüber zur Sonne zeigt. Sonnenlicht als `ATMO.uniforms.uBounce` (Farbe × Stärke, nachts 0); `?bounce=0` schaltet
+  ab. Vorher/Nachher in derselben Szene: `bench/shots/cr-bounce-ab/index.html`. Gemessen (Wandmedian): Schattenwände
+  heller und wärmer (Nr. 34 #5e4c57 → #8f5e5f, Nr. 32 #435661 → #6c7876, Nr. 25 #838484 → #b6ad9e), sonnige praktisch
+  gleich (Nr. 19 10 Uhr #d9bd96 → #d7bb93). Messlauf `cr-steinweg-bounce` im Budget: GPU 4,6 ms, 1.068 Aufrufe,
+  5,47 Mio. Dreiecke. Nicht enthalten: Häuser im Umland (`region.js`) und Wahrzeichen mit Steintextur (eigene Shader).
+- [x] **P6 QA, Runde 1** (02.12.2026): Frontalbilder mit Streulicht `bench/shots/cr-p6-haeuser/` (10 und 16 Uhr, je
+  Seite einmal Sonne) gegen die Commons-Fotos (`data/raw/commons/thumbs/`), Abschnittslauf `cr-steinweg-bounce`.
+  Bewertet mit `tools/reality/qa.js` (Notizen je Haus in `recherche/reality/qa/steinweg-sued.json`): Nr. 23 Ø 3,0 ·
+  29 Ø 3,29 · 33 Ø 3,14 · 34 Ø 3,43 · 32 Ø 3,29 · 24 Ø 3,29 · 27 Ø 3,29 · 18 Ø 3,0 – **keines bestanden**. Noch nicht
+  bewertet: Nr. 4, 15-17, 20, 30 (gleiche Hauptlücken erwartet). Einbindung ins Straßenbild überall 4.
+- [x] **P4 Teil 3 – Lücken aus der QA**, nach Wirkung sortiert:
+  1. **Fensterformat je Haus** (betrifft fast alle): Glas ist überall ≈ halbe Achse und hoch-schmal; die Fotos zeigen
+     oft breite, fast quadratische Fenster (Nr. 23, 27 ≈ 1,1–1,2 × 1,3 m). Neues Merkmal Fensterbreite/-höhe (aus den
+     Fotos über die Achsbreite geschätzt), Shader und Nische lesen es statt der festen Regel.
+  2. **Erdgeschoss je Haus**: Pfeilerhalle mit Steinplatten/Säulen (Nr. 24, 32), schwarzer Granit mit Goldschrift
+     (Nr. 29), graue Putz-Ladenzone (Nr. 34) – bisher überall Wandfarbe mit dunklen Öffnungen.
+  3. **Dach**: Gauben auf steilen Dächern zu klein (Nr. 29: 5 große Segmentgauben in 2 Reihen), fehlende Segmentgauben
+     (Nr. 23), Zwerchhaus in der Fassadenflucht statt hinter der Traufe (Nr. 23), Nr. 33 Walmdach mit umlaufendem
+     Gesims statt Straßengiebel (LoD2-Dachform prüfen).
+  4. **Farbe satter Töne in der Sonne** (Nr. 34 Altrosa → korallenrot, Nr. 23 Ocker → gelb): Entsättigung abhängig
+     von der Sättigung statt fest 20 %.
+  5. **Achsrhythmus** aus `merkmale.rhythmus` (Nr. 18: 3+3 mit breitem Mittelabstand statt 7 gleichmäßig).
+  6. Befund Engine: diagonale Streifen (Schattenakne) auf Wänden bei streifendem Sonnenlicht in den Weitwinkel-
+     Frontalbildern (Nr. 18, 33 um 10/16 Uhr), in den Abschnittsbildern nicht sichtbar.
+  **Umgesetzt (02.12.2026, Datentextur jetzt 7 Texel je Haus):**
+  - [x] 1. Fensterformat: neue Merkmale `fensterAchse` (Glasbreite / Achsweite) und `fensterHB` (Höhe / Breite), aus den
+    Fotos gemessen für Nr. 18, 23, 24, 27, 29, 32, 33, 34 (Texel 5). Der Shader setzt daraus `sxW`/`syW` (Grenzen 0,9–1,6
+    bzw. 0,55–1,1, oberstes Geschoss × 0,92), Faschen dürfen dann bis 5 cm an die Hauskante. Ergebnis: breite, fast
+    quadratische Fenster bei Nr. 23 und 27. Fehler unterwegs behoben: das Schaufensterraster lief über das gestauchte
+    `gp.x` mit und verlor seine Pfeiler → DB-Läden rechnen mit der echten Lage `uLoc / bw`.
+  - [x] 2. Erdgeschoss je Haus: Merkmale `egArt` (putz, quader, granit, fliesen) und `egFarbe` (Texel 6): Nr. 23 rotbraune
+    Steinpfeiler, 24 helle Steinplatten-Pfeilerhalle, 27 braune Fliesen, 29 schwarzer polierter Granit (Rauheit 0,22),
+    32 gequaderte graue Pfeilerhalle, 34 graue Putz-Ladenzone. Bei Quadern reichen die Öffnungen bis zum Boden.
+  - [x] 3. teilweise: Segmentgauben 1,35 statt 1,1 m breit. Offen: Gaubenzahl/-farbe, Nr. 33 Walmdach, Nr. 23 Zwerchhaus
+    in der Flucht, Nr. 29 steiles Dach mit Gauben 3+2.
+  - [x] 4. Farbe: Entsättigung nach Sättigung (`WALL_SAT` [0,85, 0,35]: Pastell 0,82 … Nr. 23 0,62).
+  - [x] 5. Achsrhythmus „a+b“ (`merkmale.rhythmus`, Pause 0,8 Achsweiten, Hauptfassade trägt dann genau die
+    recherchierten Achsen): Nr. 18 jetzt 3+3 mit Mittelpfeiler.
+  - Messlauf `cr-steinweg-p4c` im Budget: GPU 5,6 ms (Grenze 6,13), 1.157 Aufrufe, 5,55 Mio. Dreiecke.
+- [x] **P6 QA, Runde 2** (Bilder `cr-p4c2-haeuser`, Nahansichten `eg32/eg24/eg34`): Nr. 34, 32, 27 Ø 3,86 · 24 und 29
+  Ø 3,71 · 18 Ø 3,43 · 23 und 33 Ø 3,29 – noch keines bestanden. Nr. 29 und 33 scheitern am Dach (Kriterium 2).
+- [x] **Dach je Haus, Teil 1** (02.12.2026): Ursache der fehlenden/falsch sitzenden Aufbauten war die Platzprüfung in
+  `lodDormers`: Nr. 23 und 29 haben Mansarddächer, deren steile Unterfläche nur 1,5–2 m tief ist – Gauben und
+  Zwerchhaus fielen dort durch und landeten auf der oberen Fläche. Recherchierte Aufbauten prüfen jetzt mit kleinem Rand
+  (Gauben) bzw. nur die Frontlinie (Zwerchhaus). Neu: Gaubenfarbe Front/Wangen (`gauben.farbe`, `gauben.wangen`;
+  Nr. 34 weiß mit Schieferwangen, 29 hell, 23 hell mit dunklen Wangen, 18 Schiefer), mehrere Fenster je Dachhaus
+  (`plan.win` aus `zwerchhaus.fenster`, Nr. 32 je 2), Nr. 34 drei statt vier Gauben (Foto). Ergebnis
+  (`game.world.realityDormers`): Nr. 29 jetzt 3 + 2 Segmentgauben wie auf dem Foto, Nr. 23 Zwerchhaus in der
+  Fassadenflucht + 2 Gauben, Nr. 5-7 8 und Nr. 19 3 Aufbauten (vorher 7 bzw. 2). Prüfhilfe `game.world.dormerDebug`
+  (Fläche, Neigung, Höhe je DB-Dachfläche). Bilder: `bench/shots/cr-p4d-dach/` (von oben), `cr-p4d-haeuser/`.
+  Offen: Nr. 18 bekommt weiter keine Gauben (Fläche prüfen), Nr. 33 Dachform aus LoD2 (Zwerchhaus fassadenbündig).
+  Messlauf `cr-steinweg-p4d` war ungültig (Vorschau ausgeblendet: 245 s statt ≈ 85 s, GPU 10,6 ms); wiederholt als
+  `cr-steinweg-p4d2` bei sichtbarer Vorschau: 82,8 s, GPU 4,16 ms, 973 Aufrufe, 5,05 Mio. Dreiecke – im Budget.
+- [x] **P6 QA, Runde 3** (02.12.2026): **Nr. 34, 32, 29 bestanden** (je Ø 4,0, Status „qa-bestanden“, erste Häuser des
+  Pilots). Nicht bestanden: Nr. 27 Ø 3,86 (Holzverdachungen 1. OG), 23 Ø 3,71 (braune Faschen, Ocker), 24 Ø 3,71
+  (Zwerchhaus mit Flachdach, Gesims über dem EG), 18 Ø 3,43 (Schiefergauben werden nicht gebaut, Farbe), 33 (Dachform
+  aus LoD2). Noch nicht bewertet: Nr. 4, 15-17, 20, 30. Stand: `recherche/reality/fortschritt.md`.
+- [x] **Runde 4** (02.12.2026): Nr. 27 Holzverdachungen 1. OG (`verdachung` „1. OG gerade, Holz dunkel“ in der dunklen
+  Gliederungsfarbe), Nr. 24 kräftiges EG-Gesims (`gesimse` + `eg-stark`: Band 0,42 m mit tiefem Schatten) und
+  schiefergraues Zwerchhaus (`zwerchhaus.farbe`), Nr. 23 graubraune Faschen, kräftige Töne etwas stärker entsättigt
+  (`WALL_SAT` [0,85, 0,4]). Gauben: zweiter Versuch tiefer und enger, wenn die Fläche zum First schmal zuläuft
+  (Walm/Zelt) – Nr. 18 jetzt 2 Schiefergauben, Nr. 1 jetzt 6 (vorher 4). Fehler behoben: Zahnschnitt-Bit wurde mit
+  jedem höheren Bit fälschlich gesetzt. Messlauf `cr-steinweg-p4e`: 85 s, GPU 4,52 ms, 1.056 Aufrufe – im Budget.
+  **QA Runde 4: Nr. 27, 24, 23 bestanden** → zusammen 6 Häuser „qa-bestanden“ (34, 32, 29, 27, 24, 23). Nr. 18 Ø 3,71
+  (Greige in der Sonne zu gelb), Nr. 33 scheitert an der LoD2-Dachform.
+- [x] **Runde 5/6** (02.12.2026): Nr. 4, 15-17, 20, 30 gesichtet. Konsolen größer (bis 0,78 m unter der Traufe, alle 0,62 m,
+  unten verjüngt; Nr. 20), EG-Art Nr. 4 (dunkler Eckpfeiler), 20 und 30 (Putz), Schindel-Zwerchhaus Nr. 30, neue Merkmale
+  `faschen: keine` (Faschen in Wandfarbe) und `gesimse: gurt-stark` (alle Gurtgesimse 0,4 m mit tiefem Schatten).
+  Messläufe `cr-steinweg-p4f` (GPU 4,26 ms) und `cr-steinweg-p4g` (4,38 ms, 968 Aufrufe) im Budget.
+  **Nr. 30 bestanden** → 7 Häuser „qa-bestanden“ (34, 32, 30, 29, 27, 24, 23). Nicht bestanden: Nr. 20 Ø 3,86 (Walmdach
+  über Eck fehlt – LoD2), Nr. 4 Ø 3,43 (Schmalseite 2 Achsen, LoD2-Front mit 4), Nr. 18 Ø 3,71 (Farbe), Nr. 33 (LoD2-Dach).
+  Nr. 15-17 nicht bewertbar: LoD2 fasst das niedrige Nr. 15 (Mansarde) und das hohe Kaufhaus Nr. 17 zu einem Baukörper
+  zusammen – braucht eine Trennung der Geometrie.
+- [x] **P5 Premium, Teil 1** (02.12.2026): neue EG-Arten `arkade` (Rundbögen bis zum Boden, hellere Bogenlaibung) und
+  `segment` (Segmentbögen) – Nr. 1 Sandstein-Rundbogenarkade + Schiefergauben + schmale hohe Fenster, Nr. 19 graue
+  Segmentbogen-Ladenzone + Verdachungen 1. OG + weiße Gauben mit Schieferwangen (Code `ed4d9a2`, Status über
+  `umsetzung.commit` auf „umgesetzt“). Messlauf `cr-steinweg-p5`: 84 s, GPU 4,52 ms, 1.058 Aufrufe – im Budget.
+  **Nr. 1 und 19 bestanden → 9 von 30 Häusern „qa-bestanden“** (1, 19, 23, 24, 27, 29, 30, 32, 34).
+- [x] **P5 Premium, Teil 2** (03.12.2026): weitere Commons-Vorschaubilder lokal geladen (`commons.js thumbs --max 4`,
+  53 Bilder, nicht im Repository). Nr. 31 hatte nur ein Nachbarfoto – mit dem eigenen Foto der Straßenfront
+  (`Coburg-Steinweg31v`) Merkmale vervollständigt (3 Geschosse, 4 Achsen, Eckquader, Konsolgesims, Verdachungen 1. OG,
+  Arkade, Klinker-Zwerchhaus) → „geplant“ → umgesetzt (`ef808cc`). Neu: `merkmale.egVerhaeltnis` (EG-/OG-Höhe aus dem
+  Foto; bei Nr. 31 fiel die recherchierte Geschosszahl sonst durch die Grenzprüfung, EG > 5,6 m). Fehler behoben: die
+  Materialtextur (P3) übermalte bei Klinker-/Sandsteinwänden die Gliederung – Gliederungspixel (`fOrn`) lässt sie jetzt
+  aus (Putzhäuser: Gesimse/Lisenen jetzt ohne Putzstruktur, glatt in der Gliederungsfarbe). Messlauf `cr-steinweg-p5b`:
+  85 s, GPU 4,52 ms, 1.050 Aufrufe – im Budget. **Nr. 31 bestanden → 10 von 30 „qa-bestanden“.**
+  Hinweis Messumgebung: Nach einem Neustart der Vorschau galt der abgebrochene Seitenaufbau als Absturz, das Spiel startete
+  auf „mobil“ – Bench-Seiten deshalb mit `?grafik=voll` laden und `game.post.level === "hoch"` prüfen; zweite Spiel-Tabs
+  vor Messläufen schließen.
+- [x] **P5 Premium, Teil 3** (03.12.2026): Nr. 5-7 Rundbogen-Erdgeschoss, dunkle Mansardgauben, schlankere Fenster,
+  Sandstein heller; Sandsteinstruktur gedämpft (Faktor 0,45 statt 1,0 – die CC0-Vorlage wirkte fleckig, das Foto zeigt
+  glatte Quader). Code `b522849`, Status „umgesetzt“. Messlauf `cr-steinweg-p5c`: 82,5 s, GPU 4,44 ms, 956 Aufrufe – im
+  Budget. QA Ø 3,43 – **nicht bestanden**: der Eckerker über drei Geschosse mit welscher Haube fehlt (braucht eigene
+  Geometrie), ebenso Bossenquader-Sockel und paarweise Achsen.
+- [x] **Nr. 21 und 22 nach eigenen Fotos** (03.12.2026): restliche Commons-Vorschaubilder geladen (61 lokal); Nr. 21
+  (`Coburg-Steinweg-21`: 7 Achsen, Verdachungen 1. OG, hell gequadertes EG) und Nr. 22 (`Coburg-Steinweg-22`: Giebel aus
+  LoD2, gelbe Putz-Ladenzone) → „geplant“ → umgesetzt. Neu: `merkmale.rahmen` (weiß/braun/dunkel, Texel 2.w).
+  Messlauf `cr-steinweg-p5d`: 86 s, GPU 4,4 ms, 1.166 Aufrufe – im Budget. **Nr. 21 bestanden**; Nr. 22 Ø 3,71: die
+  zwei Giebelfenster fehlen. Versuch, Fensterreihen über der Traufe zuzulassen, wirkungslos und zurückgenommen – der Giebel
+  ist in LoD2 eine eigene Wandfläche oberhalb der Traufe, das Geschossraster der Hauptwand reicht nicht hinein
+  (eigene Lösung nötig: Fenster je Giebelfläche).
+- [x] **Nr. 18** (03.12.2026): Farbe oliv-greige (#b3b19b statt #bfb59a) und hellere EG-Putzzone nach dem Foto; Messlauf
+  `cr-steinweg-p5e` (83 s, im Budget) → **bestanden**.
+- [x] **Nr. 4 versucht** (03.12.2026): neue Merkmal-Option `achsenJe` (Achsen je Straßenfassade) und weitere Fensterformat-
+  Grenzen (Glas ab 20 % der Achse). Bei Nr. 4 ohne Wirkung: die in der QA-Ansicht sichtbare Wand wird keiner recherchierten
+  Fassadenkante zugeordnet (`matchWall` > 1,5 m daneben) und läuft im Zufallsraster – Datenänderung zurückgenommen.
+  Nötig: Fassadenkanten von Nr. 4 in `steinweg-sued.json` gegen die LoD2-Wände prüfen.
+- [x] **Restliste abgearbeitet** (03.12.2026):
+  - Nr. 4: Hauptfassade (Steinweg) mit recherchierter Achszahl darf bis 6 m Achsweite (`LIM.achseHaupt`, betrifft kein
+    anderes Haus), neues Merkmal `achsMassSeite` (Achsmaß der übrigen Straßenseiten, Nr. 4: 3,2 m), Georgengasse-Front
+    um die Kanten 13/17 ergänzt (von Hand, mit Hinweis). → **bestanden**.
+  - Nr. 22: Achsen 3 (→ 4 auf der 7,5-m-Wand, vorher Zufallsraster wegen zu kurzer recherchierter Front), Fensterreihe im
+    Giebel über der Traufe (`merkmale.giebelFenster`, Texel 2.w + 4). → **bestanden**.
+  - Nr. 5-7: **Eckerker als Geometrie** (`World.dbErker`, für `merkmale.erker`): achteckig an der Ecke zwischen
+    Hauptfassade und anschließender Straßenfassade (auch bei in Stücke geteilter Front), vom 1. OG bis ein Geschoss über
+    die Traufe, Fenster je Seite/Geschoss, Gesimsbänder, Konsole, welsche Haube mit Spitze; Prüfhilfe
+    `game.world.realityErker`. Dazu Lisenen-Variante `paarweise` (zwischen je zwei Achsen). → **bestanden**.
+  - Prüfhilfe `game.world.realityWalls` (je DB-Haus: Wandmitte, Richtung, Breite, zugeordnete Kante, Achsen).
+  - Messläufe `cr-steinweg-p6b`/`p6c`: ≈ 84 s, GPU 4,59/4,28 ms, ≈ 1.050 Aufrufe – im Budget.
+- [x] **Dachersatz im Code** (03.12.2026, Freigabe der Nutzerin: „Dächer im Code ersetzen wie beim Erker“, `data/lod2.js`
+  bleibt unverändert): `merkmale.dachErsatz { kante, tiefe, form: walm|sattel|mansard, giebel: [Ende0, Ende1], traufe, first,
+  wandHoch }` beschreibt ein Rechteck hinter der Straßenfassade; `FacadeLayout.roofZone` liefert es, `World.dbRoof` baut dort
+  das Dach (First entlang der längeren Seite, Walmflächen, Giebelwände zum Nachbarn, Mansarde mit Knick bei 70 %,
+  Abschlusswand zum höheren Nachbarbau, Überstand 0,3 m, Deckung/Farbe wie die übrigen DB-Dächer, Gauben/Zwerchhaus über
+  `lodDormers`). LoD2-Dachflächen, deren Mitte in der Zone liegt, entfallen; Wände in der Zone werden auf die Traufe gekappt.
+  Prüfhilfe `game.world.realityRoofs`. Lehre: Flächen, die nur in die Zone hineinragen, nicht entfernen – das riss beim
+  zusammengefassten Baukörper Nr. 15-17 ein Loch in das Dach des Nachbarbaus.
+  - Nr. 20: Walmdach über Eck → **bestanden**. Nr. 33: Walmdach, Giebelwand zum Nachbarn, Zwerchhaus mit 3 Fenstern →
+    **bestanden**. Nr. 15: eigenes Mansarddach mit 2 Gauben und Abschlusswand zum Kaufhaus Nr. 17 → Ø 3,86, nicht
+    bestanden (Nr. 17 selbst ist nicht recherchiert; LoD2 behandelt beide als ein Haus).
+  - Messläufe `cr-steinweg-p6d`/`p6e`: ≈ 85 s, GPU 4,58/4,43 ms – im Budget.
+- [ ] **Stand Pilot Steinweg Süd (03.12.2026)**: **17 von 30 Häusern „qa-bestanden“** (1, 4, 5-7, 18, 19, 20, 21, 22, 23,
+  24, 27, 29, 30, 31, 32, 33, 34), 1 umgesetzt ohne Bestehen (15-17, braucht eine Recherche zu Nr. 17 als eigenem Haus).
+  Offen:
+  - **ohne eigenes Foto**: Nr. 6, 13, 16, 25, 26, 28 (nur Nachbarfoto), Nr. 8–14 (kein Foto). Commons und Mapillary sind
+    ausgeschöpft – neue Fotos nötig.
+  - ~~TSL-Zwilling (WebGPU) für alle P2–P5-Merkmale~~ → erledigt 05.12.2026 (unten).
+- [x] **TSL-Zwilling für PROJECT COBURG REALITY** (05.12.2026, nur `?gfx=webgpu`, WebGL unverändert):
+  - `js/tsl-facade.js`: Stadtzweig auf den Stand des WebGL-Fassadenshaders gebracht – Datentextur mit 7 Texeln je Haus
+    (vorher fälschlich /3 gerechnet), Achsen/Rhythmus/Lücken, Geschossraster für Altstadt und DB-Häuser (`altGrid`),
+    Ladenzone mit EG-Art (Pfeilerhalle, Arkaden, Segmentbögen, EG-Material), P2-Fensternische mit Rahmenfamilien und
+    Rahmenfarbe, Laibungsschatten, Fensterbank, Verdachung, Brüstungsfeld, P3-Wandmaterial aus den Material-Arrays (mit
+    Normal Map), P4-Gliederung (Gurt-/Traufgesims, Konsolen, Zahnschnitt, Lisenen paarweise und an Ecken), Rückstrahlung
+    vom Boden wie in WebGL. Die Normale wird jetzt in der Farbstufe mitgerechnet (vorher stand Raster und Schleife doppelt
+    im WGSL).
+  - `js/tsl-materials.js` (`roof`): Dachdeckung der DB-Häuser (Biberschwanz als Form, Schiefer/Falzziegel aus den
+    Dach-Arrays mit Relief), Dachfarbe aus der DB.
+  - `js/world.js`: im WebGPU-Modus bekommt jede Topf-Geometrie `aBldg` (Nullen, wo kein DB-Haus), sonst warnt three.js.
+  - `js/bench.js`: `snap`/`fix`/`restore` nutzen im WebGPU-Modus die Leinwand der Probe (vorher kamen Aufnahmen aus
+    der unsichtbaren WebGL-Leinwand).
+  - Vergleich gegen WebGL (Ordner `bench/shots/cr-webgl-ref` ↔ `cr-webgpu-neu2`, Nr. 1, 5-7, 19, 20, 24, 30, 31, 33):
+    Fassaden praktisch gleich. Restunterschiede sind keine Fehler der Portierung, sondern die bekannte Lücke „WebGPU ohne
+    PBR“ (`surfaceMat` nimmt dort Lambert, Nachzug G10): Schieferdächer wirken dunkler (in WebGL hellt die
+    Himmelsspiegelung sie auf), Erker und Gauben (Topf `plain`) dunkelgrau statt hellgrau, Nachbardächer etwas röter.
+  - Beobachtet, schon vorher so: WebGPU-Start ca. 45 s mit ~1 Bild/s, bis alle Pipelines übersetzt sind (Stand vor der
+    Änderung gleich langsam). Nach vielen Größenwechseln in derselben Sitzung (`bench.fix`) kann die Schattenkarte
+    ungültig werden („Destroyed texture ShadowDepthTexture“), dann zeichnen beschattete Lambert-Flächen schwarz – nach
+    Neuladen nicht mehr. Die CSM-Schatten der Probe werden nie aufgebaut (`csm.mainFrustum` bleibt leer, Zuweisung des
+    `shadowNode` kommt zu spät) – eigener Punkt für G10.
+- [ ] Danach P5 Premium Nr. 1, 5-7, 19, 31. Wahrzeichen, Karte, Straßen und `data/*.js` (außer der
+  neuen `data/reality.js`) bleiben unverändert.
 
 ### 7.7 Nach v3.34.0 (Straßen und Tutorial)
 
@@ -1649,7 +2208,7 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
 - [x] Kapitel 7 (Missionen 31–35), drei Enden, Abspann, freies Spiel (v3.29.0) – Phase 5 fertig, Story komplett.
 - [x] v3.29.0 auf `main` übernommen und gepusht.
 - [ ] Ganze Story einmal mit echter Steuerung durchspielen (Schleichen, Fußverfolgungen, Polizeiflucht, Rammen, Tempo der Verfolgungen).
-- [ ] Nebenmissionen (`STORY.md` 6): Kfz-Weber-Aufträge, Taxi, Bratwurst-Lieferdienst, Voss-Plakate sammeln.
+- [x] Nebenmissionen (`STORY.md` 6): Kfz-Weber-Aufträge, Taxi, Bratwurst-Lieferdienst, Voss-Plakate sammeln (v3.35.0, siehe 7.13).
 - [ ] Polish: Lippen-/Kopfbewegung der 3D-Figuren, eigene Innenräume (Voss-Villa, Redaktion), Story-Musik.
 
 ### 7.1 Grafik-Fahrplan „GTA-V-Realismus, regionale Architektur, WebGPU“ (seit 02.11.2026)
@@ -1837,7 +2396,7 @@ Rohdaten. Zuletzt G10 WebGPU-Nachzug (PBR, Lichterteppich, Wasser-Strömung, Gel
 
 - [ ] Fußgänger als KI-Figuren auf Gehwegen und Plätzen
 - [x] ~~Brücken über die Itz mit eigener Höhe~~ Talbrücken seit v2.1.0; flache Itz-Brücken liegen weiter auf dem Gelände (das Flussbett ist dort nicht ausgehoben)
-- [ ] Spielziele: Taxi- oder Lieferaufträge zwischen Sehenswürdigkeiten, Sammelobjekte, Zeitrennen
+- [x] (v3.35.0) Spielziele: Taxi- oder Lieferaufträge zwischen Sehenswürdigkeiten, Sammelobjekte, Zeitrennen
 - [ ] Straßenlaternen aus OSM `highway=street_lamp` (Ampeln: erledigt in v3.14.0)
 - [ ] Touch-Steuerung für Smartphone und Tablet
 - [x] ~~Tag-Nacht-Wechsel fließend statt per Taste, dazu Wetter (Regen, Nebel)~~ Erledigt in v2.4.0 (Uhr, Abendrot, Wetter)
@@ -1860,10 +2419,11 @@ Rohdaten. Zuletzt G10 WebGPU-Nachzug (PBR, Lichterteppich, Wasser-Strömung, Gel
   Waffen-Pickups an versteckten Orten, Gangs, die zurückschießen
 - [ ] Fußgänger: an Zebrastreifen/Ampeln über die Straße, einander ausweichen, Verkehr hält für sie an
 - [ ] Weihnachtsmarkt im Winter; Ladenschilder genauer an die echte Ladentür setzen (Hausnummern-Positionen aus OSM `addr:*`)
-- [ ] Missionen (Taxi-Fahrten, Kurierfahrten, „Auto liefern“ auf Bestellung), Stunt-Sprünge
+- [x] Missionen (Taxi-Fahrten, Kurierfahrten, „Auto liefern“ auf Bestellung) (v3.35.0)
+- [ ] Stunt-Sprünge
 - [ ] Rennen auch mit Fahndung („illegales Straßenrennen“, Polizei taucht während des Rennens auf)
 - [ ] Mehr Fahrzeugtypen (Lieferwagen, Motorrad; Stadtbus im Linienverkehr seit v3.20.0)
-- [ ] Verkehr mit echter Fahrphysik, der auf Unfälle reagiert (heute fährt er auf Schienen)
+- [x] Verkehr, der auf Unfälle reagiert (v3.35.0): fährt weiter auf Schienen, gerammte Autos aber mit echter Physik
 
 ## 8. Story-Modus „Zurück in der Heimat“ (seit v3.22.0)
 

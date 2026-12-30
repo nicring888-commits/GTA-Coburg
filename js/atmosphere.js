@@ -14,6 +14,8 @@ const ATMO = {
     uSkyHorizon: { value: new THREE.Color('#c9dcec') },
     uSkyGround: { value: new THREE.Color('#5b5a52') },
     uHorSun: { value: new THREE.Vector4(0, 1, 0, 0) },  // echte Sonnenrichtung, w: Stärke des Geländeschattens (G6)
+    // Rückstrahlung auf Fassaden (seit P4 Teil 2b): rgb = Sonnenlicht (Farbe × Stärke), w = an (1) / aus (0, ?bounce=0)
+    uBounce: { value: new THREE.Vector4(0, 0, 0, /[?&]bounce=0\b/.test(location.search) ? 0 : 1) },
   },
 };
 
@@ -361,6 +363,7 @@ class Atmosphere {
     const dayI = tc.sunI * w.sun * U.smoothstep(-4, 5, elev), moon = U.smoothstep(0.6, 1, n);
     this.sun.intensity = U.lerp(dayI, TIMECYCLE[0].sunI * (1 - g * 0.6), moon);
     this.sun.color.copy(C.sun).lerp(TIMECYCLE[0].sun, moon);
+    { const B = ATMO.uniforms.uBounce.value, c = this.sun.color, k = this.sun.intensity * (1 - moon); B.set(c.r * k, c.g * k, c.b * k, B.w); }
     const ambI = tc.ambI * (1 + (1 - w.sun) * 0.35 * (1 - n));
     this.hemi.color.copy(C.hemiSky); this.hemi.groundColor.copy(C.hemiGround);
     if (this.probeOn) { this.hemi.intensity = 0; this.skyProbe(C, ambI, w.cloud, elev); } else this.hemi.intensity = ambI;

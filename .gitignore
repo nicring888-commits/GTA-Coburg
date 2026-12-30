@@ -12,3 +12,6 @@ bench/shots/
 
 # Rohdaten der Automodelle (Sketchfab, CC BY 4.0), nur lokal
 assets/cars/roh/
+assets/people/roh/
+assets/welt/roh/
+assets/boden/roh/

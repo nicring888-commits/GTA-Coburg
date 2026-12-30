@@ -774,6 +774,7 @@ class MainMenu {
       ['Entwicklung', ['Programmierung, Spielwelt, Grafik und Mehrspieler: entwickelt mit Claude (Anthropic) im Auftrag des Projekts']],
       ['Kartendaten', ['© OpenStreetMap-Mitwirkende (ODbL)']],
       ['Luftbilder und 3D-Gebäude (LoD2)', ['Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0)', 'Luftbilder Thüringen: © GDI-Th (CC BY 4.0)']],
+      ['Baumstandorte', ['Einzelbäume: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0, bearbeitet), ergänzt aus © OpenStreetMap']],
       ['Höhendaten', ['Digitales Geländemodell DGM1/DGM5: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0, auf das Spielraster gemittelt)', 'Thüringen: Terrarium-Höhenkacheln (Mapzen, AWS Open Data)']],
       ['Automodelle', ['Comrade1280 auf Sketchfab (CC BY 4.0)']],
       ['Software', ['three.js (MIT-Lizenz)', 'PeerJS (MIT-Lizenz) für Peer-to-Peer-Mehrspieler', 'Schriften Anton, Cinzel und Inter (SIL Open Font License) über Google Fonts']],

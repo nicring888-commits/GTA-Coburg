@@ -1,0 +1,12 @@
+{
+  "id": "steinweg-sued",
+  "name": "Steinweg Süd (Nr. 1–34)",
+  "phase": "Pilot",
+  "strasse": "Steinweg",
+  "hausnummern": [1, 34],
+  "osmStrassennamen": ["Steinweg"],
+  "zBereich": [-392, -182],
+  "reichweite": 15,
+  "rand": 25,
+  "hinweise": "Spitaltor (LoD2-Wahrzeichen) am Südende bleibt unberührt; Ostseite 24–34 in OSM nur Adresspunkte. Recherche: recherche/coburg-reality-phase1.md Abschnitt 6."
+}

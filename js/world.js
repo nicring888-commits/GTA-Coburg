@@ -108,9 +108,10 @@ const TILE_ROOFS = ['#a5452f', '#963b2a', '#b5553a', '#7e3a2c', '#5e4a44', '#8a4
 // 2 Landhaus mit Haustür (Tür: Feld-Nummer), 3 ohne Fenster.
 const PROF_NONE = new Array(10).fill(0);
 class Bucket {
-  constructor() { this.pos = []; this.col = []; this.uv = []; this.nor = []; this.prof = null; }
-  // Dreieck, das zur Referenzrichtung (rx, ry, rz) zeigt; pr: Wandprofil (optional)
-  tri(a, b, c, col, uva, uvb, uvc, rx, ry, rz, pr) {
+  constructor() { this.pos = []; this.col = []; this.uv = []; this.nor = []; this.prof = null; this.bldg = null; }
+  // Dreieck, das zur Referenzrichtung (rx, ry, rz) zeigt; pr: Wandprofil (optional); bl: [Zeile, Achsen] eines Hauses aus
+  // der Gebäudedatenbank (js/facade-layout.js, optional – fehlt es überall, bekommt die Geometrie kein Attribut aBldg)
+  tri(a, b, c, col, uva, uvb, uvc, rx, ry, rz, pr, bl) {
     let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     let vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -128,6 +129,10 @@ class Bucket {
       if (!this.prof) this.prof = new Array((this.pos.length / 3 - 3) * 10).fill(0);
       const q = pr || PROF_NONE;
       for (let i = 0; i < 3; i++) this.prof.push(q[0] * 10, q[1] * 10, q[2] * 10, q[3], q[4] * 10, q[5] * 10, q[6] * 10, q[7] * 10, q[8] * 10, q[9]);
+    }
+    if (bl || this.bldg) {
+      if (!this.bldg) this.bldg = new Array((this.pos.length / 3 - 3) * 2).fill(0);
+      for (let i = 0; i < 3; i++) this.bldg.push(bl ? bl[0] : 0, bl ? bl[1] : 0);
     }
   }
   geometry() {
@@ -148,6 +153,11 @@ class Bucket {
       g.setAttribute('aProfB', new THREE.Int16BufferAttribute(B, 4));
       g.setAttribute('aProfC', new THREE.Int16BufferAttribute(C, 2));
     }
+    if (this.bldg) g.setAttribute('aBldg', new THREE.Int16BufferAttribute(new Int16Array(this.bldg), 2));
+    // WebGPU-Modus: jede Geometrie bekommt das Attribut (Nullen), weil Fassaden- und Dachshader es lesen und three.js
+    // sonst bei jeder Geometrie ohne das Attribut warnt (Dächer haben kein Wandprofil, lesen aber die Dachdeckung)
+    else if (typeof GfxProbe !== 'undefined' && GfxProbe.wanted && window.FacadeLayout && window.FacadeLayout.rows.length > 1)
+      g.setAttribute('aBldg', new THREE.Int16BufferAttribute(new Int16Array(this.pos.length / 3 * 2), 2));
     g.computeBoundingSphere();
     // Smartphones: feste Geometrie liegt nach dem Hochladen auf der Grafikkarte, die Kopie im Speicher wird frei
     if (window.QUALITY && window.QUALITY.freeGeometry) for (const k in g.attributes) g.attributes[k].onUpload(releaseArray);
@@ -278,6 +288,8 @@ function leafTexture(renderer) {
   return t;
 }
 const SOLID_U = [0.78, 0.97];  // Bereich des dichten Laubs in der Textur
+// Bereich des Blattbüschels für Karten (alte Textur; mit js/treegen.js der Büschel links oben, siehe treeAssets)
+let CARD_UV = [0, 0.75, 0, 1];
 // Laubkrone: dunklerer, geschlossener Kern plus viele schräg stehende Blattbüschel-Karten auf der Hülle.
 // Normalen zeigen von der Kronenmitte nach außen (weiche, runde Schattierung statt flacher Karten).
 function treeCrown(seed, cards, r, cx, cy, cz, coreDetail = 1, coreScale = 0.62) {
@@ -308,7 +320,8 @@ function treeCrown(seed, cards, r, cx, cy, cz, coreDetail = 1, coreScale = 0.62)
     t.crossVectors(n, q).normalize(); b.crossVectors(n, t).normalize();
     const sz = r * (0.42 + 0.22 * rnd());
     const ao = U.clamp(0.5 + 0.38 * (dist / r) + 0.18 * (d.y * 0.5 + 0.5), 0.4, 1.05);
-    const cn = [[-1, -1, 0, 0], [1, -1, 0.75, 0], [1, 1, 0.75, 1], [-1, 1, 0, 1]].map(([u, v, tu, tv]) =>
+    const [cu0, cu1, cv0, cv1] = CARD_UV;
+    const cn = [[-1, -1, cu0, cv0], [1, -1, cu1, cv0], [1, 1, cu1, cv1], [-1, 1, cu0, cv1]].map(([u, v, tu, tv]) =>
       [px + (t.x * u + b.x * v) * sz, py + (t.y * u + b.y * v) * sz, pz + (t.z * u + b.z * v) * sz, tu, tv]);
     for (const k of [0, 1, 2, 0, 2, 3]) push(cn[k][0], cn[k][1], cn[k][2], cn[k][3], cn[k][4], ao);
   }
@@ -342,6 +355,7 @@ const _treeAssets = {};
 // detail 1 für die Innenstadt, 0 für das Umland (viele Bäume)
 function treeAssets(detail, renderer) {
   if (_treeAssets[detail]) return _treeAssets[detail];
+  if (window.TreeGen && TreeGen.on()) return (_treeAssets[detail] = treeAssetsGen(detail, renderer));
   const n = detail ? 46 : 26;
   // Kronenformen: nah mit Blattkarten, fern (LOD) nur eine grobe geschlossene Laubhülle
   const shapes = [[[11, 1, 2.4, 0, 4.6, 0]], [[23, 1, 2.1, 0.5, 4.4, 0.2], [29, 0.5, 1.5, -1.0, 5.5, -0.5]], [[37, 1, 2.0, 0, 5.1, 0], [41, 0.5, 1.4, 0.4, 3.9, 1.0]]];
@@ -380,7 +394,53 @@ function treeAssets(detail, renderer) {
   return _treeAssets[detail];
 }
 
+// Bäume aus dem Generator (js/treegen.js, seit 05.12.2026): drei Laubbaumarten (Linde, Ahorn, Eiche) mit eigenem Holz,
+// Fichte mit Astquirlen; Büsche und ferne Hüllen weiter aus treeCrown (mit der neuen Blatttextur)
+function treeAssetsGen(detail, renderer) {
+  if (!_treeAssets.genTex) {
+    const t = new THREE.CanvasTexture(TreeGen.leafCanvas());
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer ? Mat.aniso(renderer) : 4;
+    const b = new THREE.CanvasTexture(TreeGen.barkCanvas());
+    b.colorSpace = THREE.SRGBColorSpace; b.wrapS = b.wrapT = THREE.RepeatWrapping; b.anisotropy = 4;
+    _treeAssets.genTex = t; _treeAssets.barkTex = b;
+  }
+  CARD_UV = [TreeGen.LEAF_U[0], TreeGen.LEAF_U[1], 0.25, 0.75];
+  const n = detail ? 46 : 26;
+  const kinds = [['linde', 11], ['ahorn', 23], ['eiche', 37]].map(([k, s]) => TreeGen.broadleaf(k, s, detail));
+  const fi = TreeGen.conifer(5, detail);
+  const bushShape = [[53, 0.7, 1.3, 0, 1.0, 0], [59, 0.4, 0.95, 0.85, 0.75, 0.35]];
+  const bush = treeMergeGeos(bushShape.map(([seed, f, r, x, y, z]) => treeCrown(seed, Math.round(n * f), r, x, y, z)));
+  const bushFar = treeMergeGeos([treeCrown(53, 0, 1.45, 0.3, 1.0, 0.1, 0, 0.92)]);
+  const trunkMat = new THREE.MeshLambertMaterial({ color: '#ffffff', map: _treeAssets.barkTex });
+  World.woodShader(trunkMat);
+  return {
+    gen: true,
+    crowns: kinds.map(k => k.leaves), crownsFar: kinds.map(k => k.leavesFar),
+    woods: kinds.map(k => k.wood), woodsFar: kinds.map(k => k.woodFar),
+    trunk: kinds[1].wood, trunkFar: kinds[1].woodFar,   // Umland: Ahorn-Form (crowns[1])
+    pine: fi.leaves, pineFar: fi.leavesFar, pineWood: fi.wood, pineWoodFar: fi.woodFar,
+    bush, bushFar, trunkMat,
+    leafMat: new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true, map: _treeAssets.genTex, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }),
+  };
+}
+
 class World {
+  // Holz wiegt sich im Wind wie das Laub (gleiche Formel wie leafShader), sonst schwingen die Blätter vom Ast weg
+  static woodShader(mat) {
+    mat.userData.tsl = nm => NodeKit.wood(nm); // WebGPU (js/tsl-materials.js)
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uTime = ATMO.uniforms.uTime;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float uTime;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          #ifdef USE_INSTANCING
+            float ph = dot(instanceMatrix[3].xz, vec2(0.13, 0.21));
+            float sway = max(position.y - 2.6, 0.0);
+            transformed.x += sin(uTime * 1.3 + ph + position.z * 0.7) * 0.035 * sway;
+            transformed.z += cos(uTime * 1.1 + ph * 1.3 + position.x * 0.6) * 0.03 * sway;
+          #endif`);
+    };
+  }
   constructor(data, scene, renderer) {
     this.archDebug = { value: 0 };            // Testansicht der Bautypen (Umland), siehe Region.debugArch
     this.data = data;
@@ -632,8 +692,9 @@ class World {
       const detail = this.makeDetailTexture();
       this.ortho = O.tiles.map((t, i) => {
         const mat = new THREE.MeshLambertMaterial({ map: tex[i], color: ORTHO_TINT });
-        this.addDetail(mat, detail);
-        return { ...t, tex: tex[i], mat };
+        const o = { ...t, tex: tex[i], mat };
+        if (GroundKit.on) this.groundTile(o, detail); else this.addDetail(mat, detail);
+        return o;
       });
       this.orthoAttribution = O.attribution;
     } catch (e) {
@@ -667,6 +728,33 @@ class World {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = Mat.aniso(this.renderer);
     return t;
+  }
+
+  // Realistischer Boden der Innenstadt (seit v3.35.0, js/ground.js): Nutzungskarte der Luftbildkachel malen, das Foto ist
+  // nur noch Hinweis (grün oder grau) und Farbton
+  groundTile(t, detail) {
+    const d = this.data, hit = p => { for (let i = 0; i < p.length; i += 2) if (p[i] > t.minX - 60 && p[i] < t.maxX + 60 && p[i + 1] > t.minZ - 60 && p[i + 1] < t.maxZ + 60) return true; return false; };
+    const box = p => { const b = U.polyBBox(p); return b.minX < t.maxX && b.maxX > t.minX && b.minZ < t.maxZ && b.maxZ > t.minZ; };
+    const px = GROUND.cityPx * (GroundKit.low ? 0.5 : 1);
+    t.ground = GroundKit.paint(this, { x0: t.minX, z0: t.minZ, x1: t.maxX, z1: t.maxZ }, Math.round((t.maxX - t.minX) * px), Math.round((t.maxZ - t.minZ) * px), {
+      city: true, alt: ALTSTADT_BOX, areas: d.areas.filter(a => a.p && box(a.p)), rails: d.rails.filter(hit),
+      plazas: d.roads.filter(r => r.p && (r.k === 'plazaArea' ? box(r.p) : r.k === 'plaza' && hit(r.p))) });
+    const mat = t.mat, tex = GroundKit.textures(this.renderer), tm = t.maxX - t.minX;
+    mat.userData.ground = t.ground.tex;
+    mat.userData.tsl = nm => NodeKit.ground(nm); // WebGPU (js/tsl-materials.js)
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, GroundKit.uniforms(t.ground.tex, tex), { uWet: ATMO.uniforms.uWet, uTileM: { value: tm } });
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = GroundKit.defines(true) + sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vGW;\nuniform float uWet, uTileM;\n${LAND_NOISE}\n${GroundKit.GLSL}`)
+        .replace('#include <map_fragment>', `
+          diffuseColor.rgb = groundSurf(groundPhoto(map, vMapUv, 2.4, uTileM) * diffuse, groundPhoto(map, vMapUv, 9.0, uTileM) * diffuse,
+            texture2D(map, vMapUv).rgb * diffuse, groundUse(vMapUv, vGW.xz), vGW.xz, length(vGW - cameraPosition));`)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + GroundKit.NORMAL);
+    };
+    mat.customProgramCacheKey = () => 'ortho-ground';
   }
 
   // Shader-Ergänzung: Detailrauschen in Weltkoordinaten über die Grundfarbe legen
@@ -861,15 +949,27 @@ class World {
     mat.onBeforeCompile = sh => {
       sh.uniforms.detailMap = { value: detail };
       sh.uniforms.uWet = ATMO.uniforms.uWet;
+      // P3: Dachdeckung der DB-Häuser (Datentextur und Dach-Arrays aus js/facade-layout.js)
+      const FLr = window.FacadeLayout && window.FacadeLayout.rows.length > 1 ? window.FacadeLayout : null;
+      const FLrt = FLr ? FLr.texture(THREE) : null, FLrm = FLr ? FLr.materials(THREE) : null;
+      sh.uniforms.realityTex = { value: FLrt };
+      sh.uniforms.realityRows = { value: FLrt ? FLrt.image.height : 1 };
+      sh.uniforms.roofColor = { value: FLrm ? FLrm.roofColor : null };
+      sh.uniforms.roofNormal = { value: FLrm ? FLrm.roofNormal : null };
+      sh.uniforms.matReady = FLrm ? FLrm.ready : { value: 0 };
+      sh.uniforms.roofMean = FLrm ? FLrm.roofMean : { value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)] };
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vRfP;\nvarying vec3 vRfN;')
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRfP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRfN = normalize(mat3(modelMatrix) * objectNormal);');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vRfP;\nvarying vec3 vRfN;\nattribute vec2 aBldg;\nflat varying vec2 vRfB;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRfP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRfN = normalize(mat3(modelMatrix) * objectNormal);\nvRfB = aBldg;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec3 vRfP; varying vec3 vRfN;
-          uniform sampler2D detailMap;
-          uniform float uWet;
+          varying vec3 vRfP; varying vec3 vRfN; flat varying vec2 vRfB;
+          uniform sampler2D detailMap, realityTex;
+          uniform float uWet, realityRows, matReady;
+          uniform sampler2DArray roofColor, roofNormal;
+          uniform vec3 roofMean[2];
           vec3 rfBumpW = vec3(0.0);
+          vec3 rfMatUv = vec3(0.0); float rfMatOn = 0.0; vec3 rfT = vec3(1.0, 0.0, 0.0), rfB = vec3(0.0, 1.0, 0.0);
           float rfh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           {
@@ -880,7 +980,40 @@ class World {
             #ifdef USE_MAP
               diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(map, vMapUv, 5.0).rgb * diffuse * vColor.rgb, smoothstep(0.55, 0.3, N.y));
             #endif
-            if (sl > 0.22 && N.y > 0.05) {
+            // P3: DB-Haus mit bekannter Deckung (vRfB.x = 1000 + Zeile): Farbe aus der Recherche statt Luftbild,
+            // Schiefer/Falzziegel aus der Textur, Biberschwanz als Form (Reihen 16 cm, Breite 18 cm, runde Unterkante)
+            float rfDeck = 0.0;
+            if (vRfB.x > 999.5 && sl > 0.22 && N.y > 0.05) {
+              rfDeck = texture2D(realityTex, vec2(2.5 / 7.0, (vRfB.x - 1000.0 + 0.5) / realityRows)).z;
+            }
+            if (rfDeck > 0.5) {
+              vec2 dn = N.xz / sl, ac = vec2(-dn.y, dn.x);
+              float sAlong = vRfP.y / sl;                  // Strecke entlang der Neigung (aufwärts)
+              float sAcross = dot(vRfP.xz, ac);
+              // Dachfarbe aus der DB (Vertexfarbe) statt Luftbild; dunkler und gedeckter als der Fotoeindruck, weil Sonne und
+              // Bildbearbeitung geneigte Flächen stark aufhellen (wie bei den Wahrzeichen, v3.31.0)
+              vec3 rc = vColor.rgb * diffuse;
+              diffuseColor.rgb = mix(vec3(dot(rc, vec3(0.2126, 0.7152, 0.0722))), rc, 0.75) * (rfDeck < 1.5 ? 0.68 : 0.9);   // Biber gemalt, Texturen haben eigene Helligkeit
+              if (rfDeck < 1.5) {
+                float r = sAlong / 0.16, row = floor(r), fr = fract(r);
+                float c = sAcross / 0.18 + 0.5 * mod(row, 2.0), cl = floor(c), fc = fract(c);
+                float fw = max(fwidth(r), fwidth(c)), fade = 1.0 - smoothstep(0.3, 0.85, fw);
+                float edge = 0.32 * (1.0 - sqrt(max(0.0, 1.0 - (2.0 * fc - 1.0) * (2.0 * fc - 1.0))));   // runde Unterkante
+                float sh = smoothstep(edge, edge + 0.1, fr);                       // Schatten unter der Kante darüber
+                float joint = smoothstep(0.0, 0.04, fc) * smoothstep(1.0, 0.96, fc);
+                float v = (0.84 + 0.3 * rfh(vec2(row, cl))) * mix(0.55, 1.0, sh) * mix(0.75, 1.0, joint);
+                diffuseColor.rgb *= mix(1.0, v, fade);
+                rfBumpW = vec3(dn.x, 0.0, dn.y) * (1.0 - sh) * 0.4 * fade;
+              } else if (matReady > 0.5) {
+                float li = rfDeck < 2.5 ? 0.0 : 1.0;
+                rfMatUv = vec3(sAcross / 2.0, sAlong / 2.0, li);
+                vec3 mc = texture(roofColor, rfMatUv).rgb, mean = li < 0.5 ? roofMean[0] : roofMean[1];
+                diffuseColor.rgb *= mc / max(mean, vec3(0.02));
+                rfMatOn = 1.0;
+                rfT = vec3(ac.x, 0.0, ac.y); rfB = normalize(vec3(-dn.x * N.y, sl, -dn.y * N.y));   // Tangente quer, Bitangente aufwärts
+              }
+              diffuseColor.rgb *= 0.92 + 0.16 * big;
+            } else if (sl > 0.22 && N.y > 0.05) {
               vec2 dn = N.xz / sl;                       // waagrecht hangabwärts
               vec2 ac = vec2(-dn.y, dn.x);
               float r = vRfP.y / sl / 0.3;               // Reihen alle 30 cm entlang der Dachneigung
@@ -907,7 +1040,13 @@ class World {
             diffuseColor.rgb *= 1.0 - 0.3 * uWet;
           }`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          normal = normalize(normal + (viewMatrix * vec4(rfBumpW, 0.0)).xyz);`)
+          normal = normalize(normal + (viewMatrix * vec4(rfBumpW, 0.0)).xyz);
+          if (rfMatOn > 0.5) {   // P3: Relief der Dachtextur (Tangentenraum aus Hangrichtung)
+            vec3 tn = texture(roofNormal, rfMatUv).xyz * 2.0 - 1.0;
+            vec3 Nw = normalize(vRfN);
+            vec3 nw = normalize(rfT * tn.x + rfB * tn.y + Nw * max(tn.z, 0.2));
+            normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz);
+          }`)
         .split('#include <roughnessmap_fragment>').join(`#include <roughnessmap_fragment>
           #ifdef STANDARD
             roughnessFactor = mix(0.72, 0.32, uWet);
@@ -1452,7 +1591,8 @@ class World {
       blockedM: (x, z, m) => !!this.insideBuilding(x, z, m),
       onRoadM: (x, z, m) => !!this.nearRoad(x, z, m),
       walk: null,
-      photo: this.photoSampler(),
+      pave: this.paveGrid = new U.Grid(16),   // befestigte Flächen (kein 3D-Gras darauf, js/landscape.js)
+      photo: GroundKit.on ? null : this.photoSampler(),   // mit js/ground.js ist der Boden selbst Rasen: keine Rasenstreifen darüber
     };
     // Schul- und Bildungsflächen (OSM schoolyard/education → yard): Schulen darin bekommen einen Pausenhof
     const yards = new U.Grid(60);
@@ -1870,20 +2010,46 @@ class World {
       sh.uniforms.detailMap = { value: detail };
       sh.uniforms.shopBox = { value: new THREE.Vector4(A.minX, A.minZ, A.maxX, A.maxZ) };
       sh.uniforms.uArchDebug = this.archDebug;
+      // PROJECT COBURG REALITY: Datentextur der Gebäudedatenbank (js/facade-layout.js), eine Zeile je Haus
+      const FLt = window.FacadeLayout ? window.FacadeLayout.texture(THREE) : null;
+      sh.uniforms.realityTex = { value: FLt };
+      sh.uniforms.realityRows = { value: FLt ? FLt.image.height : 1 };
+      // P3: Materialtexturen (Textur-Arrays Putz/Sandstein/Klinker, nur Stufe „voll“, nachgeladen)
+      const FLm = window.FacadeLayout ? window.FacadeLayout.materials(THREE) : null;
+      sh.uniforms.matColor = { value: FLm ? FLm.color : null };
+      sh.uniforms.matNormal = { value: FLm ? FLm.normal : null };
+      sh.uniforms.matReady = FLm ? FLm.ready : { value: 0 };
+      sh.uniforms.matMean = FLm ? FLm.mean : { value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)] };
+      sh.uniforms.matScale = FLm ? FLm.scale : { value: new THREE.Vector3(2, 3, 1.6) };
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
           varying vec3 vWPos; varying vec3 vWNor;
-          attribute vec4 aProfA, aProfB; attribute vec2 aProfC;
-          flat varying vec4 vProfA, vProfB; flat varying vec2 vProfC;`)
+          attribute vec4 aProfA, aProfB; attribute vec2 aProfC; attribute vec2 aBldg;
+          flat varying vec4 vProfA, vProfB; flat varying vec2 vProfC; flat varying vec2 vBldg;`)
         .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
           vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
           vWNor = normalize(mat3(modelMatrix) * objectNormal);
-          vProfA = vec4(aProfA.xyz * 0.1, aProfA.w); vProfB = aProfB * 0.1; vProfC = vec2(aProfC.x * 0.1, aProfC.y);`);
+          vProfA = vec4(aProfA.xyz * 0.1, aProfA.w); vProfB = aProfB * 0.1; vProfC = vec2(aProfC.x * 0.1, aProfC.y); vBldg = aBldg;`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
           varying vec3 vWPos; varying vec3 vWNor;
-          flat varying vec4 vProfA, vProfB; flat varying vec2 vProfC;
-          uniform sampler2D facadeMask, detailMap, facadeDepth;
+          flat varying vec4 vProfA, vProfB; flat varying vec2 vProfC; flat varying vec2 vBldg;
+          uniform sampler2D facadeMask, detailMap, facadeDepth, realityTex;
+          uniform float realityRows;
+          uniform vec4 uHorSun, uBounce;
+          uniform sampler2DArray matColor, matNormal;
+          uniform float matReady;
+          uniform vec3 matMean[3];
+          uniform vec3 matScale;
+          vec3 fMatUv = vec3(0.0); float fMatOn = 0.0;   // P3: Material-UV (Meter / Kachel, Ebene) für die Normal Map
+          float fNicheSh = 0.0, fKeepE = 0.0, fOrn = 0.0;   // fOrn: Pixel gehört zur Gliederung (P4) – Materialtextur lässt ihn aus;   // P2: Schatten in der Fensternische, Nachtlicht trotz flacher Normale
+          // P2: Oberkante der Öffnung an der Stelle x (Familie 4 Segmentbogen, 5 Rundbogen, sonst gerade)
+          float nTop(float x, vec2 wsz, float fam) {
+            float rise = fam > 4.5 ? wsz.x * 0.5 : fam > 3.5 ? wsz.x * 0.14 : 0.0;
+            float u = (x - wsz.x * 0.5) / (wsz.x * 0.5);
+            return wsz.y - rise + rise * sqrt(max(0.0, 1.0 - u * u));
+          }
+          bool nIn(vec2 p, vec2 wsz, float fam) { return p.x > 0.0 && p.x < wsz.x && p.y > 0.0 && p.y < nTop(p.x, wsz, fam); }
           uniform vec4 shopBox;
           uniform float uNight, uWet, uArchDebug;
           uniform vec3 uSkyTop, uSkyHorizon, uSkyGround;
@@ -1906,6 +2072,7 @@ class World {
           float winDiv(float k) { return k < 2.5 ? 2.0 : k < 4.5 ? 1.0 : k < 5.5 ? 0.0 : k < 6.5 ? 1.0 : 0.0; }
           float fGlass = 0.0, fShop = 0.0, fCurtain = 0.0, fGlassVar = 0.0, fFlat = 0.0, fLit = 0.0, fRural = 0.0;
           float fRough = 0.88; // Rauheit (nur PBR): Putz/Stein rau, Rahmen halbmatt, Glas glatt
+          float fPol = 0.0;    // P4 Teil 3: polierter Stein (Granit-Ladenzone) glatter
           vec2 fUv = vec2(0.0), fUvG = vec2(0.0);
           // Oberkante der Wand an der Stelle u (Linienzug links – First – rechts aus dem Wandprofil)
           float topAt(float u) {
@@ -1917,6 +2084,22 @@ class World {
             vec3 qc = floor(vColor.rgb * 255.0 + 0.5);          // gerundet, sonst flackert der Wert je Pixel
             float bh = fh(qc.rg + qc.b * 0.37);               // Zufall je Haus
             float bh2 = fh(qc.gb * 1.31 + 7.7);
+            // Gebäudedatenbank (PROJECT COBURG REALITY, js/facade-layout.js): db0 = Geschosse, EG-Verhältnis, Laden, Fensterart;
+            // db1 = Zufall aus der ID. vBldg.x = 1000 + Zeile (Versatz, weil ein fehlendes Attribut je nach WebGL-Zustand
+            // 0 oder 1 liefert); ohne Eintrag bleibt alles wie bisher.
+            bool dbH = vBldg.x > 999.5;
+            vec4 db0 = vec4(0.0), db1 = vec4(0.0), db2 = vec4(0.0), db3 = vec4(0.0), db4 = vec4(0.0), db5 = vec4(0.0), db6 = vec4(0.0);
+            if (dbH) {
+              float ty = (vBldg.x - 1000.0 + 0.5) / realityRows;
+              db0 = texture2D(realityTex, vec2(0.5 / 7.0, ty));
+              db1 = texture2D(realityTex, vec2(1.5 / 7.0, ty));
+              db2 = texture2D(realityTex, vec2(2.5 / 7.0, ty));
+              db3 = texture2D(realityTex, vec2(3.5 / 7.0, ty));   // P4 Teil 2: Gesimse, Verdachungen, Lisenen/Felder
+              db4 = texture2D(realityTex, vec2(4.5 / 7.0, ty));   // Farbe der Gliederung (linear)
+              db5 = texture2D(realityTex, vec2(5.5 / 7.0, ty));   // P4 Teil 3: Fensterformat, Achsrhythmus
+              db6 = texture2D(realityTex, vec2(6.5 / 7.0, ty));   // P4 Teil 3: Erdgeschoss (Farbe, Art)
+              bh = db1.x; bh2 = db1.y;
+            }
             vec2 kk = vec2(bh2 < 0.3 ? 1.1 : bh2 < 0.72 ? 1.0 : 0.89, fract(bh2 * 13.7) < 0.35 ? 1.07 : fract(bh2 * 13.7) < 0.75 ? 1.0 : 0.9);
             bool hasProf = vProfA.z - vProfA.x > 0.25;
             // Stil (0 Stadt, 1/2 Wohnhaus, 3 ohne Fenster, 4/5 Garage, 6/7 Halle) + 8 × Bautyp (tools/classify-buildings.js)
@@ -1927,6 +2110,7 @@ class World {
             float matK = floor(sr / 256.0 + 0.001); sr -= 256.0 * matK;
             float fwBit = floor(sr / 128.0 + 0.001); sr -= 128.0 * fwBit;
             float arch = floor(sr / 8.0 + 0.001);
+            if (dbH && db0.w > 0.5) winK = db0.w;
             float style = sr - 8.0 * arch;
             bool histA = arch < 2.5;                            // historischer Kern (und ältere Daten)
             bool sied = abs(arch - 3.0) < 0.5, efh = abs(arch - 4.0) < 0.5, neu = abs(arch - 5.0) < 0.5;
@@ -1938,7 +2122,17 @@ class World {
             float eave = hasProf ? min(vProfB.x, vProfB.z) : 1e4;
             // Achsen und Geschosse an die Wand angepasst: ganze Achsen über die Wandbreite, ganze Geschosse bis zur Traufe
             float bwB = 3.2 / kk.x, fHB = 3.1 / kk.y;
-            float bw = hasProf ? W / max(1.0, floor(W / bwB + 0.5)) : bwB;
+            float bw = hasProf ? (dbH && vBldg.y > 0.5 ? W / vBldg.y : W / max(1.0, floor(W / bwB + 0.5))) : bwB;
+            // P4 Teil 3: Achsrhythmus „a+b“ der Hauptfassade – nach a Achsen eine Pause (db5.w Achsweiten) ohne Fenster;
+            // dahinter läuft das Raster um die Pause verschoben weiter. uLoc0/Weff: Lage und Breite ohne Verschiebung
+            float uLoc0 = uLoc, Weff = W; bool rGap = false;
+            if (dbH && hasProf && db5.z > 0.5 && vBldg.y > db5.z + 0.5) {
+              bw = W / (vBldg.y + db5.w);
+              float r0 = db5.z * bw, r1 = r0 + db5.w * bw;
+              if (uLoc > r0 && uLoc < r1) rGap = true;
+              else if (uLoc >= r1) uLoc -= db5.w * bw;
+              Weff = W - db5.w * bw;
+            }
             float Hs = eave - base;
             float fH = hasProf && Hs > 2.0 ? clamp(Hs / max(1.0, floor(Hs / fHB + 0.5)), 2.6, 4.2) : fHB;
             vec2 gp = vec2(uLoc / bw, h / fH);                  // fortlaufend: Achse, Geschoss
@@ -1947,6 +2141,10 @@ class World {
             vec2 loc = fract(gp) * vec2(bw, fH);              // Lage in der Achse (m)
             vec3 frameC = bh < 0.5 ? vec3(0.86, 0.84, 0.79) : bh < 0.78 ? vec3(0.56, 0.45, 0.33) : vec3(0.5, 0.5, 0.49);
             vec3 wallBase = diffuseColor.rgb;
+            // P4 Teil 2: Farbe der Gliederung (Gesimse, Faschen, Lisenen, Verdachungen) aus merkmale.gliederung
+            vec3 glC = dbH && db3.w > 0.5 ? db4.rgb * sampledDiffuseColor.rgb : wallBase * 1.12;
+            int lisI = int(db3.z + 0.5), verI = int(db3.y + 0.5);
+            vec3 sunN = normalize(uHorSun.xyz + 1e-5);
             float glass = 0.0, frame = 0.0, relief = 1.0, reveal = 0.0;
             vec3 Vw = normalize(cameraPosition - vWPos), Nw = normalize(vWNor);
             vec3 Tw = normalize(vec3(Nw.z, 0.0, -Nw.x) + 1e-5);
@@ -2213,28 +2411,48 @@ class World {
               // etwas niedriger, Fenster je Haus schmaler oder breiter, je Achse leicht versetzt, im obersten Geschoss
               // kleiner, einzelne blinde Achsen. fHl/flB: Höhe und Unterkante des Geschosses an dieser Stelle
               float fHl = fH, flB = cell.y * fH, sxW = 1.0, syW = 1.0, jxW = 0.0;
+              float egTop = fH;   // P4: Oberkante des Erdgeschosses (Ladenzone der DB-Häuser reicht bis dorthin)
               bool altU = hasProf && vWPos.x > shopBox.x && vWPos.x < shopBox.z && vWPos.z > shopBox.y && vWPos.z < shopBox.w;
               if (altU) {
                 float nF = max(1.0, floor(Hs / fHB + 0.5));
+                // Gebäudedatenbank: Geschosszahl und EG-Verhältnis aus der Recherche (gleiche Rechnung und Grenzen wie
+                // FacadeLayout.floors), gleich hohe Obergeschosse; außerhalb der Grenzen wie bisher
+                bool dbF = false; float egDb = 0.0;
+                if (dbH && db0.x > 1.5 && Hs > 5.5) {
+                  egDb = Hs * db0.y / (db0.x - 1.0 + db0.y);
+                  float ogDb = (Hs - egDb) / (db0.x - 1.0);
+                  dbF = ogDb >= 2.5 && ogDb <= 5.0 && egDb >= 2.8 && egDb <= 5.6;
+                  if (dbF) nF = db0.x;
+                }
                 if (Hs > 5.5 && nF > 1.5) {
-                  float eg = clamp(fH * mix(1.1, 1.32, fract(bh * 17.3)), 3.0, 4.6);
-                  float dk = mix(0.0, 0.08, fract(bh * 29.1)), nU = nF - 1.0;
+                  float eg = dbF ? egDb : clamp(fH * mix(1.1, 1.32, fract(bh * 17.3)), 3.0, 4.6);
+                  float dk = dbF ? 0.0 : mix(0.0, 0.08, fract(bh * 29.1)), nU = nF - 1.0;
                   float fu = (Hs - eg) / max(0.5, nU - dk * nU * (nU - 1.0) * 0.5);
                   float ci = 0.0, bot = 0.0, fk = eg;
+                  bool gieF = dbH && db2.w > 3.5;   // Fensterreihen im Giebel über der Traufe (merkmale.giebelFenster)
                   if (h >= eg) {
                     bot = eg; ci = 1.0; fk = fu;
                     for (int k = 0; k < 10; k++) {
-                      if (h < bot + fk || ci >= nF - 1.0) break;
+                      if (h < bot + fk || (ci >= nF - 1.0 && !(gieF && h > Hs && ci < nF + 1.5))) break;
                       bot += fk; ci += 1.0; fk = fu * (1.0 - dk * (ci - 1.0));
                     }
                   }
-                  fHl = fk; flB = bot;
+                  fHl = fk; flB = bot; egTop = eg;
                   gp.y = h < 0.0 ? h / eg : ci + clamp((h - bot) / fk, 0.0, 0.9999);
                   syW = ci > 1.5 && ci >= nF - 1.0 ? 0.84 : 1.0;   // oberstes Geschoss: kleinere Fenster
                 }
                 cell = floor(gp);
-                sxW = mix(0.86, 1.16, fract(bh * 23.7));
-                jxW = (fh(vec2(cell.x * 3.1 + 0.7, bh * 17.0)) - 0.5) * 0.15;
+                // DB-Häuser: Glas etwa halb so breit wie die Achse, höchstens 1,15 m (Fotos Steinweg); sonst Zufall je Haus
+                sxW = dbH ? clamp(min(1.15, bw * 0.5) / (0.375 * bw), 0.9, 1.45) : mix(0.86, 1.16, fract(bh * 23.7));
+                // P4 Teil 3: Fensterformat aus den Fotos (Breite als Anteil der Achse, Höhe aus dem Seitenverhältnis); das
+                // oberste Geschoss bleibt etwas niedriger. Grenzen: Faschen dürfen sich nicht berühren, Fenster nicht höher
+                // als bisher plus 10 %
+                if (dbH && db5.x > 0.2) {
+                  sxW = clamp(db5.x / 0.375, 0.55, 1.6);
+                  float hWin = 0.375 * sxW * bw * (db5.y > 0.5 ? db5.y : 1.5);
+                  syW = clamp(hWin / (0.539 * fHl), 0.55, 1.1) * (syW < 0.99 ? 0.92 : 1.0);
+                }
+                jxW = dbH && vBldg.y > 0.5 ? 0.0 : (fh(vec2(cell.x * 3.1 + 0.7, bh * 17.0)) - 0.5) * 0.15;   // DB-Achsen: regelmäßig
                 vec2 lf = fract(gp);
                 lf.x = 0.5 + (lf.x - 0.5 - jxW) / sxW;
                 lf.y = 0.566 + (lf.y - 0.566) / syW;
@@ -2249,9 +2467,13 @@ class World {
                 float wl = (cell.x + 0.5 + jxW - 0.27 * sxW) * bw, wrr = (cell.x + 0.5 + jxW + 0.27 * sxW) * bw;
                 float wt = base + flB + (0.566 + 0.348 * syW) * fHl, wbt = base + flB + (0.566 - 0.312 * syW) * fHl;
                 float tp = min(topAt(vProfA.x + wl), topAt(vProfA.x + wrr));
-                if (W < 1.7 || wl < 0.15 || wrr > W - 0.15 || wt > tp - 0.25 || wbt < vProfC.x + 0.15) winOK = false;
+                float wEdge = dbH && db5.x > 0.2 ? 0.05 : 0.15;   // breite DB-Fenster: Faschen dürfen näher an die Hauskante
+                if (W < 1.7 || rGap || wl < wEdge || wrr > Weff - wEdge || wt > tp - 0.25 || wbt < vProfC.x + 0.15) winOK = false;
                 // Altstadt: blinde Achsen (über dem Erdgeschoss) und vereinzelt zugemauerte Fenster
-                if (altU && cell.y > 0.5 && (fh(vec2(cell.x * 1.7 + 11.0, bh * 5.0)) < 0.09 || fh(cell * 2.3 + bh * 9.0) < 0.04)) winOK = false;
+                // P4: DB-Häuser mit Laden – das Erdgeschoss ist die Ladenzone, keine Wohnungsfenster darin (sonst ragten
+                // deren obere Hälften über die Schaufenster, als steckten sie im Gehweg)
+                if (dbH && db0.z > 0.5 && db0.z < 1.5 && cell.y < 0.5) winOK = false;
+                if (altU && !dbH && cell.y > 0.5 && (fh(vec2(cell.x * 1.7 + 11.0, bh * 5.0)) < 0.09 || fh(cell * 2.3 + bh * 9.0) < 0.04)) winOK = false;
               }
               if (!winOK) { glass = 0.0; frame = 0.0; relief = 1.0; fFlat = 1.0; }
               // Fenstertiefe (Parallaxe): durch die Öffnung sieht man das Glas 22 cm tiefer, am Rand die Laibung
@@ -2266,6 +2488,8 @@ class World {
               // kräftige Gesimse), 4 Barock/Denkmal (Sandstein-Gewände, Läden, Eckquader), 5 ochsenblutrote Gewände (Stadthaus)
               float gew = 0.0;
               vec3 gewC = winK > 4.5 ? vec3(0.62, 0.2, 0.15) : winK > 1.5 && winK < 2.5 ? wallBase * 1.1 : vec3(0.8, 0.73, 0.6) * sampledDiffuseColor.rgb;
+              if (dbH && db3.w > 0.5 && winK > 1.5 && winK < 2.5) gewC = glC;
+              if (dbH && (lisI & 16) != 0) gewC = wallBase;   // Fenster ohne Faschen (Nr. 30)
               bool grz = winK > 2.5 && winK < 3.5;
               float ox0 = 0.3125 * bw, ox1 = 0.6875 * bw, oy0 = 0.297 * fHl, oy1 = 0.836 * fHl;
               bool inOp = loc.x > ox0 && loc.x < ox1 && loc.y > oy0 && loc.y < oy1;
@@ -2281,7 +2505,7 @@ class World {
                   }
                 }
                 // Klappläden neben dem Gewände (dunkelgrün, grau oder braun, mit Lamellen)
-                if ((winK > 1.5 && winK < 2.5 || winK > 3.5 && winK < 4.5) && loc.y > oy0 && loc.y < oy1) {
+                if (!dbH && (winK > 1.5 && winK < 2.5 || winK > 3.5 && winK < 4.5) && loc.y > oy0 && loc.y < oy1) {   // DB-Häuser: keine Läden (auf keinem Foto)
                   float sw = (ox1 - ox0) * 0.5;
                   if ((loc.x < ox0 - 0.15 && loc.x > ox0 - 0.15 - sw) || (loc.x > ox1 + 0.15 && loc.x < ox1 + 0.15 + sw)) {
                     vec3 shC = fract(bh * 7.7) < 0.55 ? vec3(0.22, 0.29, 0.22) : fract(bh * 7.7) < 0.8 ? vec3(0.4, 0.42, 0.42) : vec3(0.32, 0.21, 0.13);
@@ -2291,19 +2515,125 @@ class World {
                   }
                 }
               }
+              // ----- P2 (PROJECT COBURG REALITY): analytische Fensternische nur für DB-Häuser. Öffnung = Rechteck des Atlas
+              // (gleiche Lage, damit Normal Map und Gewände passen), Glas dN hinter der Wand, Laibung je Seite nach Sonne
+              // schattiert, Schlagschatten von Sturz und Laibung auf Glas und Laibung, Fensterbank, Fensterfamilie aus der DB
+              if (dbH && winOK && hasProf) {
+                float fam = db1.z, dN = db1.w > 0.01 ? db1.w : 0.16;
+                if ((lisI & 8) != 0 && cell.y > 0.5 && cell.y > db0.x - 1.5) fam = 4.0;   // P4 Teil 2: oberste Reihe Segmentbogen
+                float hwN = 0.1875 * bw * sxW, cxN = (cell.x + 0.5 + jxW) * bw;
+                vec2 wsz = vec2(2.0 * hwN, 0.539 * syW * fHl);
+                vec2 q = vec2(uLoc - (cxN - hwN), h - (flB + (0.566 - 0.269 * syW) * fHl));
+                vec3 sW = normalize(uHorSun.xyz);
+                vec3 sT = vec3(dot(sW, Tw), sW.y, dot(sW, Nw));
+                bool inRect = q.x > 0.0 && q.x < wsz.x && q.y > 0.0 && q.y < wsz.y;
+                if (inRect && !nIn(q, wsz, fam)) {
+                  // über dem Bogen: Wand statt Atlasfenster
+                  glass = 0.0; frame = 0.0; reveal = 0.0; relief = 1.0; fFlat = 1.0; diffuseColor.rgb = wallBase;
+                } else if (inRect) {
+                  fFlat = 1.0; reveal = 0.0;
+                  vec2 sl = vt.xy / vt.z;                          // Versatz je Meter Tiefe
+                  vec2 q2 = q - sl * dN;                           // Treffpunkt auf der Glasebene
+                  if (nIn(q2, wsz, fam)) {
+                    // Rahmen und Teilung je Familie: 1/0 Sprossen (Pfosten, Kämpfer, Quersprosse unten), 2 Kreuzstock,
+                    // 3 modern (nur Mittelpfosten bei breiten Fenstern), 4/5 Bogen (Pfosten, Kämpfer am Bogenansatz)
+                    float tp = nTop(q2.x, wsz, fam);
+                    float bord = step(min(min(q2.x, wsz.x - q2.x), min(q2.y, tp - q2.y)), fam > 2.5 && fam < 3.5 ? 0.05 : 0.065);
+                    float mull = (fam > 2.5 && fam < 3.5 && wsz.x < 1.0) ? 0.0 : step(abs(q2.x - wsz.x * 0.5), 0.032);
+                    float trY = fam > 3.5 ? wsz.y - (fam > 4.5 ? wsz.x * 0.5 : wsz.x * 0.14) : wsz.y * 0.68;
+                    float trans = fam > 2.5 && fam < 3.5 ? 0.0 : step(abs(q2.y - trY), 0.032);
+                    float mun = fam < 1.5 ? step(abs(q2.y - trY * 0.5), 0.016) : 0.0;
+                    frame = max(max(bord, mull), max(trans, mun));
+                    frame = mix(frame, 0.3, smoothstep(0.02, 0.05, fwidth(q2.x)));   // aus der Ferne gemittelt
+                    glass = 1.0 - frame;
+                    frameC = mod(db2.w, 4.0) > 1.5 ? vec3(0.2, 0.21, 0.22) : mod(db2.w, 4.0) > 0.5 ? vec3(0.34, 0.2, 0.11) : vec3(0.9, 0.9, 0.87);   // Rahmenfarbe aus merkmale.rahmen
+                    fUvG = fUv; fKeepE = 1.0;
+                    // Schlagschatten: Strahl vom Glaspunkt zur Sonne trifft die Wandebene außerhalb der Öffnung → Schatten
+                    if (sT.z > 0.02) fNicheSh = nIn(q2 + sT.xy / sT.z * dN, wsz, fam) ? 0.0 : 1.0;
+                  } else {
+                    // Laibung: erste Seite, die der Sichtstrahl in der Tiefe trifft
+                    float tL = sl.x > 0.0 ? q.x / sl.x : 1e3, tR = sl.x < 0.0 ? (wsz.x - q.x) / -sl.x : 1e3;
+                    float tB = sl.y > 0.0 ? q.y / sl.y : 1e3, tT = sl.y < 0.0 ? (nTop(q.x, wsz, fam) - q.y) / -sl.y : 1e3;
+                    float t = min(min(tL, tR), min(tB, tT));
+                    vec2 nF = t == tL ? vec2(1.0, 0.0) : t == tR ? vec2(-1.0, 0.0) : t == tB ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
+                    // Licht der Laibungsfläche im Verhältnis zur Wand (die Szene beleuchtet mit der Wandnormale)
+                    float sun = max(dot(nF, sT.xy), 0.0) * step(0.0, sT.z) * (1.0 - uNight);
+                    float shade = clamp((0.42 + 0.58 * sun) / (0.42 + 0.58 * max(sT.z, 0.0) * (1.0 - uNight)), 0.35, 1.35);
+                    // Schatten der gegenüberliegenden Kante auf die Laibung
+                    vec2 pL = q - sl * t;
+                    float shL = sT.z > 0.02 && sun > 0.0 && !nIn(pL + sT.xy / sT.z * t + nF * 0.01, wsz, fam) ? 1.0 : 0.0;
+                    shade *= 1.0 - 0.45 * shL;
+                    float ao = mix(1.0, 0.68, clamp(t / dN, 0.0, 1.0));
+                    vec3 revC = winK > 0.5 && winK < 1.5 ? vec3(0.8, 0.73, 0.6) * sampledDiffuseColor.rgb : wallBase * 0.96;
+                    if (nF.y > 0.5) revC = vec3(0.72, 0.68, 0.6) * sampledDiffuseColor.rgb;   // Sohlbank innen
+                    diffuseColor.rgb = revC * shade * ao * (nF.y < -0.5 ? 0.82 : 1.0);
+                    glass = 0.0; frame = 0.0; relief = 1.0;
+                  }
+                } else if (q.y < 0.0 && q.y > -0.075 && q.x > -0.07 && q.x < wsz.x + 0.07) {
+                  // Fensterbank mit Kante
+                  diffuseColor.rgb = vec3(0.74, 0.71, 0.66) * sampledDiffuseColor.rgb * (0.9 + 0.1 * step(-0.02, q.y));
+                  glass = 0.0; frame = 0.0; reveal = 0.0; relief = 1.0; fFlat = 1.0;
+                } else if (q.y <= -0.075 && q.y > -0.075 - 0.14 * max(sT.y, 0.0) && q.x > -0.07 && q.x < wsz.x + 0.07 && sT.z > 0.0) {
+                  relief *= 0.8;   // Schatten der Fensterbank auf der Wand
+                }
+                // P4 Teil 2: gerade Verdachung (Gesims über dem Fenster) in den recherchierten Obergeschossen, mit
+                // heller Oberkante, dunkler Unterkante und Schlagschatten auf die Wand
+                bool verOn = cell.y > 0.5 && ((verI >> int(cell.y - 0.5)) & 1) == 1;
+                float hy = q.y - wsz.y;
+                if (verOn && !inRect && q.x > -0.27 && q.x < wsz.x + 0.27) {
+                  if (hy > 0.17 && hy < 0.33) { fOrn = 1.0; diffuseColor.rgb = glC * (hy > 0.29 ? 1.15 : hy < 0.2 ? 0.72 : 1.0); glass = 0.0; frame = 0.0; reveal = 0.0; relief = 1.0; fFlat = 1.0; }
+                  else if (hy > 0.1 - 0.12 * max(sT.y, 0.0) && hy <= 0.17 && sT.z > 0.0) relief *= 0.72;
+                }
+                // Brüstungsfeld unter dem Fenster (Obergeschosse), hell mit feiner Kante
+                if ((lisI & 4) != 0 && cell.y > 0.5 && q.y < -0.14 && q.y > -0.8 && q.x > 0.0 && q.x < wsz.x) {
+                  float e = min(min(q.x, wsz.x - q.x), min(q.y + 0.8, -0.14 - q.y));
+                  diffuseColor.rgb = vec3(0.9, 0.89, 0.86) * sampledDiffuseColor.rgb * (e < 0.035 ? 0.84 : 1.0);
+                  glass = 0.0; frame = 0.0; reveal = 0.0; relief = 1.0; fFlat = 1.0;
+                }
+              }
               // Schaufenster im Erdgeschoss der Altstadt
-              shop = vWPos.x > shopBox.x && vWPos.x < shopBox.z && vWPos.z > shopBox.y && vWPos.z < shopBox.w && bh < 0.82 && h > -0.3 && h < 3.1 && W > 2.2;
+              shop = vWPos.x > shopBox.x && vWPos.x < shopBox.z && vWPos.z > shopBox.y && vWPos.z < shopBox.w && (dbH && db0.z > 0.5 ? db0.z < 1.5 : bh < 0.82) && h > -0.3 && h < (dbH ? max(3.1, egTop - 0.1) : 3.1) && W > 2.2;
               if (shop) {
                 float door = step(0.72, fh(cell + bh * 13.0));
-                float lx = fract(gp.x);
-                float gx0 = door > 0.5 ? 0.33 : 0.08, gx1 = door > 0.5 ? 0.67 : 0.92, gy0 = door > 0.5 ? 0.02 : 0.5, gy1 = min(2.55, eave - base - 0.4);
+                float lx = dbH ? fract(uLoc / bw) : fract(gp.x);   // DB: echte Lage in der Achse (gp.x ist um das Fensterformat sxW gestaucht)
+                float gx0 = door > 0.5 ? 0.33 : 0.08, gx1 = door > 0.5 ? 0.67 : 0.92, gy0 = door > 0.5 ? 0.02 : 0.5, gy1 = min(dbH ? clamp(egTop - 0.9, 2.55, 3.6) : 2.55, eave - base - 0.4);   // DB: Schaufenster bis unter das Ladenschild
+                float egArt = dbH ? db6.w : 0.0;
+                if (egArt > 1.5 && egArt < 2.5) { gx0 = 0.17; gx1 = 0.83; gy0 = 0.02; }   // Pfeilerhalle: Öffnungen bis zum Boden
+                // P5: Arkade (Rundbögen, Nr. 1) bzw. Segmentbögen (Nr. 19) – Öffnungen bis zum Boden mit gebogenem Sturz;
+                // arcT = Oberkante der Öffnung an dieser Stelle, Bogenlaibung (Archivolte) 0,14 m in hellerem Stein
+                float arcT = gy1;
+                if (egArt > 4.5) {
+                  gx0 = 0.14; gx1 = 0.86; gy0 = 0.02;
+                  float rw = (gx1 - gx0) * 0.5 * bw, xm = (lx - 0.5) * bw;
+                  float rise = egArt > 5.5 ? rw * 0.3 : rw, Rr = (rw * rw + rise * rise) / (2.0 * rise);
+                  gy1 = min(egTop - 0.25, eave - base - 0.4);
+                  arcT = gy1 - rise + (sqrt(max(0.0, Rr * Rr - xm * xm)) - (Rr - rise));
+                }
                 float ex = 0.025;
-                float inG = step(gx0, lx) * step(lx, gx1) * step(gy0, h) * step(h, gy1);
+                float inG = step(gx0, lx) * step(lx, gx1) * step(gy0, h) * step(h, egArt > 4.5 ? arcT : gy1);
                 float inF = step(gx0 - ex, lx) * step(lx, gx1 + ex) * step(gy0 - 0.08, h) * step(h, gy1 + 0.08);
                 glass = inG; frame = inF - inG; relief = 1.0 - 0.35 * inG * smoothstep(gy1 - 0.3, gy1, h); reveal = 0.0;
+                fKeepE = 0.0; fNicheSh = 0.0;   // P2-Fensternische gilt nicht im Schaufenster
                 fFlat = 1.0;
                 frameC = vec3(0.12, 0.12, 0.13);
+                if (egArt > 4.5) inF = step(gx0 - 0.02, lx) * step(lx, gx1 + 0.02) * step(gy0 - 0.05, h) * step(h, arcT + 0.04);
+                if (egArt > 4.5) frame = inF - inG;
                 diffuseColor.rgb *= 1.0 - 0.18 * step(2.65, h);
+                // P4 Teil 3: Ladenzone der DB-Häuser in recherchierter Art und Farbe statt Wandfarbe: Putz glatt, Steinquader
+                // bzw. -platten mit Lager- und Stoßfugen, polierter Granit (glatt, spiegelnd), Fliesen im 25-cm-Raster
+                if (egArt > 0.5 && inF < 0.5) {
+                  vec3 eC = db6.rgb * sampledDiffuseColor.rgb;
+                  float jt = 0.0;
+                  if (egArt > 1.5 && egArt < 2.5) {
+                    float row = floor(h / 0.42);
+                    jt = max(step(fract(h / 0.42), 0.06), step(fract((uLoc + mod(row, 2.0) * 0.45) / 0.9), 0.025));
+                  } else if (egArt > 3.5) jt = max(step(fract(h / 0.25), 0.07), step(fract(uLoc / 0.25), 0.07));
+                  else if (egArt > 2.5) { fPol = 1.0; jt = step(fract(uLoc / 1.2), 0.012); }
+                  jt = mix(jt, 0.12, smoothstep(0.02, 0.06, fwidth(h)));
+                  diffuseColor.rgb = eC * (1.0 - 0.3 * jt) * (0.94 + 0.12 * fh(floor(vec2(uLoc / 0.9, h / 0.42))));
+                  if (egArt > 4.5 && h < arcT + 0.18 && lx > gx0 - 0.06 && lx < gx1 + 0.06) diffuseColor.rgb *= 1.16;   // Bogenlaibung heller
+                  relief = 1.0 - 0.2 * jt;
+                }
                 fShop = inG;
               } else if (h < 0.45 && h > -2.5) {
                 // Sockel aus Stein
@@ -2353,10 +2683,68 @@ class World {
                 relief *= 1.0 - 0.35 * (step(0.26, fl) * (1.0 - smoothstep(0.26, 0.4, fl)) + step(eave - 0.75, vWPos.y) * step(vWPos.y, eave - 0.55));
               }
               // Geschossgesims (an etwa zwei Dritteln der Häuser), nur unterhalb der Traufe
-              else if (bh > 0.33 && h > 2.0 && !shop && vWPos.y < eave - 0.2) {
+              else if (!(dbH && db3.x > 0.5) && bh > 0.33 && h > 2.0 && !shop && vWPos.y < eave - 0.2) {
                 float band = step(0.02, fl) * step(fl, 0.16);
                 diffuseColor.rgb = mix(diffuseColor.rgb, frameC * 1.05, band * 0.85);
                 relief *= 1.0 - 0.3 * step(0.16, fl) * (1.0 - smoothstep(0.16, 0.3, fl));
+              }
+              // ----- P4 Teil 2 (PROJECT COBURG REALITY): Gliederung der DB-Häuser aus merkmale – Gurtgesimse über den
+              // untersten Geschossen, Traufgesims (mit Konsolen bzw. Zahnschnitt), Ecklisenen glatt oder gequadert
+              if (dbH && hasProf && !shop && glass < 0.5 && frame < 0.5 && reveal < 0.5) {
+                float gurtN = mod(db3.x, 4.0);
+                bool trauf = mod(floor(db3.x / 4.0), 2.0) > 0.5, kons = mod(floor(db3.x / 8.0), 2.0) > 0.5, zahn = mod(floor(db3.x / 16.0), 2.0) > 0.5;
+                bool egStark = mod(floor(db3.x / 32.0), 2.0) > 0.5, gStark = db3.x > 63.5;   // kräftiges Gesims über dem EG (Nr. 24) bzw. alle Gurtgesimse kräftig (Nr. 30)
+                float lisK = float(lisI & 3), de = eave - vWPos.y, ci = cell.y, shY = 0.05 + 0.1 * max(sunN.y, 0.0);
+                float gH = (egStark && ci < 1.5) || gStark ? 0.4 : 0.24;
+                if (altU && gurtN > 0.5) {
+                  if (ci > 0.5 && ci < gurtN + 0.5 && fl < gH) { fOrn = 1.0; diffuseColor.rgb = glC * (fl > gH - 0.05 ? 1.12 : fl < 0.05 ? 0.8 : fl < gH * 0.5 ? 0.94 : 1.0); relief = 1.0; fFlat = 1.0; }
+                  else if (ci < gurtN - 0.5 && fl > fHl - shY * ((egStark && ci < 0.5) || gStark ? 2.0 : 1.0)) relief *= (egStark && ci < 0.5) || gStark ? 0.6 : 0.7;   // Schatten unter dem Band
+                }
+                if (trauf && de > -0.02 && h > egTop) {
+                  if (de < 0.3) { fOrn = 1.0; diffuseColor.rgb = glC * (de < 0.07 ? 1.12 : de > 0.25 ? 0.82 : 1.0); relief = 1.0; fFlat = 1.0; }
+                  else if (kons && de < 0.78) {   // Konsolen (QA: Nr. 20 kräftig, ≈ 0,5 m hoch, alle 0,62 m), unten verjüngt
+                    float kx = fract(uLoc / 0.62), kd = (de - 0.3) / 0.48, kw = mix(0.32, 0.16, kd);
+                    if (kx < kw) { fOrn = 1.0; diffuseColor.rgb = glC * mix(1.0, 0.76, kd) * (kx > kw - 0.04 ? 0.8 : kx < 0.03 ? 1.1 : 1.0); relief = 1.0; fFlat = 1.0; }
+                    else relief *= mix(0.6, 0.8, kd);
+                  } else if (zahn && de < 0.42) {
+                    if (fract(uLoc / 0.16) < 0.55) { fOrn = 1.0; diffuseColor.rgb = glC * 0.94; relief = 1.0; fFlat = 1.0; } else relief *= 0.68;
+                  } else if (de < (kons ? 0.78 : zahn ? 0.42 : 0.3) + shY) relief *= 0.74;   // Schatten unter dem Gesims
+                }
+                // P5: Lisenen zwischen je zwei Achsen (paarweise gruppierte Fenster, Nr. 5-7), dazu glatte Ecklisenen
+                if (lisK > 2.5 && vBldg.y > 2.5 && h > egTop && de > 0.0) {
+                  float pu = uLoc / (2.0 * bw), pe = abs(pu - floor(pu + 0.5)) * 2.0 * bw;
+                  if (pe < 0.28 && uLoc > 0.5 && uLoc < W - 0.5) { fOrn = 1.0; diffuseColor.rgb = glC * (pe > 0.23 ? 0.72 : 1.12); relief = 1.0; fFlat = 1.0; }
+                  else if (pe < 0.4 && uLoc > 0.5 && uLoc < W - 0.5) relief *= 0.78;   // Schatten neben der Lisene
+                }
+                if (lisK > 0.5 && vBldg.y > 0.5 && h > egTop && de > 0.0) {
+                  float lw = min(0.48, bw * 0.24), e = min(uLoc0, W - uLoc0);
+                  float bi = floor((h - egTop) / 0.36), wq = abs(lisK - 2.0) < 0.5 && mod(bi, 2.0) > 0.5 ? lw * 0.7 : lw;
+                  if (e < wq) {
+                    fOrn = 1.0; diffuseColor.rgb = glC * (abs(lisK - 2.0) < 0.5 ? 1.0 - 0.3 * step(fract((h - egTop) / 0.36), 0.07) : 1.0) * (e > wq - 0.035 ? 0.86 : 1.0);
+                    relief = 1.0; fFlat = 1.0;
+                  }
+                }
+              }
+            }
+            // ----- P3 (PROJECT COBURG REALITY): Materialtextur der Wand (nur DB-Häuser, Stufe „voll“). Die Textur liefert
+            // Struktur, Fugen und Relief (Farbe / Mittelwert der Textur); die Farbe bleibt die aus der Recherche. Erdgeschoss
+            // mit eigenem Material (Sandstein, Klinker) in dessen Grundfarbe.
+            if (dbH && matReady > 0.5 && hasProf && glass < 0.5 && frame < 0.5 && !shop && fOrn < 0.5 && (db2.x > 0.5 || db2.y > 0.5)) {
+              bool egM = db2.y > 0.5 && cell.y < 0.5;   // Zeile 0 des Geschossrasters = Erdgeschoss
+              float ml = egM ? db2.y : db2.x;
+              if (ml > 0.5) {
+                int li = int(ml - 0.5);
+                float sc = li == 0 ? matScale.x : li == 1 ? matScale.y : matScale.z;
+                vec3 mean = li == 0 ? matMean[0] : li == 1 ? matMean[1] : matMean[2];
+                // Sandstein: Ausschnitt aus zwei Quaderlagen (1,82 m hoch bei 3 m Breite), senkrecht gestreckt
+                fMatUv = vec3(uLoc / sc, h / (li == 1 ? sc * 0.605 : sc), float(li));
+                vec3 mc = texture(matColor, fMatUv).rgb, tx = mc / max(mean, vec3(0.02));
+                if (li == 2) diffuseColor.rgb = mc * sampledDiffuseColor.rgb;   // Klinker: echte Ziegel- und Fugenfarbe
+                else {
+                  if (egM) diffuseColor.rgb = vec3(0.8, 0.73, 0.6) * sampledDiffuseColor.rgb;   // Sandstein-Erdgeschoss
+                  diffuseColor.rgb *= mix(vec3(1.0), tx, li == 0 ? 0.6 : 0.45);   // Putz gedämpft; Sandstein seit P5 auch (Nr. 5-7: glatte Quader, die Vorlage ist zu fleckig)
+                }
+                fMatOn = 1.0;
               }
             }
             // Glas: dunkel, je Fenster etwas anders; manche mit hellem Vorhang
@@ -2365,8 +2753,10 @@ class World {
             glassC = mix(glassC, vec3(0.55, 0.5, 0.42), fCurtain * 0.55);
             if (shop) glassC = mix(vec3(0.03, 0.03, 0.035), mix(vec3(0.2, 0.17, 0.13), vec3(0.14, 0.15, 0.17), wr), smoothstep(0.6, 2.5, h) * 0.8);
             diffuseColor.rgb = mix(diffuseColor.rgb, glassC, glass);
+            diffuseColor.rgb *= 1.0 - 0.5 * fNicheSh * (1.0 - uNight) * step(0.5, glass + frame);   // P2: Nischenschatten nur auf Glas und Rahmen
             fGlass = glass; fGlassVar = fh(cell * 1.7 + bh * 3.0);
             fRough = mix(mix(0.88, 0.5, frame), 0.07 + 0.08 * fGlassVar, glass) * (1.0 - 0.42 * uWet * (1.0 - glass));
+            fRough = mix(fRough, 0.22, fPol);
             // Putz: großflächige Flecken und senkrechte Schmutzfahnen
             vec2 wp = vec2(vWPos.x + vWPos.z, vWPos.y);
             float big = texture2D(detailMap, wp * 0.045).r;
@@ -2405,13 +2795,14 @@ class World {
         .replace('#include <normal_fragment_maps>', `
           #ifdef USE_NORMALMAP_TANGENTSPACE
             vec3 mapN = texture2D(normalMap, fUv).xyz * 2.0 - 1.0;
+            if (fMatOn > 0.5) mapN = texture(matNormal, fMatUv).xyz * 2.0 - 1.0;   // P3: Relief der Materialtextur
             mapN.xy *= normalScale;
             normal = normalize(tbn * mapN);
             normal = normalize(mix(normal, nonPerturbedNormal, fFlat));
           #endif`)
         .replace('#include <emissivemap_fragment>', `
           #ifdef USE_EMISSIVEMAP
-            totalEmissiveRadiance *= texture2D(emissiveMap, fUvG).rgb * (1.0 - fFlat) * step(0.5, fGlass) * (1.0 - fRural);
+            totalEmissiveRadiance *= texture2D(emissiveMap, fUvG).rgb * max(1.0 - fFlat, fKeepE) * step(0.5, fGlass) * (1.0 - fRural);
           #endif`)
         .split('#include <roughnessmap_fragment>').join(`#include <roughnessmap_fragment>
           #ifdef STANDARD
@@ -2420,7 +2811,17 @@ class World {
         .split('#include <lights_fragment_maps>').join(`#include <lights_fragment_maps>
           #ifdef STANDARD
             iblIrradiance = vec3(0.0); // Himmelslicht kommt aus LightProbe/Halbkugel, nicht doppelt aus dem Umgebungsbild
-          #endif`);
+          #endif
+          {
+            // Rückstrahlung (P4 Teil 2b): Die Lichtsonde kennt nur Himmel und einen grauen Boden. In der Stadt bekommt eine
+            // Wand im Schatten aber warmes Licht vom sonnigen Pflaster (je höher die Sonne, desto mehr) und vom Gegenüber,
+            // wenn dieses zur Sonne zeigt. Nur senkrechte Flächen, nicht auf Glas; Anteil des Sonnenlichts (Albedo ×
+            // Sichtfaktor): Boden 0,11 × Sonnenhöhe, Gegenüber bis 0,09. Gemessen vorher: Schattenwände ≈ 35 % hell, blaugrau.
+            vec3 Nb = normalize(vWNor), sdB = normalize(uHorSun.xyz + 1e-5);
+            float vert = 1.0 - abs(Nb.y), up = max(sdB.y, 0.0);
+            float opp = max(-dot(normalize(Nb.xz + 1e-5), normalize(sdB.xz + 1e-5)), 0.0) * smoothstep(0.0, 0.2, up);
+            irradiance += uBounce.rgb * uBounce.w * (1.0 - uNight) * vert * (0.11 * up + 0.09 * opp) * (1.0 - fGlass);
+          }`);
     };
     mat.customProgramCacheKey = () => 'facade';
   }
@@ -2590,6 +2991,8 @@ class World {
     let count = 0, idx = -1;
     // Fassaden-Merkmale aus OSM (data/facades.js), nur wenn sie zu data/lod2.js passen
     const FD = window.COBURG_FACADES && window.COBURG_FACADES.n === this.lod2.buildings.length ? window.COBURG_FACADES.b : null;
+    // PROJECT COBURG REALITY: Häuser aus der Gebäudedatenbank (js/facade-layout.js); ohne Daten leer
+    const FL = window.FacadeLayout && window.FacadeLayout.byIndex.size ? window.FacadeLayout : null;
     this.dormerCount = 0;
     for (const b of this.lod2.buildings) {
       idx++;
@@ -2629,6 +3032,10 @@ class World {
       const kit = plainType ? null : this.cityKit(b, FD ? FD[idx] : 0, foot, ox, oz, wallHex);
       if (kit && kit.hex) wallHex = kit.hex;
       const wallCol = U.color(wallHex, 0.1, rnd);
+      // Gebäudedatenbank (P3): Fassadenfarbe aus der Recherche statt Palette. Der Zufall oben wird trotzdem gezogen, damit
+      // alle anderen Häuser exakt ihre bisherigen Farben und Dächer behalten
+      const dbHex = FL ? FL.color(idx) : null;   // Wahrzeichen sind nie in der DB (build-db.js schließt sie aus)
+      if (dbHex) wallCol.set(dbHex);
       const kitCode = kit ? 2048 * kit.win + 256 * kit.mat + 128 * kit.fw : 0;
       const roofCol = U.color(TILE_ROOFS[Math.floor(rnd() * TILE_ROOFS.length)], 0.12, rnd);
       const lm = LANDMARK_LOD2[b.n] || this.landmarkArea(ox, oz);
@@ -2643,6 +3050,9 @@ class World {
       else if (kit && !bridge && ox > ALTSTADT_BOX.minX - 150 && ox < ALTSTADT_BOX.maxX + 150 && oz > ALTSTADT_BOX.minZ - 150 && oz < ALTSTADT_BOX.maxZ + 150)
         this.oldTownLod2.push({ name: b.n, b, X, Z, RY, y0, kit, idx });
 
+      // P6: Dachersatz-Zone der Gebäudedatenbank – Wände dort auf die Traufe kappen (Giebel des LoD2-Dachs entfallen)
+      const DZ = FL && !lm ? FL.roofZone(idx, foot) : null;
+      if (DZ) for (let i = 0; i < nv; i++) if (DZ.inside(X[i], Z[i], 0.6) && WY[i] > y0 + DZ.eave) WY[i] = y0 + DZ.eave;   // nur Wände kappen, Dachpunkte bleiben
       // Wände: Fenstertextur entlang der Wand, Fensterreihen ab Bodenhöhe
       for (const poly of b.w) {
         const rings = this.lodRings(poly);
@@ -2666,6 +3076,10 @@ class World {
           gnd = Math.max(gnd, this.heightAt(x, z));
         }
         const pr = polyProfile(P2, Math.min(gnd, y0 + 3), kitCode);
+        // Gebäudedatenbank: Zeile und Achsen dieser Wand (nur Häuser mit Eintrag, keine Wahrzeichen)
+        const uc = (uMn + uMx) / 2;
+        const bl = FL && !lm && !sb ? FL.wallAttr(idx, X[i0] + tx * (uc - u0w), Z[i0] + tz * (uc - u0w), tx, tz, uMx - uMn) : null;
+        if (bl) { const q = FL.house(idx), cx = X[i0] + tx * (uc - u0w), cz = Z[i0] + tz * (uc - u0w); (this.realityWalls || (this.realityWalls = {}))[q.adr] = (this.realityWalls[q.adr] || []).concat([{ c: [+cx.toFixed(1), +cz.toFixed(1)], t: [+tx.toFixed(2), +tz.toFixed(2)], W: +(uMx - uMn).toFixed(1), k: FL.matchWall(q, cx, cz, tx, tz), ax: bl[1] }]); }   // Prüfung: game.world.realityWalls
         let col = lmWall || wallCol;
         if (lmUpper) { let ym = 0; for (const i of rings[0]) ym += Y[i]; if (ym / rings[0].length > lm.upper.y) col = lmUpper; }
         // Wandfacette mit Torausschnitt (Veste) oder wie gewohnt
@@ -2675,12 +3089,18 @@ class World {
         if (cuts) {
           const at = (u, y) => [X[i0] + tx * (u - u0w), y, Z[i0] + tz * (u - u0w)];
           LandmarkKit.sliceWall(P2, cuts, at, (a, b2, c, pa, pb, pc) => wb.tri(a, b2, c, col, [pa[0], pa[1] - y0], [pb[0], pb[1] - y0], [pc[0], pc[1] - y0], n[0], n[1], n[2], null));
-        } else this.triPoly(rings, X, WY, Z, n, (i, j, k) => wb.tri(p(i), p(j), p(k), col, uv(i), uv(j), uv(k), n[0], n[1], n[2], sb ? null : pr));
+        } else this.triPoly(rings, X, WY, Z, n, (i, j, k) => wb.tri(p(i), p(j), p(k), col, uv(i), uv(j), uv(k), n[0], n[1], n[2], sb ? null : pr, bl));
       }
       // Dächer: Luftbild von oben (oder Ziegel- bzw. Flachdachfarbe ohne Luftbild)
       const rt = roofTarget(ox, oz);
+      // Grundrissmitte (für die Lage der Dachflächen zur Hauptfassade, P4)
+      let cxF = 0, czF = 0;
+      { const o0 = foot[0][0], m0 = o0.length / 2; for (let i = 0; i < o0.length; i += 2) { cxF += o0[i]; czF += o0[i + 1]; } cxF /= m0; czF /= m0; }
+      // P6: Ersatzdach zuerst, damit recherchierte Gauben/Zwerchhaus darauf landen und nicht auf übrigen LoD2-Flächen
+      if (DZ) this.dbRoof(DZ, y0, rt, plain.get(ox, oz), wallCol, FL, idx, kit, cxF, czF);
       for (const poly of b.r) {
         const rings = this.lodRings(poly);
+        if (DZ) { let sx = 0, sz = 0; for (const i of rings[0]) { sx += X[i]; sz += Z[i]; } if (DZ.inside(sx / rings[0].length, sz / rings[0].length)) continue; }   // P6: ersetzt (Flächenmitte in der Zone; Flächen des Nachbarbaus bleiben)
         const n = this.newell(rings[0], X, RY, Z);
         if (!n) continue;
         let col = this.ortho ? photoCol : n[1] > 0.97 ? flatRoofCol : roofCol, target = rt;
@@ -2689,10 +3109,23 @@ class World {
         const above = lm && lm.roofAbove && rings[0].every(i => Y[i] > lm.roofAbove.y);
         if (part || above || (lm && lm.roof)) { col = U.color(part ? part.c : above ? lm.roofAbove.c : lm.roof, 0.03, rnd); target = { b: plain.get(ox, oz) }; }
         const p = i => [X[i], RY[i], Z[i]];
-        this.triPoly(rings, X, RY, Z, n, (i, j, k) => this.roofTri(target, p(i), p(j), p(k), col, n[0], n[1], n[2]));
+        // Gebäudedatenbank (P3): Deckung und Dachfarbe aus der Recherche (nur Luftbild-Dächer; Flachdächer wie bisher)
+        const rbl = FL && rt.uv && target === rt && n[1] < 0.97 ? FL.roofAttr(idx) : null;
+        const rHex = rbl ? FL.roofColor(idx) : null;
+        if (rHex) col = new THREE.Color(rHex);
+        this.triPoly(rings, X, RY, Z, n, (i, j, k) => this.roofTri(target, p(i), p(j), p(k), col, n[0], n[1], n[2], rbl));
         // Gauben auf steilen Dachflächen alter Häuser (Altstadt, Gründerzeit, Denkmäler)
-        if (kit && kit.dormers && !lm && maxY < 26) this.dormerCount += this.lodDormers(rings[0], X, RY, Z, n, target, plain.get(ox, oz), wallCol, col, kit);
+        // Gebäudedatenbank (P4): Gauben und Zwerchhaus laut Recherche statt Zufall (nur über der Hauptfassade)
+        const dPlan = FL && !lm && maxY < 26 ? FL.dormerPlan(idx, n, cxF, czF) : undefined;
+        if (dPlan !== undefined) {
+          const built = dPlan ? this.lodDormers(rings[0], X, RY, Z, n, target, plain.get(ox, oz), wallCol, col, kit || { rnd: () => 0.5, win: 0 }, dPlan) : 0;
+          this.dormerCount += built;
+          if (dPlan) { const ad = FL.house(idx).adr; (this.realityDormers || (this.realityDormers = {}))[ad] = ((this.realityDormers[ad]) || 0) + built; }   // Prüfung: game.world.realityDormers
+        }
+        else if (kit && kit.dormers && !lm && maxY < 26) this.dormerCount += this.lodDormers(rings[0], X, RY, Z, n, target, plain.get(ox, oz), wallCol, col, kit);
       }
+      // P5: Eckerker der Gebäudedatenbank (merkmale.erker, z. B. Nr. 5-7) als eigene Geometrie an der Straßenecke
+      if (FL && !lm) { const eq = FL.house(idx); if (eq && eq.m.erker) this.dbErker(eq, y0, plain.get(ox, oz), wallCol); }
       // Kollision und Abfragen
       for (const rings of foot) {
         if (bridge) continue;
@@ -2798,9 +3231,162 @@ class World {
   // Gauben auf einer steilen LoD2-Dachfläche (seit v3.8.0): Fläche 35–65° geneigt, ≥ 6 m lang, ≥ 3 m hoch; eine Reihe
   // Schlepp- bzw. Satteldachgauben (bei hohen Dächern eine zweite, kleinere), nur wo die Gaube ganz auf der Fläche liegt.
   // Front mit Fenster und Wangen in der Wandfarbe, Dach mit Luftbild. Gibt die Zahl der Gauben zurück.
-  lodDormers(ring, X, RY, Z, n, rt, pb, wallCol, roofCol, kit) {
+  // plan (optional, Gebäudedatenbank P4): { count, sattel, w, rows, zw } statt Zufall; auch auf steilen Mansardflächen
+  // Dachersatz (P6, PROJECT COBURG REALITY): Walm- bzw. Satteldach über der Zone von FacadeLayout.roofZone. First
+  // entlang der längeren Seite, Walmflächen gleich geneigt wie die Längsseiten, an Enden mit giebel[k] eine Giebelwand zum
+  // Nachbarn. Überstand 0,3 m. Deckung/Farbe wie die übrigen DB-Dächer (roofAttr/roofColor), Gauben und Zwerchhaus über
+  // lodDormers auf der Fläche zur Hauptfassade.
+  dbRoof(Z0, y0, rt, pb, wallCol, FL, idx, kit, cxF, czF) {
+    const { A, t, n, L, D } = Z0;
+    // Achsen: e1 = Firstrichtung (längere Seite), e2 = quer; Ursprung O, Längen Lr × Wd
+    const along = L >= D;
+    const e1 = along ? t : n, e2 = along ? n : t, Lr = along ? L : D, Wd = along ? D : L;
+    const O = A;
+    const yE = y0 + Z0.eave, yR = y0 + Math.max(Z0.ridge, Z0.eave + 1.5), o = 0.3, h = yR - yE;
+    const P = (s, w, y) => [O[0] + e1[0] * s + e2[0] * w, y, O[1] + e1[1] * s + e2[1] * w];
+    // Enden: Ende 0 bei s = 0; giebel = [Ende0, Ende1]. Für along = false liegt Ende 0 an der Straßenkante
+    const gab = Z0.form === 'sattel' ? [true, true] : Z0.giebel;
+    const s0 = gab[0] ? -o : Wd / 2, s1 = gab[1] ? Lr + o : Lr - Wd / 2;
+    const yO = yE - o * h / (Wd / 2);   // Traufe mit Überstand etwas tiefer
+    const rbl = FL.roofAttr(idx), rHex = FL.roofColor(idx), col = rHex ? new THREE.Color(rHex) : new THREE.Color('#8a4a38');
+    const nrm = (hx, hz, up) => { const l = Math.hypot(hx, up, hz); return [hx / l, up / l, hz / l]; };
+    // Dreieck mit Außennormale; Umlauf so drehen, dass er zur Normale passt
+    const tri = (a, b, c, nn, wall) => {
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+      const [p, q] = cx * nn[0] + cy * nn[1] + cz * nn[2] >= 0 ? [b, c] : [c, b];
+      if (wall) pb.tri(a, p, q, wallCol, null, null, null, nn[0], nn[1], nn[2]);
+      else this.roofTri(rt, a, p, q, col, nn[0], nn[1], nn[2], rbl);
+    };
+    const quad = (a, b, c, d, nn) => { tri(a, b, c, nn); tri(a, c, d, nn); };
+    const R0 = P(Math.max(s0, -o), Wd / 2, yR), R1 = P(Math.min(s1, Lr + o), Wd / 2, yR);
+    const faces = [];
+    // Abschlusswände zum höheren Nachbarteil (wandHoch[k] über der Traufe, z. B. Nr. 15 neben dem Kaufhaus Nr. 17)
+    for (const [k, s, sgn] of [[0, 0, -1], [1, Lr, 1]]) {
+      const hw = y0 + (Z0.wandHoch[k] || 0);
+      if (hw > yE + 0.5) { const nW = [e1[0] * sgn, 0, e1[1] * sgn]; tri(P(s, -0.05, yE - 0.2), P(s, Wd + 0.05, yE - 0.2), P(s, Wd + 0.05, hw), nW, true); tri(P(s, -0.05, yE - 0.2), P(s, Wd + 0.05, hw), P(s, -0.05, hw), nW, true); }
+    }
+    if (Z0.form === 'mansard') {
+      // Mansarddach: steile Unterflächen (Knick bei 70 % der Höhe, 1,1 m eingerückt), flache Oberflächen bis zum First;
+      // Enden als Giebelwand (Reihenhaus). Gauben kommen auf die steilen Unterflächen.
+      const yK = yE + h * 0.7, mI = Math.min(1.1, Wd * 0.2);
+      const k0 = P(-o, mI, yK), k1 = P(Lr + o, mI, yK), j0 = P(-o, Wd - mI, yK), j1 = P(Lr + o, Wd - mI, yK);
+      const r0 = P(-o, Wd / 2, yR), r1 = P(Lr + o, Wd / 2, yR);
+      const a0 = P(-o, -o, yO), a1 = P(Lr + o, -o, yO), b0 = P(-o, Wd + o, yO), b1 = P(Lr + o, Wd + o, yO);
+      const nLa = nrm(-e2[0] * (yK - yO), -e2[1] * (yK - yO), mI + o), nLb = nrm(e2[0] * (yK - yO), e2[1] * (yK - yO), mI + o);
+      const nUa = nrm(-e2[0] * (yR - yK), -e2[1] * (yR - yK), Wd / 2 - mI), nUb = nrm(e2[0] * (yR - yK), e2[1] * (yR - yK), Wd / 2 - mI);
+      quad(a0, a1, k1, k0, nLa); faces.push({ pts: [a0, a1, k1, k0], n: nLa });
+      quad(b1, b0, j0, j1, nLb); faces.push({ pts: [b1, b0, j0, j1], n: nLb });
+      quad(k0, k1, r1, r0, nUa); quad(j1, j0, r0, r1, nUb);
+      for (const [s, sgn] of [[0, -1], [Lr, 1]]) {
+        const nW = [e1[0] * sgn, 0, e1[1] * sgn];
+        tri(P(s, 0, yE - 0.05), P(s, Wd, yE - 0.05), P(s, Wd - mI, yK), nW, true); tri(P(s, 0, yE - 0.05), P(s, Wd - mI, yK), P(s, mI, yK), nW, true);
+        tri(P(s, mI, yK), P(s, Wd - mI, yK), P(s, Wd / 2, yR - 0.05), nW, true);
+      }
+    } else {
+    // Längsseiten (w = −o bzw. Wd + o)
+    const nA = nrm(-e2[0] * h, -e2[1] * h, Wd / 2), nB = nrm(e2[0] * h, e2[1] * h, Wd / 2);
+    const a0 = P(-o, -o, yO), a1 = P(Lr + o, -o, yO), b0 = P(-o, Wd + o, yO), b1 = P(Lr + o, Wd + o, yO);
+    quad(a0, a1, R1, R0, nA); faces.push({ pts: [a0, a1, R1, R0], n: nA });
+    quad(b1, b0, R0, R1, nB); faces.push({ pts: [b1, b0, R0, R1], n: nB });
+    // Enden: Walmfläche oder Giebelwand (Dreieck in der Ebene s = 0 bzw. Lr) mit Überstand der Längsflächen
+    for (const [k, s, sgn] of [[0, 0, -1], [1, Lr, 1]]) {
+      if (!gab[k]) {
+        const nE = nrm(e1[0] * sgn * h, e1[1] * sgn * h, Wd / 2), ps = [P(s - sgn * -o, -o, yO), P(s - sgn * -o, Wd + o, yO), k ? R1 : R0];
+        tri(ps[0], ps[1], ps[2], nE); faces.push({ pts: ps, n: nE });
+      } else {
+        const nW = [e1[0] * sgn, 0, e1[1] * sgn];
+        tri(P(s, 0, yE - 0.05), P(s, Wd, yE - 0.05), P(s, Wd / 2, yR - 0.05), nW, true);
+      }
+    }
+    }
+    // Gauben/Zwerchhaus über der Hauptfassade (dormerPlan wählt die Fläche, die zur ersten Straßenfassade zeigt)
+    let built = 0;
+    for (const fc of faces) {
+      const plan = FL.dormerPlan(idx, fc.n, cxF, czF);
+      if (!plan) continue;
+      const Xa = fc.pts.map(p => p[0]), Ya = fc.pts.map(p => p[1]), Za = fc.pts.map(p => p[2]);
+      built += this.lodDormers(fc.pts.map((_, i) => i), Xa, Ya, Za, fc.n, rt, pb, wallCol, col, kit || { rnd: () => 0.5, win: 0 }, plan);
+    }
+    const ad = Z0.house.adr;
+    (this.realityRoofs || (this.realityRoofs = {}))[ad] = { Lr: +Lr.toFixed(1), Wd: +Wd.toFixed(1), yE: +yE.toFixed(1), yR: +yR.toFixed(1), gab, dormers: built };   // Prüfung: game.world.realityRoofs
+    if (built) (this.realityDormers || (this.realityDormers = {}))[ad] = (this.realityDormers[ad] || 0) + built;
+  }
+
+  // Eckerker (P5, PROJECT COBURG REALITY): achteckiger Erker an der Ecke zwischen Hauptfassade und der anschließenden
+  // Straßenfassade, vom 1. OG bis ein Geschoss über die Traufe, Fenster je Seite und Geschoss, Gesimsbänder, Konsole
+  // unten und welsche Haube (Glocke, Einschnürung, Laterne, Spitze) oben. Daten: merkmale.erker { art, haube }.
+  dbErker(q, y0, pb, wallCol) {
+    const F = q.f, m = q.m;
+    if (!F.length) return 0;
+    // Ecke: Endpunkt der Hauptfassade, an dem eine zweite, nicht parallele Straßenfassade beginnt
+    let corner = null;
+    // Stücke in der Flucht der Hauptfassade (LoD2 teilt lange Fronten) gegen nicht parallele Straßenfassaden prüfen
+    for (const h of F.filter(x => Math.abs(F[0].t[0] * x.t[0] + F[0].t[1] * x.t[1]) > 0.9)) for (const p of [h.a, h.b]) for (let k = 0; k < F.length && !corner; k++) {
+      const g = F[k];
+      if (Math.abs(F[0].t[0] * g.t[0] + F[0].t[1] * g.t[1]) > 0.5) continue;
+      for (const r of [g.a, g.b]) if (Math.hypot(r[0] - p[0], r[1] - p[1]) < 1.6) {
+        const far0 = p === h.a ? h.b : h.a, farK = r === g.a ? g.b : g.a;
+        // nach außen: weg vom jeweils anderen Fassadenende, Summe = Diagonale aus der Ecke heraus
+        let dx = (p[0] - far0[0]) / h.L + (r[0] - farK[0]) / g.L, dz = (p[1] - far0[1]) / h.L + (r[1] - farK[1]) / g.L;
+        const l = Math.hypot(dx, dz) || 1; corner = { x: (p[0] + r[0]) / 2, z: (p[1] + r[1]) / 2, dx: dx / l, dz: dz / l };
+        break;
+      }
+    }
+    if (!corner) return 0;
+    const Hs = m.traufeLod2 || 12, fl = FacadeLayout.floors(q, Hs) || { n: 3, eg: Hs * 0.3, og: Hs * 0.7 / 2 };
+    const R = 2.6, cx = corner.x - corner.dx * 0.9, cz = corner.z - corner.dz * 0.9;   // Foto Nr. 5-7: Seiten ≈ 2 m breit, große Fenster
+    const yB = y0 + fl.eg, yE = y0 + Hs, yT = yE + fl.og * 0.95;
+    const frameC = new THREE.Color('#ece9e2'), glass = new THREE.Color('#1c2228'), band = wallCol.clone().multiplyScalar(0.95);
+    wallCol = wallCol.clone().multiplyScalar(0.6);   // eigener Topf ohne Fassadenshader wirkt sonst heller als die Hauswand
+    const metal = new THREE.Color('#3a3f42'), A0 = Math.atan2(corner.dz, corner.dx);
+    const pt = (a, r, y) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
+    const N = 8, da = Math.PI * 2 / N;
+    // Seite k: Winkel a0..a1, Außennormale bei der Mitte; Rückseiten (im Haus) weglassen
+    const sides = [];
+    for (let k = 0; k < N; k++) {
+      const a0 = A0 + (k - 0.5) * da, a1 = a0 + da, am = a0 + da / 2;
+      if (Math.cos(am - A0) < -0.35) continue;
+      sides.push({ a0, a1, n: [Math.cos(am), 0, Math.sin(am)] });
+    }
+    const fw = 2 * R * Math.sin(da / 2);
+    for (const S of sides) {
+      HouseKit.quad(pb, pt(S.a0, R, yB), pt(S.a1, R, yB), pt(S.a1, R, yT), pt(S.a0, R, yT), wallCol, S.n);
+      // Fenster je Geschoss (über der Traufe: Turmgeschoss), etwas vor der Wand
+      for (let y = yB; y < yT - 1.2; y += fl.og) {
+        const wy0 = y + fl.og * 0.22, wy1 = Math.min(y + fl.og * 0.82, yT - 0.35), ww = 0.2;
+        const p = (u, yy, d) => { const a = S.a0 + da * u; return pt(a, R / Math.cos(da / 2 - Math.abs(u - 0.5) * da) * Math.cos(da / 2) + d, yy); };
+        HouseKit.quad(pb, p(ww, wy0, 0.02), p(1 - ww, wy0, 0.02), p(1 - ww, wy1, 0.02), p(ww, wy1, 0.02), frameC, S.n);
+        HouseKit.quad(pb, p(ww + 0.05, wy0 + 0.07, 0.03), p(0.95 - ww, wy0 + 0.07, 0.03), p(0.95 - ww, wy1 - 0.07, 0.03), p(ww + 0.05, wy1 - 0.07, 0.03), glass, S.n);
+      }
+      // Gesimsbänder an Traufe und Turmabschluss (etwas breiter), Konsole unter dem Erker
+      for (const [y, h] of [[yE - 0.3, 0.3], [yT - 0.35, 0.35]]) {
+        HouseKit.quad(pb, pt(S.a0, R + 0.18, y), pt(S.a1, R + 0.18, y), pt(S.a1, R + 0.18, y + h), pt(S.a0, R + 0.18, y + h), band, S.n);
+        HouseKit.quad(pb, pt(S.a0, R, y), pt(S.a1, R, y), pt(S.a1, R + 0.18, y), pt(S.a0, R + 0.18, y), band, [S.n[0], -1, S.n[2]]);
+        HouseKit.quad(pb, pt(S.a0, R + 0.18, y + h), pt(S.a1, R + 0.18, y + h), pt(S.a1, R, y + h), pt(S.a0, R, y + h), band, [S.n[0], 1, S.n[2]]);
+      }
+      pb.tri(pt(S.a0, R, yB), pt(S.a1, R, yB), [cx + corner.dx * -0.6, yB - 1.1, cz + corner.dz * -0.6], band, null, null, null, S.n[0], -0.8, S.n[2]);
+    }
+    // welsche Haube: Profil (Radiusfaktor, Höhe über yT) – Glocke, Einschnürung, kleine Laterne, Spitze
+    const prof = [[1.05, 0], [1.15, 0.5], [1.0, 1.6], [0.6, 2.4], [0.4, 2.7], [0.45, 3.1], [0.25, 3.4], [0.02, 4.2]];
+    for (let i = 0; i < prof.length - 1; i++) {
+      const [r0, h0] = prof[i], [r1, h1] = prof[i + 1];
+      for (let k = 0; k < N; k++) {
+        const a0 = A0 + (k - 0.5) * da, a1 = a0 + da, am = a0 + da / 2, sl = (r0 - r1) * R / Math.max(h1 - h0, 0.05);
+        const nl = Math.hypot(1, sl);
+        HouseKit.quad(pb, pt(a0, r0 * R, yT + h0), pt(a1, r0 * R, yT + h0), pt(a1, r1 * R, yT + h1), pt(a0, r1 * R, yT + h1), metal, [Math.cos(am) / nl, sl / nl, Math.sin(am) / nl]);
+      }
+    }
+    // Spitze mit Kugel
+    const tip = [cx, yT + 4.2, cz];
+    HouseKit.quad(pb, [tip[0] - 0.06, tip[1], tip[2]], [tip[0] + 0.06, tip[1], tip[2]], [tip[0] + 0.06, tip[1] + 0.7, tip[2]], [tip[0] - 0.06, tip[1] + 0.7, tip[2]], metal, [corner.dx, 0, corner.dz]);
+    (this.realityErker || (this.realityErker = [])).push({ adr: q.adr, x: +cx.toFixed(1), z: +cz.toFixed(1), yB: +yB.toFixed(1), yT: +yT.toFixed(1) });   // Prüfung: game.world.realityErker
+    return 1;
+  }
+
+  lodDormers(ring, X, RY, Z, n, rt, pb, wallCol, roofCol, kit, plan) {
     const r = kit.rnd;
-    if (r() > kit.dormers || n[1] < 0.42 || n[1] > 0.82) return 0;
+    if (plan ? n[1] < 0.18 || n[1] > 0.94 : r() > kit.dormers || n[1] < 0.42 || n[1] > 0.82) return 0;
     let hx = n[0], hz = n[2];
     const hl = Math.hypot(hx, hz), tn = hl / n[1];
     hx /= hl; hz /= hl;
@@ -2813,47 +3399,118 @@ class World {
       yEave = Math.min(yEave, Yv[k]);
     }
     const rise = yTop - yEave, len = sMax - sMin;
-    if (rise < 3 || len < 6) return 0;
+    if (plan && plan.house) (this.dormerDebug || (this.dormerDebug = [])).push({ adr: plan.house.adr, n: n.map(v => +v.toFixed(2)), rise: +rise.toFixed(2), len: +len.toFixed(2), yEave: +yEave.toFixed(2), yTop: +yTop.toFixed(2), count: plan.count, rows: !!plan.rows, zw: !!plan.zw });   // Prüfung: game.world.dormerDebug
+    if (plan ? rise < 1.8 || len < 4 : rise < 3 || len < 6) return 0;
     const poly = []; for (let k = 0; k < ring.length; k++) poly.push(S[k], T[k]);
     const inside = (s, t) => U.pointInPoly(s, t, poly);
     const P = (s, t, y) => [ax * s + hx * t, y, az * s + hz * t];
     const tAt = y => tTop + (yTop - y) / tn;
-    const sattel = kit.win === 3 || r() < 0.35, frameC = new THREE.Color('#ece9e2'), glass = new THREE.Color('#1c2228');
+    const sattel = plan ? plan.sattel : kit.win === 3 || r() < 0.35, frameC = new THREE.Color('#ece9e2'), glass = new THREE.Color('#1c2228');
     const nOut = [hx, 0, hz];
     const cheekL = [-ax, 0, -az], cheekR = [ax, 0, az];
     let built = 0;
-    const rows = rise > 7 && r() < 0.45 ? [[0.28, 1.0], [0.62, 0.75]] : [[0.3, 1.0]];
-    for (const [fr, sc] of rows) {
-      const yF = yEave + fr * rise, hD = Math.min(1.45, 0.42 * rise) * sc, w = (sattel ? 1.3 : 1.6) * sc;
-      if (hD < 0.9) continue;
-      const tF = tAt(yF), yFT = yF + hD;
-      const cnt = U.clamp(Math.floor((len - 2) / 3.4 * (sc < 1 ? 0.6 : 1)), 1, 4), sp = Math.min(3.4, (len - 2) / cnt), sMid = (sMin + sMax) / 2;
+    // Segmentbogen (P4 Teil 2, Gauben und Zwerchhäuser mit Segmentgiebel): Front über yB als Bogen mit Stich sR, Dach als
+    // Tonne in N Streifen waagrecht nach hinten bis ins Hauptdach (Tiefe aus der Höhe jedes Streifens), Überstand o
+    const barrel = (s0, s1, tF, yB, sR, o, col = wallCol) => {
+      const N = 6, w = s1 - s0, Rr = (w * w / 4 + sR * sR) / (2 * sR);
+      const yA = x => yB + sR - Rr + Math.sqrt(Math.max(0, Rr * Rr - (x - (s0 + s1) / 2) ** 2));
+      for (let j = 0; j < N; j++) {
+        const a = s0 + w * j / N, b = s0 + w * (j + 1) / N, ya = yA(a), yb = yA(b);
+        HouseKit.quad(pb, P(a, tF, yB), P(b, tF, yB), P(b, tF, yb), P(a, tF, ya), col, nOut);
+        // Dachstreifen mit Überstand an den Enden; Normale aus der Bogenneigung
+        const ae = j === 0 ? a - o : a, be = j === N - 1 ? b + o : b, yae = j === 0 ? ya - o * 0.6 : ya, ybe = j === N - 1 ? yb - o * 0.6 : yb;
+        const sl = (yb - ya) / (b - a), nl = Math.hypot(sl, 1);
+        HouseKit.rquad(this, rt, P(ae, tF + o, yae), P(be, tF + o, ybe), P(be, tAt(ybe), ybe), P(ae, tAt(yae), yae), roofCol, [(-sl * ax) / nl + hx * 0.2, 1 / nl, (-sl * az) / nl + hz * 0.2]);
+      }
+    };
+    // Zwerchhaus (Plan): Wand der Fassade läuft über die Traufe hoch, Satteldach quer zum Hauptdach, Fenster nebeneinander
+    const sMid = (sMin + sMax) / 2;
+    let zwW = 0;
+    if (plan && plan.zw) {
+      zwW = Math.min(Math.max(plan.zw.fenster * 1.25 + 0.9, 2.2), len * 0.5);
+      const hZ = Math.min(2.7, 0.62 * rise), yF = yEave, tF = tAt(yF) + 0.05, yFT = yF + hZ, yR = yFT + (plan.zw.dreieck ? zwW * 0.42 : 0.35);
+      const s0 = sMid - zwW / 2, s1 = sMid + zwW / 2, dB = (yR - yF) / tn, dE = hZ / tn;
+      if (plan ? inside(s0, tF - 0.3) && inside(s1, tF - 0.3) : inside(s0, tF - dB) && inside(s1, tF - dB)) {
+        HouseKit.quad(pb, P(s0, tF, yF - 0.2), P(s1, tF, yF - 0.2), P(s1, tF, yFT), P(s0, tF, yFT), (plan.zw.col || wallCol), nOut);
+        if (!plan.zw.seg) pb.tri(P(s0, tF, yFT), P(s1, tF, yFT), P(sMid, tF, yR), (plan.zw.col || wallCol), null, null, null, ...nOut);
+        const nw = plan.zw.fenster, ww = Math.min(0.9, (zwW - 0.6) / nw - 0.35);
+        for (let k = 0; k < nw; k++) {
+          const c = s0 + (k + 0.5) * zwW / nw, wy0 = yF + 0.45, wy1 = Math.min(yFT - 0.2, wy0 + 1.35);
+          HouseKit.quad(pb, P(c - ww / 2, tF + 0.02, wy0), P(c + ww / 2, tF + 0.02, wy0), P(c + ww / 2, tF + 0.02, wy1), P(c - ww / 2, tF + 0.02, wy1), frameC, nOut);
+          HouseKit.quad(pb, P(c - ww / 2 + 0.07, tF + 0.03, wy0 + 0.07), P(c + ww / 2 - 0.07, tF + 0.03, wy0 + 0.07), P(c + ww / 2 - 0.07, tF + 0.03, wy1 - 0.07), P(c - ww / 2 + 0.07, tF + 0.03, wy1 - 0.07), glass, nOut);
+        }
+        const o = 0.2;
+        if (plan.zw.seg) barrel(s0, s1, tF, yFT, zwW * 0.22, o, plan.zw.col || wallCol);   // geschweifter Segmentgiebel (Nr. 23)
+        else {
+          HouseKit.rquad(this, rt, P(s0 - o, tF + o, yFT - o * 0.8), P(sMid, tF + o, yR), P(sMid, tF - dB, yR), P(s0 - o, tF - dE, yFT - o * 0.8), roofCol, [-ax + hx * 0.3, 1, -az + hz * 0.3]);
+          HouseKit.rquad(this, rt, P(s1 + o, tF + o, yFT - o * 0.8), P(sMid, tF + o, yR), P(sMid, tF - dB, yR), P(s1 + o, tF - dE, yFT - o * 0.8), roofCol, [ax + hx * 0.3, 1, az + hz * 0.3]);
+        }
+        pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dE, yFT), (plan.zw.col || wallCol), null, null, null, ...cheekL);
+        pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), (plan.zw.col || wallCol), null, null, null, ...cheekR);
+        built++;
+        if (plan.house) plan.house._zw = true;
+      } else zwW = 0;
+    }
+    const rows = plan ? (plan.rows || [[0.3, 1.0, plan.count]]) : rise > 7 && r() < 0.45 ? [[0.28, 1.0], [0.62, 0.75]] : [[0.3, 1.0]];
+    for (const [fr, sc, want] of rows) {
+      let yF = yEave + fr * rise;
+      const hD = Math.min(1.45, 0.42 * rise) * sc, w = (plan ? plan.w : sattel ? 1.3 : 1.6) * sc;
+      if (hD < 0.9) { if (plan && plan.house) plan.house._why = "hD " + hD.toFixed(2); continue; }
+      let tF = tAt(yF), yFT = yF + hD;
+      const cnt = plan ? Math.min(want || 0, Math.floor((len - zwW - 1) / (w + 0.9))) : U.clamp(Math.floor((len - 2) / 3.4 * (sc < 1 ? 0.6 : 1)), 1, 4);
+      if (cnt < 1) { if (plan && plan.house) plan.house._why = "cnt"; continue; }
+      let sp = plan ? Math.min(3.4, (len - zwW - 1) / cnt) : Math.min(3.4, (len - 2) / cnt);
       // Tiefe bis zum Hauptdach: Schleppdach 0,27 geneigt, Satteldachgaube bis zum First der Gaube
-      const k = 0.27, yR = yFT + w / 2 * 0.9;
-      const dB = sattel ? (yR - yF) / tn : hD / Math.max(tn - k, 0.15);
+      const k = 0.27;
+      const dB = sattel ? (hD + w / 2 * 0.9) / tn : hD / Math.max(tn - k, 0.15);
+      const mS = plan ? 0.2 : 0.5, mF = plan ? 0.1 : 0.3, mB = plan ? -0.05 : 0.3;
+      const bq = plan ? w * 0.25 : w / 2 + mS;   // recherchierte Gauben: hinten nur nahe der Mitte prüfen (Walmflächen laufen zum First schmal zu)
+      const centerAt = (c, spA) => { const off = (c - (cnt - 1) / 2) * spA; return sMid + off + (zwW && plan ? Math.sign(off || (c < cnt / 2 ? -1 : 1)) * zwW / 2 : 0); };
+      const fits = (c, spA, tFA) => { const sc0 = centerAt(c, spA); return inside(sc0 - w / 2 - mS, tFA + mF) && inside(sc0 + w / 2 + mS, tFA + mF) && inside(sc0 - bq, tFA - dB - mB) && inside(sc0 + bq, tFA - dB - mB); };
+      // recherchierte Gauben (P4 Runde 3): passen sie auf 30 % Höhe nicht alle (zum First schmal zulaufende Walm-/Zeltdach-
+      // fläche, Nr. 18), zweiter Versuch tiefer und enger zusammen
+      if (plan && ![...Array(cnt).keys()].every(c => fits(c, sp, tF))) {
+        const fr2 = Math.min(fr, 0.12), sp2 = Math.min(sp, w + 0.7), tF2 = tAt(yEave + fr2 * rise);
+        if ([...Array(cnt).keys()].every(c => fits(c, sp2, tF2))) { yF = yEave + fr2 * rise; tF = tF2; yFT = yF + hD; sp = sp2; }
+      }
+      const yR = yFT + w / 2 * 0.9;
       for (let c = 0; c < cnt; c++) {
-        const sc0 = sMid + (c - (cnt - 1) / 2) * sp, s0 = sc0 - w / 2, s1 = sc0 + w / 2;
-        if (!inside(s0 - 0.5, tF + 0.3) || !inside(s1 + 0.5, tF + 0.3) || !inside(s0 - 0.5, tF - dB - 0.3) || !inside(s1 + 0.5, tF - dB - 0.3)) continue;
+        // mit Zwerchhaus: Gauben links und rechts davon (Mitte frei)
+        const sc0 = centerAt(c, sp), s0 = sc0 - w / 2, s1 = sc0 + w / 2;
+        if (!inside(s0 - mS, tF + mF) || !inside(s1 + mS, tF + mF) || !inside(sc0 - bq, tF - dB - mB) || !inside(sc0 + bq, tF - dB - mB)) { if (plan && plan.house) plan.house._why = 'Platz: ' + [inside(s0 - mS, tF + mF), inside(s1 + mS, tF + mF), inside(sc0 - bq, tF - dB - mB), inside(sc0 + bq, tF - dB - mB)].map(Number).join(''); continue; }
+        // P4 Runde 3: Gaubenfront und Wangen in recherchierter Farbe (plan.col, plan.cheek), sonst Wandfarbe
+        const fC = plan && plan.col || wallCol, cC = plan && plan.cheek || wallCol;
         // Front mit Fenster (Rahmen und Glas leicht davor)
-        HouseKit.quad(pb, P(s0, tF, yF - 0.1), P(s1, tF, yF - 0.1), P(s1, tF, yFT), P(s0, tF, yFT), wallCol, nOut);
-        const fi = 0.2, wy0 = yF + 0.2, wy1 = yFT - 0.2;
-        HouseKit.quad(pb, P(s0 + fi, tF + 0.02, wy0), P(s1 - fi, tF + 0.02, wy0), P(s1 - fi, tF + 0.02, wy1), P(s0 + fi, tF + 0.02, wy1), frameC, nOut);
-        HouseKit.quad(pb, P(s0 + fi + 0.07, tF + 0.03, wy0 + 0.07), P(s1 - fi - 0.07, tF + 0.03, wy0 + 0.07), P(s1 - fi - 0.07, tF + 0.03, wy1 - 0.07), P(s0 + fi + 0.07, tF + 0.03, wy1 - 0.07), glass, nOut);
+        HouseKit.quad(pb, P(s0, tF, yF - 0.1), P(s1, tF, yF - 0.1), P(s1, tF, yFT), P(s0, tF, yFT), fC, nOut);
+        // P4 Runde 3: mehrere Fenster je Dachhaus (plan.win, z. B. Nr. 32 je 2), sonst eines
+        const fi = 0.2, wy0 = yF + 0.2, wy1 = yFT - 0.2, nwD = plan && plan.win > 1 ? plan.win : 1, sgW = (s1 - s0 - 2 * fi) / nwD;
+        for (let kw = 0; kw < nwD; kw++) {
+          const a0 = s0 + fi + kw * sgW + (kw ? 0.07 : 0), a1 = s0 + fi + (kw + 1) * sgW - (kw < nwD - 1 ? 0.07 : 0);
+          HouseKit.quad(pb, P(a0, tF + 0.02, wy0), P(a1, tF + 0.02, wy0), P(a1, tF + 0.02, wy1), P(a0, tF + 0.02, wy1), frameC, nOut);
+          HouseKit.quad(pb, P(a0 + 0.07, tF + 0.03, wy0 + 0.07), P(a1 - 0.07, tF + 0.03, wy0 + 0.07), P(a1 - 0.07, tF + 0.03, wy1 - 0.07), P(a0 + 0.07, tF + 0.03, wy1 - 0.07), glass, nOut);
+        }
         const o = 0.18;
         if (!sattel) {
           const yB = yFT + k * dB;
           HouseKit.rquad(this, rt, P(s0 - o, tF + o, yFT - o * k), P(s1 + o, tF + o, yFT - o * k), P(s1 + o, tF - dB, yB), P(s0 - o, tF - dB, yB), roofCol, [hx, 1.4, hz]);
-          pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dB, yB), wallCol, null, null, null, ...cheekL);
-          pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dB, yB), wallCol, null, null, null, ...cheekR);
+          pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dB, yB), cC, null, null, null, ...cheekL);
+          pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dB, yB), cC, null, null, null, ...cheekR);
+        } else if (plan && plan.seg) {
+          // Segmentbogengaube: Front mit flachem Bogen, Tonnendach
+          const dE = hD / tn;
+          barrel(s0, s1, tF, yFT, w * 0.17, o, fC);
+          pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dE, yFT), cC, null, null, null, ...cheekL);
+          pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), cC, null, null, null, ...cheekR);
         } else {
           const dE = hD / tn;
           HouseKit.rquad(this, rt, P(s0 - o, tF + o, yFT - o * 0.9), P(sc0, tF + o, yR), P(sc0, tF - dB, yR), P(s0 - o, tF - dE, yFT - o * 0.9), roofCol, [-ax + hx * 0.3, 1, -az + hz * 0.3]);
           HouseKit.rquad(this, rt, P(s1 + o, tF + o, yFT - o * 0.9), P(sc0, tF + o, yR), P(sc0, tF - dB, yR), P(s1 + o, tF - dE, yFT - o * 0.9), roofCol, [ax + hx * 0.3, 1, az + hz * 0.3]);
-          pb.tri(P(s0, tF, yFT), P(s1, tF, yFT), P(sc0, tF, yR), wallCol, null, null, null, ...nOut);
-          pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dE, yFT), wallCol, null, null, null, ...cheekL);
-          pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), wallCol, null, null, null, ...cheekR);
+          pb.tri(P(s0, tF, yFT), P(s1, tF, yFT), P(sc0, tF, yR), fC, null, null, null, ...nOut);
+          pb.tri(P(s0, tF, yF), P(s0, tF, yFT), P(s0, tF - dE, yFT), cC, null, null, null, ...cheekL);
+          pb.tri(P(s1, tF, yF), P(s1, tF, yFT), P(s1, tF - dE, yFT), cC, null, null, null, ...cheekR);
         }
         built++;
+        if (plan && plan.house) plan.house._dormers = (plan.house._dormers || 0) + 1;
       }
     }
     return built;
@@ -2935,9 +3592,9 @@ class World {
   }
 
   // Dreieck für ein Dach; mit Luftbild bekommen die Ecken Fotokoordinaten (Draufsicht)
-  roofTri(rt, a, b, c, col, rx, ry, rz) {
-    if (rt.uv) rt.b.tri(a, b, c, col, rt.uv(a[0], a[2]), rt.uv(b[0], b[2]), rt.uv(c[0], c[2]), rx, ry, rz);
-    else rt.b.tri(a, b, c, col, null, null, null, rx, ry, rz);
+  roofTri(rt, a, b, c, col, rx, ry, rz, bl) {
+    if (rt.uv) rt.b.tri(a, b, c, col, rt.uv(a[0], a[2]), rt.uv(b[0], b[2]), rt.uv(c[0], c[2]), rx, ry, rz, null, bl);
+    else rt.b.tri(a, b, c, col, null, null, null, rx, ry, rz, null, bl);
   }
 
   // Walmdach: Grundriss nach innen versetzen und anheben. Gelingt das nicht sauber, gibt es false zurück.
@@ -3070,15 +3727,21 @@ class World {
     const pts = [];
     const d = this.data;
     const wet = (x, z) => this.water && this.water.carveAt(x, z) > 0; // keine Bäume im Wasser
+    // amtliche Baumstandorte mit gemessener Höhe (js/treedata.js); ohne sie OSM-Einzelbäume und Zufall wie bisher
+    const real = this.region && typeof TreeData !== 'undefined' ? TreeData.core(window.COBURG_REGION) : null;
+    for (const t of real || []) {
+      const q = this.placeTree(t[0], t[1], t[3] === 1, (x, z) => this.insideBuilding(x, z, 0.5), (x, z) => this.nearRoad(x, z, 1.0));
+      if (q && !wet(q[0], q[1])) pts.push([q[0], q[1], TreeData.conifer(t[0], t[1], t[3]) ? 1 : 0, t[2], t[3]]);
+    }
     // echte Einzelbäume (OSM): liegt einer durch geschätzte Straßenbreiten auf der Fahrbahn, an den Rand rücken
-    for (let i = 0; i < d.trees.length; i += 2) {
+    if (!real) for (let i = 0; i < d.trees.length; i += 2) {
       const q = this.offCarriageway(d.trees[i], d.trees[i + 1], 1.0);
       if (q && !wet(q[0], q[1])) pts.push([q[0], q[1], 0]);
     }
     const keep = (x, z) => (!this.region || this.inCoreRect(x, z)) && !wet(x, z); // außerhalb pflanzt das Umland
     const DENSITY = { forest: 1 / 70, park: 1 / 500, cemetery: 1 / 300, allotments: 1 / 600, meadow: 1 / 2500, residential: 1 / 1800 };
     let budget = 16000;
-    for (const a of d.areas) {
+    if (!real) for (const a of d.areas) {
       const dens = DENSITY[a.k];
       if (!dens) continue;
       const area = Math.abs(U.polyArea(a.p));
@@ -3111,21 +3774,25 @@ class World {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
     const greens = ['#5a8a3a', '#4b7a33', '#679845', '#557d38', '#77994a', '#43703a', '#6e8f3f'];
     for (const list of byChunk.values()) {
-      const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, list.length);
-      // drei Kronenformen, je Baum zufällig
+      // drei Kronenformen, je Baum zufällig; Holz je Form (Generator) bzw. ein Stamm für alle (alte Formen)
       const kind = list.map(t => t[2] ? -1 : Math.floor(rnd() * TA.crowns.length));
+      const woodOf = v => v < 0 ? (TA.pineWood || trunkGeo) : (TA.woods ? TA.woods[v] : trunkGeo);
+      const woodFarOf = v => v < 0 ? (TA.pineWoodFar || TA.trunkFar) : (TA.woodsFar ? TA.woodsFar[v] : TA.trunkFar);
+      const wkeys = [-1, 0, 1, 2], wcount = wkeys.map(v => kind.filter(k => k === v).length);
+      const wms = wkeys.map((v, j) => wcount[j] ? new THREE.InstancedMesh(woodOf(v), trunkMat, wcount[j]) : null), wi = [0, 0, 0, 0];
       const lms = TA.crowns.map((geo, v) => { const c = kind.filter(k => k === v).length; return c ? new THREE.InstancedMesh(geo, leafMat, c) : null; });
       const lcount = TA.crowns.map(() => 0);
       const pines = list.filter(t => t[2]);
       const pm = pines.length ? new THREE.InstancedMesh(pineGeo, leafMat, pines.length) : null;
       let pi = 0;
       list.forEach((t, i) => {
-        const s = 0.7 + rnd() * 0.65;
+        let s = 0.7 + rnd() * 0.65, sy = s * (0.85 + rnd() * 0.3);
+        if (t[3]) { [s, sy] = TreeData.scale(t[2] ? pineGeo : TA.crowns[kind[i]], t[3], t[4], t[2]); s *= 0.9 + rnd() * 0.2; }
         const y = this.heightAt(t[0], t[1]) - 0.2;
         q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
-        ps.set(t[0], y, t[1]); sc.set(s, s * (0.85 + rnd() * 0.3), s);
+        ps.set(t[0], y, t[1]); sc.set(s, sy, s);
         m4.compose(ps, q, sc);
-        trunks.setMatrixAt(i, m4);
+        const wj = kind[i] + 1; wms[wj].setMatrixAt(wi[wj]++, m4);
         const col = new THREE.Color(t[2] ? '#3f6634' : greens[Math.floor(rnd() * greens.length)]).multiplyScalar(0.85 + rnd() * 0.3);
         if (t[2]) { pm.setMatrixAt(pi, m4); pm.setColorAt(pi++, col); }
         else { const lm = lms[kind[i]], li = lcount[kind[i]]++; lm.setMatrixAt(li, m4); lm.setColorAt(li, col); }
@@ -3133,13 +3800,17 @@ class World {
         const ti = this.trees.length / 3 - 1;
         this.treeGrid.insert(ti, t[0] - 1, t[1] - 1, t[0] + 1, t[1] + 1);
       });
-      for (const m of [trunks, pm, ...lms]) {
+      for (const m of [...wms, pm, ...lms]) {
         if (!m) continue;
         m.castShadow = true; m.receiveShadow = true;
         m.computeBoundingSphere();
         this.group.add(m);
       }
       lms.forEach((m, v) => { if (m) this.addTreeLod(m, TA.crowns[v], TA.crownsFar[v], list); });
+      if (TA.gen) {
+        wms.forEach((m, j) => { if (m) this.addTreeLod(m, woodOf(wkeys[j]), woodFarOf(wkeys[j]), list); });
+        if (pm) this.addTreeLod(pm, TA.pine, TA.pineFar, list);
+      }
     }
   }
 
@@ -3211,6 +3882,15 @@ class World {
 
   // Punkt (Baum, Laterne) von Fahrbahnen weg an den Fahrbahnrand rücken (Abstand m zur Kante). Gibt [x, z] zurück,
   // oder null, wenn dort kein Platz ist (z. B. zwischen zwei Fahrbahnen)
+  // gemessener Baum: nicht im Haus; im Wald nicht auf der Straße, frei stehend an den Fahrbahnrand (höchstens 4 m)
+  placeTree(x, z, forest, inHouse, onRoad) {
+    if (inHouse(x, z)) return null;
+    if (!onRoad(x, z)) return [x, z];
+    if (forest) return null;
+    const q = this.offCarriageway(x, z, 1.0);
+    return q && Math.hypot(q[0] - x, q[1] - z) <= 4 && !inHouse(q[0], q[1]) ? q : null;
+  }
+
   offCarriageway(x, z, m) {
     for (let it = 0; it < 4; it++) {
       let hit = null, hd = 0, hc = null;

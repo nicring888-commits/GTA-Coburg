@@ -98,6 +98,7 @@ class Police {
   }
 
   disposeFigure(fig) {
+    if (fig.rb) PoliceLook.undress(fig);
     this.scene.remove(fig.group);
     fig.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   }
@@ -238,6 +239,8 @@ class Police {
         const fig = new Player(this.scene, OFFICER_LOOK);
         fig.runSpeed = WANTED.officerSpeed;
         fig.setWeapon('pistol');
+        // echte Polizeifigur (js/people.js, nur Stufe „voll“), ab 4 Sternen SEK
+        if (window.PoliceLook && PoliceLook.on()) PoliceLook.dress(fig, stars >= 4);
         const lx = Math.cos(c.heading), lz = -Math.sin(c.heading);
         let ox = c.x + lx * 1.8, oz = c.z + lz * 1.8;
         if (this.world.insideBuilding(ox, oz, 0.3)) { ox = c.x - lx * 1.8; oz = c.z - lz * 1.8; }
@@ -258,6 +261,7 @@ class Police {
       o.t += dt;
       const d = Math.hypot(f.x - T.x, f.z - T.z);
       if (o.state === 'down') {
+        if (f.rb) PoliceLook.pose(f, dt, true);
         if (o.t > 6) { this.disposeFigure(f); this.officers.splice(i, 1); }
         continue;
       }
@@ -309,6 +313,7 @@ class Police {
   downOfficer(o) {
     o.state = 'down'; o.t = 0; o.fig.pose.aim = 0;
     o.fig.group.rotation.x = -Math.PI / 2; o.fig.group.position.y += 0.2;
+    if (o.fig.rb) PoliceLook.down(o.fig);
     if (o.unit) { o.unit.officer = null; o.unit.cool = 8; }
     this.onDown && this.onDown(o);
   }

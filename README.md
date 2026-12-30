@@ -41,10 +41,10 @@ sehen sich, fahren zusammen, fahren beieinander mit (`E`), chatten (`T`) und tei
 | Linke / rechte Maustaste | schießen, schlagen, werfen / zielen (im Auto: Drive-by) |
 | `1`–`7`, `Q` / `R` / `V` | Waffe wechseln / nachladen / über das Visier zielen |
 | `E` | einsteigen, Auto klauen, aussteigen |
-| `F` | Rennen starten/abbrechen, Auto beim Händler verkaufen, Wohnung oder Autohaus öffnen |
+| `F` | Rennen starten/abbrechen, Auto beim Händler verkaufen, Wohnung oder Autohaus öffnen, Nebenjob starten/beenden (im Taxi, bei Erwin am Markt, bei Kfz Weber) |
 | `G` | Garage: eigene Autos herholen |
 | `T` / `Tab` | online: Chat / Spielerliste mit Einladungslink |
-| `M` | Stadtplan · `N` Zeitraffer Tag/Nacht · `K` Wetter · `O` Grafikqualität · `F1` Hilfe |
+| `M` | Stadtplan, Klick setzt einen Wegpunkt mit Navigation · `N` Zeitraffer Tag/Nacht · `K` Wetter · `O` Grafikqualität · `F1` Hilfe |
 
 Blaue Säulen = Rennen, grüne = Lackiererei (Reparatur, Fahndung weg), orange = Autohändler, türkis = Autohaus
 (Neuwagen kaufen), violette Haustüren = Wohnungen zum Besichtigen und Kaufen. Wohnungen, eigene Autos und Geld
@@ -53,7 +53,7 @@ bleiben im Browser gespeichert.
 ## Daten und Quellen
 
 - Kartendaten © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) (ODbL)
-- Luftbilder (DOP) und 3D-Gebäudemodelle (LoD2): Bayerische Vermessungsverwaltung – [www.geodaten.bayern.de](https://geodaten.bayern.de/opengeodata/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de))
+- Luftbilder (DOP), 3D-Gebäudemodelle (LoD2) und Einzelbäume (bearbeitet): Bayerische Vermessungsverwaltung – [www.geodaten.bayern.de](https://geodaten.bayern.de/opengeodata/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de))
 - Höhen: EU-DEM über opentopodata.org
 
 Die Quellenangaben stehen auch im Spiel unten rechts und müssen dort bleiben.

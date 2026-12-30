@@ -21,7 +21,7 @@
     'Bleib außer Sicht der Polizei, bis die Sterne aufhören zu blinken – dann ist die Fahndung vorbei.',
     'Eine grüne Lackiererei repariert dein Auto und lässt die Fahndung verschwinden – solange dich niemand sieht.',
     'Geklaute Autos bringen beim orangen Autohändler Geld. Streifenwagen nimmt dort niemand.',
-    'Mit M öffnest du den Stadtplan. Ein Klick auf die Karte bringt dich per Schnellreise dorthin.',
+    'Mit M öffnest du den Stadtplan. Ein Klick setzt einen Wegpunkt, das Navi führt dich hin.',
     'Blaue Säulen starten Straßenrennen – 14 Strecken von der Altstadt bis nach Bad Rodach und Seßlach.',
     'Am Bahnhof, am Klinikum und auf der Brandensteinsebene stehen Hubschrauber bereit.',
     'In einer eigenen Wohnung kannst du schlafen: Leben voll, Tag und Nacht wechseln, Spiel gespeichert.',

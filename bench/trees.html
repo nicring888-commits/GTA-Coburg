@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Bäume ansehen</title>
+<!-- Entwicklerwerkzeug (seit 05.12.2026, PROJEKT.md 7.10): zeigt die Bäume aus js/treegen.js einzeln, nah und fern,
+     und speichert Ansichten über /api/bench-save nach bench/shots/baeume/. TREES.view('name.jpg', {fern: true}) -->
+<style>body { margin: 16px; font: 13px system-ui, sans-serif; } pre { white-space: pre-wrap; }</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js" } }</script>
+</head>
+<body>
+<pre id="log">Bereit: TREES.view()</pre>
+<script type="module">
+import * as THREE from 'three';
+window.THREE = THREE;
+const log = s => { document.getElementById('log').textContent += '\n' + s; };
+await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '../js/treegen.js?' + Date.now(); s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+const tri = g => g.index.count / 3;
+
+function mats() {
+  const leafTex = new THREE.CanvasTexture(TreeGen.leafCanvas()); leafTex.colorSpace = THREE.SRGBColorSpace; leafTex.anisotropy = 8;
+  const bark = new THREE.CanvasTexture(TreeGen.barkCanvas()); bark.colorSpace = THREE.SRGBColorSpace; bark.wrapS = bark.wrapT = THREE.RepeatWrapping;
+  return {
+    leaf: new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide }),
+    wood: new THREE.MeshLambertMaterial({ color: 0xffffff, map: bark }),
+  };
+}
+// Bäume nebeneinander; o.fern: ferne Fassung; o.cam/o.at Kamera; o.dist Abstand
+async function view(file = 'baeume.jpg', o = {}) {
+  const M = mats(), sc = new THREE.Scene(); sc.background = new THREE.Color(0xa9c3d8);
+  sc.add(new THREE.HemisphereLight(0xd8e8ff, 0x5a5040, 1.3));
+  const sun = new THREE.DirectionalLight(0xfff2dd, 2.4); sun.position.set(8, 14, 6); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 }); sc.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: 0x6f8a4a })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground);
+  const list = o.list || [['linde', 11], ['ahorn', 23], ['eiche', 37], ['fichte', 5]];
+  const greens = [0x5a8a3a, 0x679845, 0x4b7a33, 0x3f6634];
+  let x = -(list.length - 1) / 2 * (o.dist || 9);
+  const info = [];
+  list.forEach(([k, seed], i) => {
+    const T = k === 'fichte' ? TreeGen.conifer(seed, o.detail ?? 1) : TreeGen.broadleaf(k, seed, o.detail ?? 1);
+    const lg = o.fern ? T.leavesFar : T.leaves, wg = o.fern ? T.woodFar : T.wood;
+    const lm = M.leaf.clone(); lm.color.set(greens[i % 4]).multiplyScalar(1.5);
+    const a = new THREE.Mesh(lg, lm), b = new THREE.Mesh(wg, M.wood);
+    for (const m of [a, b]) { m.position.x = x; m.castShadow = m.receiveShadow = true; sc.add(m); }
+    if (o.leafOnly === false || o.woodOnly) a.visible = false;
+    info.push(`${k}: Laub ${tri(lg)}, Holz ${tri(wg)}`);
+    x += o.dist || 9;
+  });
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(1200, 700); r.shadowMap.enabled = true;
+  r.outputColorSpace = THREE.SRGBColorSpace;
+  const cam = new THREE.PerspectiveCamera(o.fov || 40, 1200 / 700, 0.1, 400);
+  cam.position.set(...(o.cam || [0, 4, 30])); cam.lookAt(...(o.at || [0, 4.5, 0]));
+  r.render(sc, cam);
+  const bl = await new Promise(res => r.domElement.toBlob(res, 'image/jpeg', 0.9));
+  await fetch('/api/bench-save?label=baeume&file=' + file, { method: 'POST', body: bl });
+  r.dispose(); log(file + ' · ' + info.join(' · '));
+  return info;
+}
+window.TREES = { view, mats };
+</script>
+</body>
+</html>
