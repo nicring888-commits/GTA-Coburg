@@ -7,8 +7,9 @@
 //      b  Art des unbewachsenen Bodens: 0 Erde, 0,25 Schotter, 0,5 Asphalt, 0,75 Betonpflaster, 1 Naturstein (Plätze)
 //      a  zuständig: 0 = Fläche behält ihr Material (Äcker, Wiesen und Wald im Landkreis; nur unscharfe Foto-Reste am Rand
 //         werden ersetzt), 1 = neuer Boden
-// 2. Materialien (GroundKit.textures): sechs selbst gemalte, kachelbare Oberflächen als Texturstapel (Farbe + Höhe,
-//    dahinter Normale + Verdeckung), ein einziger Textur-Platz im Shader.
+// 2. Materialien (GroundKit.textures): sechs kachelbare Oberflächen als Texturstapel (Farbe + Höhe, dahinter Normale +
+//    Verdeckung), ein einziger Textur-Platz im Shader. Vorlage sind CC0-Fototexturen (assets/boden/, aufbereitet mit
+//    tools/boden-texturen.py); fehlt eine, bleibt die selbst gemalte Fassung. ?bodentex=0 zeigt nur die gemalten.
 // 3. Bodenshader (GroundKit.GLSL, groundSurf): Das Luftbild wird nur noch auf 2–10 m weichgezeichnet gelesen, als Hinweis
 //    (grün oder grau?) und leichter Farbton. Ab 450 m Abstand blendet es wieder ein (dort ist es nicht unscharf und passt
 //    zu den fernen Kacheln).
@@ -20,7 +21,8 @@ const GROUND = {
   regionPx: 1024,       // Nutzungskarte je Landkreis-Kachel (≈ 1 m je Pixel); mobil/leicht halb so fein
   texS: 1024,           // Kantenlänge der Materialtexturen
   layers: 6,            // Rasen, Wiese, Erde, Schotter, Asphalt, Betonpflaster
-  tile: [2.0, 2.6, 2.2, 1.5, 2.0, 2.0],   // Kachelgröße in m (gleiche Werte im Shader)
+  tile: [1.8, 2.0, 2.2, 2.0, 2.1, 2.0],   // Kachelgröße in m
+  photo: ['rasen', 'wiese', 'erde', 'kies', 'asphalt', 'pflaster'],   // Fototexturen assets/boden/ je Ebene (null = selbst gemalt)
   range: 3,             // Texturwerte sind Vielfache der mittleren Farbe (0…3), als Wurzel gespeichert
   farA: 450, farB: 1100,
 };
@@ -69,7 +71,10 @@ const GroundKit = {
       if (!alt && a.k !== 'residential') { this.old(o.alt, fill); alt = true; }
       // jede Fläche etwas anders gepflegt (kein Garten und kein Park gleicht dem anderen)
       const h = (U.hashStr(a.k + a.p[0] + ',' + a.p[1]) % 100) / 100;
-      fill([u[0], U.clamp(u[1] + (u[1] > 0.02 && u[1] < 0.98 ? (h - 0.5) * 0.3 : 0), 0, 1), u[2], u[3]], a.p, a.ho);
+      // große Spielfelder sind Rasenplätze: kahle Stellen zeigen Erde statt Asphalt
+      let kind = u[2];
+      if (a.k === 'pitch') { let q = 0; const P = a.p, n = P.length; for (let i = 0; i < n; i += 2) q += P[i] * P[(i + 3) % n] - P[(i + 2) % n] * P[i + 1]; if (Math.abs(q) / 2 > 1500) kind = 0; }
+      fill([u[0], U.clamp(u[1] + (u[1] > 0.02 && u[1] < 0.98 ? (h - 0.5) * 0.3 : 0), 0, 1), kind, u[3]], a.p, a.ho);
     }
     if (!alt) this.old(o.alt, fill);
     const line = (u, w, p) => { c.strokeStyle = css(u); c.lineWidth = w; world.pathLine(c, p); c.stroke(); m.strokeStyle = '#fff'; m.lineWidth = w; world.pathLine(m, p); m.stroke(); };
@@ -87,12 +92,14 @@ const GroundKit = {
       const up = i >= W * 4 ? A[i - W * 4] : 1, le = i >= 4 ? A[i - 4] : 1;
       A[i] = pure(le) && le !== up ? le : pure(up) ? up : Math.round(A[i] / 63.75) * 64 > 255 ? 255 : [0, 64, 128, 191, 255][Math.round(A[i] / 63.75)];
     }
-    // … und einzelne Pixel, deren Mischwert zufällig wie eine Art aussieht
-    const L = W * 4;
-    for (let y = 1; y < H - 1; y++) for (let x = 1, i = (y * W + 1) * 4 + 2; x < W - 1; x++, i += 4) {
+    // … und kleine Flecken, deren Mischwert zufällig wie eine Art aussieht: häufigste Art der acht Nachbarn
+    const L = W * 4, nb = [-L - 4, -L, -L + 4, -4, 4, L - 4, L, L + 4];
+    for (let pass = 0; pass < 2; pass++) for (let y = 1; y < H - 1; y++) for (let x = 1, i = (y * W + 1) * 4 + 2; x < W - 1; x++, i += 4) {
       const v = A[i];
-      if (v !== A[i - 4] && v !== A[i + 4] && (v !== A[i - L] || v !== A[i + L])) A[i] = A[i - 4];
-      else if (v !== A[i - L] && v !== A[i + L] && (v !== A[i - 4] || v !== A[i + 4])) A[i] = A[i - L];
+      if (v === A[i - 4] && v === A[i + 4] && v === A[i - L] && v === A[i + L]) continue;
+      let same = 0, best = v, bn = 0;
+      for (const o of nb) { const q = A[i + o]; if (q === v) { same++; continue; } if (q === best) continue; let n = 0; for (const p of nb) if (A[i + p] === q) n++; if (n > bn) { bn = n; best = q; } }
+      if (same < 3 && bn > same) A[i] = best;
     }
     const data = new Uint8Array(A.buffer);
     const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
@@ -119,10 +126,33 @@ const GroundKit = {
   },
 
   // ---------- Materialtexturen ----------
+  // Fototexturen im Hintergrund laden. Sind sie vor dem ersten Gebrauch da, entfällt das Malen; sonst werden sie nachgereicht
+  load() {
+    if (!this.on || /[?&]bodentex=0\b/.test(location.search) || typeof createImageBitmap === 'undefined') return;
+    const S = this.low ? GROUND.texS / 2 : GROUND.texS, end = (this.low ? '-512' : '') + '.webp';
+    const read = async (name, h) => {
+      const r = await fetch('assets/boden/' + name + end); if (!r.ok) throw new Error(r.status);
+      const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' });
+      if (b.width !== S || b.height !== h) throw new Error('Größe ' + b.width + '×' + b.height);
+      const cv = document.createElement('canvas'); cv.width = S; cv.height = h;
+      const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(b, 0, 0); b.close();
+      const d = c.getImageData(0, 0, S, h).data; cv.width = 1; return d;
+    };
+    this.loading = Promise.all(GROUND.photo.map(n => n && Promise.all([read(n, S), read(n + '_d', S * 4)]).catch(e => { console.warn('Bodentextur fehlt:', n, e.message); return null; })))
+      .then(l => { this._photo = l; if (this._tex) { l.forEach((p, i) => p && this.applyPhoto(this._tex.image.data, i, p, S)); this._tex.needsUpdate = true; } });
+  },
+  applyPhoto(out, layer, [c, d], S) {
+    const n = S * S * 4, A = layer * n, B = (layer + GROUND.layers) * n;
+    for (let i = 0; i < n; i += 4) {
+      out[A + i] = c[i]; out[A + i + 1] = c[i + 1]; out[A + i + 2] = c[i + 2]; out[A + i + 3] = d[i];
+      out[B + i] = d[n + i]; out[B + i + 1] = d[2 * n + i]; out[B + i + 2] = d[3 * n + i]; out[B + i + 3] = 255;
+    }
+  },
   textures(renderer) {
     if (this._tex) return this._tex;
     const t0 = performance.now(), S = this.low ? GROUND.texS / 2 : GROUND.texS, N = GROUND.layers, rnd = U.rng(9127);
-    const out = new Uint8Array(S * S * 4 * N * 2), n2 = S * S;
+    const out = new Uint8Array(S * S * 4 * N * 2), n2 = S * S, ph = this._photo || [], need = i => !ph[i];
+    ph.forEach((p, i) => p && this.applyPhoto(out, i, p, S));
     // nahtlos kachelbares Rauschen: n Zellen je Kante
     const noise = n => { const g = new Float32Array(n * n); for (let i = 0; i < g.length; i++) g[i] = rnd();
       return (x, y) => { const fx = x * n / S, fy = y * n / S, x0 = Math.floor(fx), y0 = Math.floor(fy), a = fx - x0, b = fy - y0, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b);
@@ -182,11 +212,11 @@ const GroundKit = {
     };
     const rgb = (r, g, b) => `rgb(${r | 0},${g | 0},${b | 0})`;
     // 0 Rasen: kurze, dichte Halme, einzelne trockene Spitzen
-    blades('#2b3a18', 30000, [16, 26], [1.6, 1.8], f => { const v = rnd() * 0.6 + f * 0.4, dry = rnd() < 0.07;
+    if (need(0)) { blades('#2b3a18', 30000, [16, 26], [1.6, 1.8], f => { const v = rnd() * 0.6 + f * 0.4, dry = rnd() < 0.07;
       return dry ? rgb(135 + v * 45, 130 + v * 38, 74 + v * 24) : rgb(56 + v * 58, 84 + v * 66, 30 + v * 34); });
-    finish(0, 0.018);
+    finish(0, 0.018); }
     // 1 Wiese: lange Halme, viel Trockenes, Klee und Kräuter, wenige Blüten
-    blades('#28341a', 15000, [40, 80], [1.8, 2.6], f => { const v = rnd() * 0.6 + f * 0.4, dry = rnd() < 0.2;
+    if (need(1)) { blades('#28341a', 15000, [40, 80], [1.8, 2.6], f => { const v = rnd() * 0.6 + f * 0.4, dry = rnd() < 0.2;
       return dry ? rgb(140 + v * 55, 128 + v * 45, 72 + v * 28) : rgb(50 + v * 66, 78 + v * 66, 28 + v * 34); }, (c, h) => {
       for (let i = 0; i < 520; i++) {
         const x = rnd() * S, y = rnd() * S, r = (4 + rnd() * 5) * k, v = rnd(), a0 = rnd() * 6;
@@ -195,39 +225,35 @@ const GroundKit = {
       }
       for (let i = 0; i < 26; i++) { const x = 8 + rnd() * (S - 16), y = 8 + rnd() * (S - 16); c.fillStyle = rnd() < 0.6 ? '#e8e6da' : '#dfc84a'; c.beginPath(); c.arc(x, y, (2.4 + rnd() * 2) * k, 0, 7); c.fill(); }
     });
-    finish(1, 0.03);
+    finish(1, 0.03); }
     // 2 Erde: Krume, Steinchen, etwas trockenes Material
-    { const a = noise(6), b = noise(23), c = noise(90), d = noise(340), st = stones(46, 0.95);
+    if (need(2)) { const a = noise(6), b = noise(23), c = noise(90), d = noise(340), st = stones(46, 0.95);
       each((x, y, i) => { const n = a(x, y) * 0.35 + b(x, y) * 0.3 + c(x, y) * 0.2 + d(x, y) * 0.15, s = st(x, y), stone = s.id > 0.8 ? U.smoothstep(0.34, 0.2, s.d1 + (1 - s.id) * 0.6) : 0;
         const v = 0.55 + n * 0.9, g = 0.2 + s.id2 * 0.16;
-        put(i, U.lerp(0.21 * v, g, stone), U.lerp(0.15 * v, g * 0.94, stone), U.lerp(0.095 * v, g * 0.84, stone), n * 0.55 + stone * 0.35); }); }
-    finish(2, 0.02);
+        put(i, U.lerp(0.21 * v, g, stone), U.lerp(0.15 * v, g * 0.94, stone), U.lerp(0.095 * v, g * 0.84, stone), n * 0.55 + stone * 0.35); }); finish(2, 0.02); }
     // 3 Schotter: gebrochener Kalk- und Granitsplitt in zwei Körnungen
-    { const big = stones(64, 0.9), fine = stones(170, 0.95), b = noise(12);
+    if (need(3)) { const big = stones(64, 0.9), fine = stones(170, 0.95), b = noise(12);
       each((x, y, i) => { const s = big(x, y), e = U.smoothstep(0.02, 0.2, s.d2 - s.d1), top = s.id > 0.28, id = s.id, i2 = s.id2, d1 = s.d1;
         const f = fine(x, y), fe = U.smoothstep(0.02, 0.25, f.d2 - f.d1);
         const v = top ? (0.24 + i2 * 0.3) * (0.45 + 0.55 * e) : (0.2 + f.id * 0.2) * (0.4 + 0.6 * fe), w = 0.88 + b(x, y) * 0.24;
-        put(i, v * w * (0.98 + id * 0.08), v * w * 0.97, v * w * (0.9 - id * 0.08), top ? 0.35 + e * (0.6 - d1 * 0.35) : fe * 0.3); }); }
-    finish(3, 0.013);
+        put(i, v * w * (0.98 + id * 0.08), v * w * 0.97, v * w * (0.9 - id * 0.08), top ? 0.35 + e * (0.6 - d1 * 0.35) : fe * 0.3); }); finish(3, 0.013); }
     // 4 Asphalt: feine Körnung, helle Zuschläge, Bitumen dazwischen
-    { const st = stones(230, 0.95), a = noise(5), b = noise(40);
+    if (need(4)) { const st = stones(230, 0.95), a = noise(5), b = noise(40);
       each((x, y, i) => { const s = st(x, y), e = U.smoothstep(0.03, 0.3, s.d2 - s.d1), m = 0.86 + a(x, y) * 0.16 + b(x, y) * 0.12;
-        const v = (0.07 + (s.id > 0.86 ? 0.16 : 0.055) * s.id2 + 0.03 * s.id) * (0.6 + 0.4 * e) * m; put(i, v * 1.02, v, v * 0.97, e * (0.5 + 0.5 * s.id)); }); }
-    finish(4, 0.0035);
+        const v = (0.07 + (s.id > 0.86 ? 0.16 : 0.055) * s.id2 + 0.03 * s.id) * (0.6 + 0.4 * e) * m; put(i, v * 1.02, v, v * 0.97, e * (0.5 + 0.5 * s.id)); }); finish(4, 0.0035); }
     // 5 Betonrechteckpflaster 20 × 10 cm im Läuferverband, je Stein eigener Ton, Fugen mit Sand und Moos
-    { const cols = 10, rows = 20, tone = new Float32Array(200), hue = new Float32Array(200); for (let i = 0; i < 200; i++) { tone[i] = 0.84 + rnd() * 0.3; hue[i] = rnd(); }
+    if (need(5)) { const cols = 10, rows = 20, tone = new Float32Array(200), hue = new Float32Array(200); for (let i = 0; i < 200; i++) { tone[i] = 0.84 + rnd() * 0.3; hue[i] = rnd(); }
       const fine = noise(300), mid = noise(60), a = noise(7), moss = noise(18);
       each((x, y, i) => { const ry = y / S * rows, r = Math.floor(ry), rx = x / S * cols + (r % 2) * 0.5, cx = Math.floor(rx) % cols, u = rx - Math.floor(rx), v = ry - r;
         const du = Math.min(u, 1 - u) * 0.2, dv = Math.min(v, 1 - v) * 0.1, d = Math.min(du, dv) + (mid(x, y) - 0.5) * 0.0025, e = U.smoothstep(0.0015, 0.0055, d);
         const q = r * cols + cx, t = tone[q] * (0.8 + fine(x, y) * 0.26 + a(x, y) * 0.16), ms = U.smoothstep(0.5, 0.75, moss(x, y));
         const R = 0.27 * t * (1 + hue[q] * 0.05), G = 0.262 * t, B = 0.245 * t;
-        put(i, U.lerp(U.lerp(0.12, 0.07, ms), R, e), U.lerp(U.lerp(0.105, 0.085, ms), G, e), U.lerp(U.lerp(0.08, 0.035, ms), B, e), e * (0.8 + hue[q] * 0.12) + fine(x, y) * 0.06); }); }
-    finish(5, 0.006);
+        put(i, U.lerp(U.lerp(0.12, 0.07, ms), R, e), U.lerp(U.lerp(0.105, 0.085, ms), G, e), U.lerp(U.lerp(0.08, 0.035, ms), B, e), e * (0.8 + hue[q] * 0.12) + fine(x, y) * 0.06); }); finish(5, 0.006); }
     const t = new THREE.DataArrayTexture(out, S, S, N * 2);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
     t.anisotropy = Mat.aniso(renderer); t.needsUpdate = true;
     this.ms = Math.round(performance.now() - t0);
-    console.log(`Bodenmaterialien: ${N} Oberflächen ${S}² in ${this.ms} ms`);
+    console.log(`Bodenmaterialien: ${N} Oberflächen ${S}² (${ph.filter(Boolean).length} aus Fotos) in ${this.ms} ms`);
     return (this._tex = t);
   },
 
@@ -269,9 +295,14 @@ const GroundKit = {
     GLay groundLayer(float l, vec2 wp, float tile, bool grid, float near, float pick) {
       vec2 uv = wp / tile, dx = dFdxG / tile, dy = dFdyG / tile;
       GLay o; o.n = vec4(0.5, 0.5, 1.0, 1.0);
-      float k = pick * 8.0, i = floor(k), f = smoothstep(0.3, 0.7, k - i);
+      if (grid) {                                  // Pflaster wechselt an ganzen Steinen (Überblenden gäbe doppelte Fugen)
+        vec2 q = vec2(0.0, floor(uv.y * 10.0));
+        q.x = floor(uv.x * 10.0 - (mod(q.y, 2.0) < 0.5 ? 0.3 : 0.75));
+        pick = gln((q + 0.5) * tile / 70.0 + 3.0);
+      }
+      float k = pick * 8.0, i = floor(k), f = grid ? step(0.5, k - i) : smoothstep(0.3, 0.7, k - i);
       vec2 oa = fract(sin(vec2(3.0, 7.0) * (i + 1.0)) * 43.7), ob = fract(sin(vec2(3.0, 7.0) * (i + 2.0)) * 43.7);
-      if (grid) { oa = floor(oa * 10.0) / 10.0; ob = floor(ob * 10.0) / 10.0; }
+      if (grid) { vec2 st = vec2(10.0, 5.0); oa = floor(oa * st) / st; ob = floor(ob * st) / st; }
       o.c = mix(textureGrad(groundTex, vec3(uv + oa, l), dx, dy), textureGrad(groundTex, vec3(uv + ob, l), dx, dy), f);
       #ifndef GROUND_LOW
       if (near > 0.0) o.n = mix(textureGrad(groundTex, vec3(uv + oa, l + 6.0), dx, dy), textureGrad(groundTex, vec3(uv + ob, l + 6.0), dx, dy), f);
@@ -291,13 +322,13 @@ const GroundKit = {
       float veg = use.r + (e - 0.5) * 0.85 * sure + (nB - 0.5) * 0.34 + ((nC - 0.5) * 0.16 + (gln(wp / 0.21) - 0.5) * 0.14) * (1.0 - smoothstep(18.0, 60.0, dist));
       // Art des befestigten Bodens; braune Stellen in Gärten und Grünflächen sind Erde
       float brown = smoothstep(0.35, 0.8, (photo2.r - photo2.b) / lum) * smoothstep(0.45, 0.62, use.r) * sure;
-      float kind = floor(clamp(use.b * 4.0 * (1.0 - brown) + 0.5 + (nB - 0.5) * 0.2 * brown, 0.0, 4.4));
+      float kind = brown + (nB - 0.5) * 0.3 > 0.5 ? 0.0 : floor(clamp(use.b * 4.0 + 0.5, 0.0, 4.4));
       float cover = smoothstep(0.34, 0.66, veg);
       vec3 hard = vec3(0.0), green = vec3(0.0); vec2 sH = vec2(0.0), sG = vec2(0.0); float hH = 0.0, hG = 0.0;
       vec3 tint = photo8 / (dot(photo8, vec3(0.333)) + 0.004);           // Farbstich des Orts, ohne Helligkeit
       if (cover < 0.995) {
         float l = kind < 0.5 ? 2.0 : kind < 1.5 ? 3.0 : kind < 2.5 ? 4.0 : kind < 3.5 ? 5.0 : 4.0;
-        float sc = kind < 0.5 ? 2.2 : kind < 1.5 ? 1.5 : 2.0;
+        float sc = kind < 0.5 ? ${GROUND.tile[2].toFixed(2)} : kind < 1.5 ? ${GROUND.tile[3].toFixed(2)} : l > 4.5 ? ${GROUND.tile[5].toFixed(2)} : ${GROUND.tile[4].toFixed(2)};
         GLay g = groundLayer(l, wp, sc, l > 4.5, near, pick);
         vec3 base = kind < 0.5 ? vec3(0.15, 0.108, 0.07) : kind < 1.5 ? vec3(0.175, 0.163, 0.14) : kind < 2.5 ? vec3(0.092, 0.092, 0.093) : kind < 3.5 ? vec3(0.15, 0.144, 0.134) : vec3(0.2, 0.188, 0.168);
         base *= mix(vec3(1.0), tint, 0.35) * (0.72 + 0.34 * nA + 0.22 * nB);
@@ -311,8 +342,8 @@ const GroundKit = {
       if (cover > 0.005) {
         float w = smoothstep(0.38, 0.62, use.g + (nA - 0.5) * 0.5 + (nB - 0.5) * 0.35);
         GLay a, b;
-        if (w < 0.995) a = groundLayer(0.0, wp, 2.0, false, near, pick); else { a.c = vec4(0.0); a.n = vec4(0.5); }
-        if (w > 0.005) b = groundLayer(1.0, wp, 2.6, false, near, pick); else { b.c = vec4(0.0); b.n = vec4(0.5); }
+        if (w < 0.995) a = groundLayer(0.0, wp, ${GROUND.tile[0].toFixed(2)}, false, near, pick); else { a.c = vec4(0.0); a.n = vec4(0.5); }
+        if (w > 0.005) b = groundLayer(1.0, wp, ${GROUND.tile[1].toFixed(2)}, false, near, pick); else { b.c = vec4(0.0); b.n = vec4(0.5); }
         vec4 gc = mix(a.c, b.c, w), gn = mix(a.n, b.n, w);
         // Farbton: gepflegt satter, Wiese matter; Flecken frisch/trocken, Klee, dünne Stellen
         vec3 ph = max(mix(vec3(dot(photo8, vec3(0.299, 0.587, 0.114))), photo8, 1.3), 0.0);
@@ -337,4 +368,4 @@ const GroundKit = {
 };
 // Ableitungen der Weltkoordinate (einmal je Pixel, vor den Verzweigungen)
 GroundKit.GLSL = GroundKit.GLSL.replace('vec2 gSlope = vec2(0.0);', 'vec2 gSlope = vec2(0.0), dFdxG, dFdyG;');
-if (typeof window !== 'undefined') window.GroundKit = GroundKit;
+if (typeof window !== 'undefined') { window.GroundKit = GroundKit; GroundKit.load(); }

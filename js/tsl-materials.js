@@ -119,8 +119,10 @@ const NodeKit = {
     const nA = fbm(wp.div(31)).toVar(), nB = fbm(wp.div(5.3).add(11)).toVar(), nC = n(wp.div(0.9)), pick = n(wp.div(7).add(3)).toVar();
     const near = smoothstep(35, 90, dist).oneMinus().toVar();
     const layer = (l, tile, grid) => {
-      const p = wp.div(tile), dx = ddx.div(tile), dy = ddy.div(tile), k = pick.mul(8), i = floor(k), f = smoothstep(0.3, 0.7, k.sub(i));
-      const off = q => { const o = fract(sin(vec2(3, 7).mul(i.add(q))).mul(43.7)); return mix(o, floor(o.mul(10)).div(10), grid); };
+      const p = wp.div(tile), dx = ddx.div(tile), dy = ddy.div(tile);
+      const qy = floor(p.y.mul(10)), qx = floor(p.x.mul(10).sub(mix(0.3, 0.75, mod(qy, 2))));      // Pflaster wechselt an ganzen Steinen
+      const k = mix(pick, n(vec2(qx, qy).add(0.5).mul(tile).div(70).add(3)), grid).mul(8).toVar(), i = floor(k), f = mix(smoothstep(0.3, 0.7, k.sub(i)), T.step(0.5, k.sub(i)), grid).toVar();
+      const off = q => { const o = fract(sin(vec2(3, 7).mul(i.add(q))).mul(43.7)); return mix(o, floor(o.mul(vec2(10, 5))).div(vec2(10, 5)), grid); };
       const oa = off(1).toVar(), ob = off(2).toVar(), rd = m => mix(texture(tex, p.add(oa)).depth(T.int(m)).grad(dx, dy), texture(tex, p.add(ob)).depth(T.int(m)).grad(dx, dy), f);
       const c = rd(l).toVar(), nn = mix(vec4(0.5, 0.5, 1, 1), rd(l.add(GROUND.layers)), near).toVar();
       return { rgb: c.rgb.mul(c.rgb).mul(3), h: c.a, n: nn };
@@ -129,13 +131,13 @@ const NodeKit = {
     const e = smoothstep(city ? -0.02 : -0.06, city ? 0.16 : 0.1, photo.g.sub(max(photo.r, photo.b).mul(0.95)).div(lum));
     const veg = use.r.add(e.sub(0.5).mul(0.7).mul(sure)).add(nB.sub(0.5).mul(0.34)).add(nC.sub(0.5).mul(0.16).add(n(wp.div(0.21)).sub(0.5).mul(0.14)).mul(smoothstep(18, 60, dist).oneMinus()));
     const brown = smoothstep(0.35, 0.8, photo.r.sub(photo.b).div(lum)).mul(smoothstep(0.45, 0.62, use.r)).mul(sure);
-    const kind = floor(clamp(kindB.mul(4).mul(brown.oneMinus()).add(0.5), 0, 4.4)).toVar(), is = k => abs(kind.sub(k)).lessThan(0.5);
+    const kind = brown.add(nB.sub(0.5).mul(0.3)).greaterThan(0.5).select(float(0), floor(clamp(kindB.mul(4).add(0.5), 0, 4.4))).toVar(), is = k => abs(kind.sub(k)).lessThan(0.5);
     const cover = smoothstep(0.34, 0.66, veg).toVar();
     const hard = vec3(0).toVar(), green = vec3(0).toVar(), sH = vec2(0).toVar(), sG = vec2(0).toVar(), hH = float(0).toVar(), hG = float(0).toVar();
     const tint = photo.div(dot(photo, vec3(0.333)).add(0.004));
     If(cover.lessThan(0.995), () => {
       // toVar: three r186 gibt select beim zweiten Gebrauch ohne Umwandlung nach int zurück
-      const l = is(0).select(float(2), is(1).select(float(3), is(3).select(float(5), float(4)))).toVar(), sc = is(0).select(float(2.2), is(1).select(float(1.5), float(2)));
+      const l = is(0).select(float(2), is(1).select(float(3), is(3).select(float(5), float(4)))).toVar(), sc = is(0).select(float(GROUND.tile[2]), is(1).select(float(GROUND.tile[3]), is(3).select(float(GROUND.tile[5]), float(GROUND.tile[4]))));
       const g = layer(l, sc, is(3).select(float(1), float(0)));
       const base = is(0).select(vec3(0.15, 0.108, 0.07), is(1).select(vec3(0.175, 0.163, 0.14), is(2).select(vec3(0.092, 0.092, 0.093), is(3).select(vec3(0.15, 0.144, 0.134), vec3(0.2, 0.188, 0.168)))))
         .mul(mix(vec3(1), tint, 0.25)).mul(nA.mul(0.34).add(nB.mul(0.22)).add(0.72)).toVar();
@@ -145,7 +147,7 @@ const NodeKit = {
     });
     If(cover.greaterThan(0.005), () => {
       const w = smoothstep(0.38, 0.62, use.g.add(nA.sub(0.5).mul(0.5)).add(nB.sub(0.5).mul(0.35))).toVar();
-      const a = layer(float(0), float(2), float(0)), b = layer(float(1), float(2.6), float(0));
+      const a = layer(float(0), float(GROUND.tile[0]), float(0)), b = layer(float(1), float(GROUND.tile[1]), float(0));
       const gn = mix(a.n, b.n, w);
       const lawn = mix(vec3(0.078, 0.112, 0.036), photo.mul(vec3(0.9, 1, 0.7)), 0.25), mead = mix(vec3(0.102, 0.118, 0.048), photo.mul(vec3(0.95, 1, 0.75)), 0.3);
       green.assign(mix(lawn, mead, w).mul(nA.mul(0.5).add(nB.mul(0.34)).add(0.6)));
