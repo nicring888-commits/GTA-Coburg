@@ -192,7 +192,7 @@ class PostFX {
     this.targets = {
       w: W, h: H, scene,
       ao: half(hw, hh, aoOpt), ao2: half(hw, hh, aoOpt),
-      b1: half(hw, hh), b2: half(Math.ceil(W / 4), Math.ceil(H / 4)), b3: half(Math.ceil(W / 8), Math.ceil(H / 8)),
+      vol: half(hw, hh), b1: half(hw, hh), b2: half(Math.ceil(W / 4), Math.ceil(H / 4)), b3: half(Math.ceil(W / 8), Math.ceil(H / 8)),
       b4: half(Math.ceil(W / 16), Math.ceil(H / 16)), b5: half(Math.ceil(W / 32), Math.ceil(H / 32)),
       r1: half(Math.ceil(W / 4), Math.ceil(H / 4)), r2: half(Math.ceil(W / 4), Math.ceil(H / 4)),
       // Helligkeit: 32 × 18 log. Luminanz, dann 1 × 1 nachgeführt (zwei Ziele im Wechsel)
@@ -249,6 +249,36 @@ class PostFX {
       tDepth: { value: null }, uInvProj: { value: new THREE.Matrix4() }, uTexel: { value: new THREE.Vector2() },
       uProjScale: { value: new THREE.Vector2() }, uRadius: { value: 0.9 }, uIntensity: { value: 1.4 },
     }, { defines: { AO_SAMPLES: 10 } });
+
+    // Räumlicher Dunst (seit v3.36.0): halbe Auflösung, 14 Schritte durch die Luft. Wo die Schattenkarte Sonne meldet, leuchtet
+    // der Dunst (Lichtbalken zwischen Häusern); nachts bekommen die nächsten Laternen einen Schein (geschlossen gerechnet).
+    // Nur Licht, keine Abdunklung: Die übernimmt weiter die Luftperspektive beim Zusammensetzen.
+    this.volMat = sm(`
+      precision highp sampler2DShadow;
+      varying vec2 vUv;
+      ${POST_COMMON}
+      uniform mat4 uCamWorld, uShadowM; uniform vec3 uSunDir, uSunCol; uniform vec2 uTexel; uniform float uDens, uSunK, uLampK, uLampN, uBase; uniform vec4 uLamp[${POST_NL}];
+      #if SHADOW == 1
+        uniform highp sampler2DShadow tShadow;
+      #endif
+      void main() {
+        vec3 vp = viewPosAt(vUv); float L = min(length(vp), 70.0); vec3 rd = normalize(vp), S = vec3(0.0);
+        #if SHADOW == 1
+          if (uSunK > 0.001) {
+            vec3 o = uCamWorld[3].xyz, d = mat3(uCamWorld) * rd; float w = L / 14.0, j = ign(gl_FragCoord.xy), s = 0.0;
+            for (int i = 0; i < 14; i++) { vec3 p = o + d * (float(i) + j) * w; vec4 c = uShadowM * vec4(p, 1.0); vec3 q = c.xyz / c.w;
+              float hell = (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 && q.z < 1.0) ? texture(tShadow, q) : 1.0;
+              s += hell * exp(-max(p.y - uBase, 0.0) * 0.06) * exp(-uDens * 0.6 * (float(i) + j) * w); }
+            float mu = max(dot(d, uSunDir), 0.0); S += uSunCol * uSunK * s * w * uDens * (0.16 + 1.5 * pow(mu, 7.0));
+          }
+        #endif
+        for (int i = 0; i < ${POST_NL}; i++) { if (float(i) >= uLampN) break;
+          vec3 c = uLamp[i].xyz; float b = dot(c, rd), h2 = max(dot(c, c) - b * b, 0.012), h = sqrt(h2); if (h2 > 120.0) continue;
+          S += vec3(1.0, 0.7, 0.38) * uLampK * uDens * (atan((L - b) / h) + atan(b / h)) / h * exp(-h * 0.22) * exp(-uDens * max(b, 0.0) * 0.6); }
+        gl_FragColor = vec4(min(S, vec3(8.0)), 1.0);
+      }`, { tDepth: { value: null }, uInvProj: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() }, uShadowM: { value: new THREE.Matrix4() }, uSunDir: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color() }, uTexel: { value: new THREE.Vector2() },
+      tShadow: { value: null }, uDens: { value: 0 }, uSunK: { value: 0 }, uLampK: { value: 0 }, uLampN: { value: 0 }, uBase: { value: 0 }, uLamp: { value: Array.from({ length: POST_NL }, () => new THREE.Vector4()) } }, { defines: { SHADOW: 0 } });
+    this.noVol = /[?&]dunst=0\b/.test(location.search);
 
     // Weichzeichnen der Verdeckung, Kanten (Tiefensprünge) bleiben erhalten
     this.aoBlurMat = sm(`
@@ -373,7 +403,7 @@ class PostFX {
     this.compMat = sm(`
       varying vec2 vUv;
       ${POST_COMMON}
-      uniform sampler2D tColor, tAO, tBloom, tRays;
+      uniform sampler2D tColor, tAO, tBloom, tRays, tVol;
       uniform float uRays;
       uniform mat4 uCamWorld, uProj;
       uniform vec2 uSceneTexel;
@@ -544,6 +574,13 @@ class PostFX {
           vec3 fogC = uFogCol + uSunCol * sunAmt * 0.35;
           col = mix(col, fogC, fogAmt);
         }
+        #ifdef USE_VOL
+          { // tiefenbewusst vergrößern, sonst säumt der Dunst die Kanten
+            float z0 = -viewPosAt(vUv).z, g = 0.0; vec3 s = vec3(0.0); vec2 px = uSceneTexel * 2.0;
+            for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 q = vUv + vec2(float(x), float(y)) * px; float w = 1.0 / (0.03 + abs(-viewPosAt(q).z - z0) / z0); s += texture2D(tVol, q).rgb * w; g += w; }
+            col += s / g;
+          }
+        #endif
         #ifdef USE_BLOOM
           col += texture2D(tBloom, vUv).rgb * uBloom;
         #endif
@@ -588,7 +625,7 @@ class PostFX {
       uFogCol: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color() },
       uFogDensity: { value: 0.001 }, uFogBase: { value: 0 }, uFogFall: { value: 1 / 160 }, uExposure: { value: 1 },
       uBloom: { value: 0.08 }, uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uAO: { value: 0.85 },
-      tRays: { value: null }, uRays: { value: 0 },
+      tRays: { value: null }, uRays: { value: 0 }, tVol: { value: null },
       uProj: { value: new THREE.Matrix4() }, uSceneTexel: { value: new THREE.Vector2() },
       uSunVis: { value: 1 }, uRes: { value: new THREE.Vector2() }, uCloud: { value: 0.2 }, uCloudT: { value: 0 },
       tEye: { value: null }, uEye: { value: new THREE.Vector3() }, uEyeKey: { value: 0.2 },
@@ -741,7 +778,23 @@ class PostFX {
       u.uViewDown.value.set(0, -1, 0).transformDirection(vm);
     }
     u.uLampN.value = nL;
-    const want = (q.ao ? 1 : 0) + (q.bloom ? 2 : 0) + (this.debugAO ? 4 : 0) + (q.ssr && !this.noSSR ? 8 : 0) + (this.debugSSR ? 16 : 0) + (this.debugRays ? 32 : 0) + (this.blur.on ? 64 : 0) + (q.ssr ? 128 : 0);
+    // räumlicher Dunst: Dichte aus Nässe, Nebel, tiefer Sonne und Nacht
+    let vol = false;
+    if (q.ssr && !this.noVol) {
+      const D = 0.0022 + P.wet * 0.011 + P.golden * 0.006 + P.night * 0.006 + U.smoothstep(0.004, 0.03, P.fogDensity) * 0.02, v = this.volMat, vu = v.uniforms, sl = this.sunLight;
+      const sh = sl && sl.castShadow && sl.shadow.map && sl.shadow.map.depthTexture, lit = sh && sh.compareFunction && P.sunVis > 0.05 ? 1 : 0;
+      vol = lit > 0 || nL > 0;
+      if (vol) {
+        if (G) G.begin('vol');
+        if (v.defines.SHADOW !== lit) { v.defines.SHADOW = lit; v.needsUpdate = true; }
+        vu.tDepth.value = depth; vu.uInvProj.value.copy(camera.projectionMatrixInverse); vu.uCamWorld.value.copy(camera.matrixWorld); vu.uDens.value = D; vu.uBase.value = P.fogBase;
+        vu.uSunK.value = lit * P.sunVis * 1.1; vu.uSunDir.value.copy(P.sunDir); vu.uSunCol.value.copy(P.sunCol); vu.uLampK.value = 1.1 * U.smoothstep(0.3, 0.8, P.night); vu.uLampN.value = nL;
+        for (let i = 0; i < nL; i++) vu.uLamp.value[i].copy(u.uLamp.value[i]);
+        if (lit) { vu.tShadow.value = sh; vu.uShadowM.value.copy(sl.shadow.matrix); }
+        this.pass(v, T.vol); u.tVol.value = T.vol.texture;
+      }
+    }
+    const want = (q.ao ? 1 : 0) + (q.bloom ? 2 : 0) + (this.debugAO ? 4 : 0) + (q.ssr && !this.noSSR ? 8 : 0) + (this.debugSSR ? 16 : 0) + (this.debugRays ? 32 : 0) + (this.blur.on ? 64 : 0) + (vol ? 1024 : 0) + (q.ssr ? 128 : 0);
     if (c.userData.key !== want) {
       c.userData.key = want;
       c.defines = {};
@@ -753,6 +806,7 @@ class PostFX {
       if (q.bloom) c.defines.USE_RAYS = '';
       if (this.debugRays) c.defines.DEBUG_RAYS = '';
       if (this.blur.on) c.defines.USE_BLUR = '';
+      if (vol) c.defines.USE_VOL = '';
       if (q.ssr) c.defines.USE_LAMPS = ''; // nur Ultra/Hoch
       c.needsUpdate = true;
     }

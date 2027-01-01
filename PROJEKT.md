@@ -3,7 +3,7 @@
 > Lebendes Projektdokument. Wird bei jeder Arbeitssitzung aktualisiert:
 > Stand, Änderungen und **nächste Schritte** stehen immer hier.
 
-**Version:** 3.35.0 „Navi, Verkehr und Nebenjobs“ (30.12.2026, Branch `reality/phase1`, auf `main` übernommen; Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 30.12.2026
+**Version:** 3.36.0 „Marktplatz“ (01.01.2027, Branch `claude/police-pursuit-more-cars-9c677g`, noch nicht auf `main`; veröffentlicht ist 3.35.0: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 01.01.2027
 
 ---
 
@@ -184,6 +184,7 @@ und müssen dort bleiben.
 | `js/archetypes.js` | Gewerbe, Industrie, Höfe, Ortsränder (seit v3.7.0, `SiteKit`): `hallKind` (Halle je Art: Stahlhalle, Gewerbe, Markt, Agrar aus Bautyp, OSM-Typ, Fläche und Laden im Haus), `hallPlan` (flaches Satteldach bzw. Attika), `lowGable`, `gates`, `marketCanopy` (Vordach über der Glasfront, Einkaufswagen-Box), `gateCanopies`; `round`/`dome`/`cone` (Biogas-Kuppel, Silo, Tank, Güllebehälter); `bunkerSilo` (Fahrsilos mit Folie und Reifen, Wände als Hindernis); `fuelStation` (Tankstelle unter dem OSM-Tankdach: Blende in Markenfarbe `FUEL_BRANDS`, Zapfinseln als Hindernis, Leuchtfelder); `parkingLines` (Stellplatz-Linien); `townEntries`/`placeName`/`lifeSigns` (Ortstafeln am Ortseingang, Preismasten; eigener kleiner Schriftatlas je Kachel, nur in Spielernähe) |
 | `js/venues.js` | Läden und Lokale zum Hineingehen (seit v1.4.0): `VENUES` (Ort, Typ), `VENUE_MENUS` (Speisekarten, Sortimente), sieben Innenraum-Bauer auf Basis der Raum-Klasse aus `interiors.js`, erweitert `Property` um `placeVenue`, `venueRoom`, `openVenueMenu` |
 | `js/townlife.js` | Stadtleben (seit v1.4.1): Pfandsammler am Markt (`updateCollector`), Schulhöfe mit Kindern, Ball, Tischtennis und Aufsicht (`SCHOOLS`, `yardCells`, `updateYard`), nachts leer |
+| `js/market.js` | Marktplatz (seit v3.36.0, siehe 7.14, nur „voll“ mit WebGL): `MarketKit` mit Pflaster-Shader (Nässe, Pfützen, Granitbänder), ebener Spiegelung, Denkmal, Ständen mit Ware, Blumenkübeln, Tauben; `?markt=0` schaltet ab, `?spiegel=0` nur die Spiegelung |
 | `js/landmarks.js` | Wahrzeichen von Hand (seit v3.31.0): `LANDMARK_DECO` (je Bauart Fensterreihen, Achsen, Gesimse, Zinnen, Sockel, Lisenen, Strebepfeiler, Schauseite `front`), `LandmarkKit.material`/`stoneTexture` (Steintextur Quader, Bruchstein, Putz; auch für die LoD2-Wände der Wahrzeichen in `world.js`), `walls` (senkrechte Wände der LoD2-Hülle mit Umriss), `decorate` (Fenster, Gesimse, Zinnen, Risalit, Lisenen, Fachwerk, Wehrgang, Schießscharten), `frontParts` (Dreiecksgiebel, Freitreppe, Fahnen, Uhr, Eckerker), `belfry`, `gates`, `spire`, `lantern`; offene Tore der Veste `planAreaGates`, `facetCuts`, `sliceWall`, `tunnel` (seit v3.31.0); `OldTownKit` (seit v3.33.0): Dachrinnen, Fallrohre, Kamine, Satellitenschüsseln an den Altstadthäusern aus `world.oldTownLod2`; `LandmarkGeo` sammelt alles in je ein Mesh pro Steinart plus eins ohne Textur |
 | `js/props.js` | Stadtdetails: Laternen, Möbel, Markisen, echte Ladenschilder (`shopSigns`, Texturatlas), Schilder, Café-Terrassen, Marktplatz (Denkmal, Stände, Bratwurststand), Brunnen, Tauben; `mergeGeos` fasst Formen zusammen |
 | `js/places.js` | Lackierereien und Autohändler (Lage, Säulen, Schilder) |
@@ -341,6 +342,8 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
 
 ## 6. Stand
 
+- ✅ v3.36.0 (01.01.2027, Branch `claude/police-pursuit-more-cars-9c677g`): **Marktplatz in hoher Qualität** (7.14): Denkmal als Figur,
+  Fotopflaster mit Pfützen und Spiegelung, Stadthaus-Fassade, Marktstände mit Ware, räumlicher Dunst. Nur Stufe „voll“.
 - ✅ v3.35.0 (30.12.2026, Branch `reality/phase1`): **Navigation, reagierender Verkehr, Nebenjobs** (7.13). Mit dieser Version gehen
   auch die Arbeiten aus 7.7 bis 7.12 auf `main`: Straßen und Tutorial, realistische Gebäude, Menschen, Weltobjekte, Bäume, Böden.
 - ✅ v3.34.0 (01.12.2026, Branch `fix/strassen-gelaende-tutorial`): **Straßen ohne durchstoßenden Boden, Tutorial.**
@@ -1629,6 +1632,25 @@ Figuren auf `groundAt` (Brückenfahrbahn, wenn sie schon oben sind). Ortsleben (
   - Polizisten schießen nicht, es gibt keine Waffen und keine Fußgänger.
 
 ## 7. Nächste Schritte
+
+### 7.14 Marktplatz in hoher Qualität (v3.36.0, 01.01.2027)
+
+Eine Stelle zuerst ganz fertig, danach ausrollen. Nur Stufe „voll“; „mobil“ und „leicht“ behalten die bisherigen Formen.
+
+- [x] **Geometrie:** Prinz-Albert-Denkmal als Bronzefigur (14.400 Dreiecke, `tools/markt-modelle.mjs`) auf Granitsockel, Marktstände mit Körben, Obst und
+  Gemüse, Fässer, Blumenkübel, geformte Tauben. Stadthaus mit Fensterreihen, roten Gewänden und Gesimsen (`LANDMARK_DECO.stadthaus`),
+  Fenster an Rathaus und Stadthaus mit Tiefe (`deep`).
+- [x] **Texturen:** Pflaster aus Fotos (`assets/markt/`, CC0) in Weltkoordinaten statt der aufmultiplizierten Struktur, die an Überlappungen fast
+  schwarz wurde. Helle Granitbänder um das Denkmal.
+- [x] **Spiegelung:** geneigte Ausgleichsebene durch den Platz, `Reflector`, 420 Zeilen hoch. Läuft nur bei Nässe und bis 80 m um den Platz.
+- [x] **Leuchten:** ein Teil der Fenster an Rathaus und Stadthaus nachts beleuchtet, in drei Farbtönen.
+- [x] **Räumlicher Dunst** (`volMat` in `js/post.js`, Stufen „ultra“ und „hoch“, überall in der Stadt): Sonnenlicht durch die Schattenkarte, Schein um
+  Laternen; `?dunst=0` schaltet ab.
+- [x] **Regen:** Pfützen sammeln sich in den Fugen, Tropfenringe in der Nähe, Putzfarben am Platz gedeckter.
+- [x] Steile „Dachflächen“ am Markt, die bis unten reichen, sind jetzt Wände (vorher graue Streifen vom Luftbild).
+- [ ] **Bildrate auf echter Grafikkarte messen**, trocken und bei Regen (in der Cloud gibt es keine).
+- [ ] Ladenzeilen im Erdgeschoss: noch glatte dunkle Flächen, größter verbliebener Bruch.
+- [ ] Gesimse an den übrigen Wahrzeichen: Dort gehen lange Bänder durch Rundung verloren (`band` in `js/landmarks.js`), Behebung bisher nur am Markt.
 
 ### 7.13 Navigation, reagierender Verkehr, Nebenjobs (v3.35.0, 30.12.2026)
 

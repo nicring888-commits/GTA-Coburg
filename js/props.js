@@ -521,11 +521,12 @@ class CityProps {
     if (sp) {
       const [x, z] = sp, y = W.heightAt(x, z);
       this.add('pedestal', { x, y, z, ry: 0.3 });
-      this.add('statue', { x, y: y + 2.9, z, ry: 0.3 + Math.PI, s: [1.5, 1.5, 1.5] });
+      const mk = typeof MarketKit !== 'undefined' && MarketKit.has('albert');
+      this.add('statue', { x, y: y + (mk ? 2.94 : 2.9), z, ry: 0.3 + (mk ? 0 : Math.PI), s: [1.5, 1.5, 1.5] });
       this.solid(x, z, 1.6);
       this.statue = { x, z };
       const lab = makeLabel('Prinz-Albert-Denkmal', '#b08a3a', 'Prinzgemahl von Queen Victoria, geb. bei Coburg');
-      lab.position.set(x, y + 9, z); lab.userData.range = 90;
+      lab.position.set(x, y + 9, z); lab.userData.range = mk ? 45 : 90;
       this.labels = [lab];
     }
     // Marktstände (Coburger Wochenmarkt)
@@ -641,6 +642,9 @@ class CityProps {
     };
     // Modelle (js/worldmodels.js) statt gebauter Formen, wo geladen
     for (const k of ['lantern', 'bench', 'table', 'chair', 'chalkboard', 'crate']) if (this.model(k)) D[k] = WorldModels.defs(k, this.lampMat);
+    // Marktplatz: Denkmal, Stände mit Ware, Blumenkübel (js/market.js, seit v3.36.0)
+    const mk = typeof MarketKit !== 'undefined' && MarketKit.ready;
+    if (mk) { MarketKit.defs(D, this.items, striped); for (const k of MarketKit.extra()) D[k] = MarketKit.parts[k]; }
     this.meshes = [];
     const dummy = new THREE.Object3D();
     for (const kind in this.items) {
@@ -657,7 +661,7 @@ class CityProps {
           if (flag === 'color' && o.c) m.setColorAt(i, o.c);
         });
         m.castShadow = flag !== 'glow' && kind !== 'water';
-        m.receiveShadow = kind === 'water';
+        m.receiveShadow = kind === 'water' || !!(mk && /^(statue|pedestal|stall|korb|fass|planter|bush)/.test(kind));
         m.computeBoundingSphere();
         if (flag === 'glow') { m.visible = false; this.glowMesh = m; m.castShadow = false; }
         if (flag2 === 'sign') this.signMesh = m;
@@ -681,6 +685,11 @@ class CityProps {
     this.pBody = new THREE.InstancedMesh(mergeGeos([[BOX(0.16, 0.14, 0.3), 0, 0.12, 0], [BOX(0.06, 0.03, 0.14), 0, 0.12, -0.2]]), mat, n);
     this.pHead = new THREE.InstancedMesh(mergeGeos([[BOX(0.09, 0.1, 0.11), 0, 0, 0]]), new THREE.MeshLambertMaterial({ color: '#5a6070' }), n);
     this.pWing = new THREE.InstancedMesh(mergeGeos([[BOX(0.3, 0.02, 0.16), 0.15, 0, 0]]), mat, n * 2);
+    if (typeof MarketKit !== 'undefined' && MarketKit.has('taube')) { // geformte Tauben (js/market.js)
+      const P = MarketKit.parts; [this.pBody.geometry, this.pBody.material] = P.taube[0]; [this.pHead.geometry, this.pHead.material] = P.taubenkopf[0];
+      this.pWing.geometry = MarketKit.wing(); this.pWing.material = new THREE.MeshLambertMaterial({ color: '#6d7480', side: THREE.DoubleSide }); this.pFold = 0.001;
+      this.pBody.castShadow = true;
+    }
     for (const m of [this.pBody, this.pHead, this.pWing]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; this.scene.add(m); }
   }
 
@@ -750,19 +759,19 @@ class CityProps {
         p.h = Math.atan2(dx, dz);
         if (d < 0.2 && p.y - gy < 0.2) { p.state = 'ground'; p.y = gy; p.t = 1; }
       }
-      const flying = p.state !== 'ground';
-      d4.position.set(p.x, p.y, p.z); d4.rotation.set(0, p.h, 0); d4.scale.set(1, 1, 1); d4.updateMatrix();
+      const flying = p.state !== 'ground', py = p.y + (this.pFold ? 0.085 : 0);   // geformte Tauben stehen auf dem Pflaster, nicht darin
+      d4.position.set(p.x, py, p.z); d4.rotation.set(0, p.h, 0); d4.scale.set(1, 1, 1); d4.updateMatrix();
       this.pBody.setMatrixAt(i, d4.matrix);
       const pk = flying ? 0 : Math.max(0, Math.sin(p.peck)) * 0.12;
-      d4.position.set(p.x + Math.sin(p.h) * (0.15 + pk * 0.3), p.y + 0.27 - pk, p.z + Math.cos(p.h) * (0.15 + pk * 0.3)); d4.updateMatrix();
+      d4.position.set(p.x + Math.sin(p.h) * (0.15 + pk * 0.3), py + 0.27 - pk, p.z + Math.cos(p.h) * (0.15 + pk * 0.3)); d4.updateMatrix();
       this.pHead.setMatrixAt(i, d4.matrix);
       const flap = flying ? Math.sin(time * 22 + i) * 0.9 : 0;
       for (const side of [1, -1]) {
-        d4.position.set(p.x, p.y + 0.17, p.z);
+        d4.position.set(p.x, py + 0.17, p.z);
         d4.rotation.set(0, p.h, 0); d4.updateMatrix();
         // zweiter Flügel um 180° gedreht statt gespiegelt (Spiegeln würde die Flächen umdrehen)
         M2.copy(d4.matrix).multiply(M3.makeRotationY(side > 0 ? 0 : Math.PI)).multiply(M3.makeRotationZ(flying ? flap : -0.1));
-        if (!flying) M2.multiply(M3.makeScale(0.6, 1, 1));
+        if (!flying) M2.multiply(M3.makeScale(this.pFold || 0.6, 1, 1));
         this.pWing.setMatrixAt(i * 2 + (side > 0 ? 0 : 1), M2);
       }
     });

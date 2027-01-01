@@ -58,7 +58,7 @@ const LANDMARK_LOD2 = {
   Spitaltor: { wall: '#b3a68c', roof: '#4b5262' },
   Judentor: { wall: '#a99c86', roof: '#4f5866' },
   Ketschentor: { wall: '#b3a68c', upper: { y: 13, c: '#e2b84c' }, roof: '#4b5262' },
-  Stadthaus: {},                         // nur vormerken: Erker in props.js
+  Stadthaus: { wall: '#e9e2d3', roof: '#77493d', deco: 'stadthaus', stone: 'smooth' },   // Erker in props.js
   // Wahrzeichen von Hand (seit v3.31.0, js/landmarks.js): Stein statt Putz mit Wohnhausfenstern, eigene Dachfarbe,
   // deco = Bauteile aus LANDMARK_DECO (Fenster, Gesimse, Zinnen, Strebepfeiler). roofAbove: Dachteile, die ganz über
   // y (m über dem Hausfuß) liegen, bekommen die Farbe c (Turmhelme aus Schiefer)
@@ -1281,6 +1281,7 @@ class World {
   buildRoads() {
     const chunks = {}, marks = new Chunks();
     this.pave = new Chunks();
+    this.marketPave = new Chunks();
     for (const k in ROAD_STYLE) chunks[k] = new Chunks();
     const rnd = U.rng(11);
     const white = new THREE.Color('#e9e6dc');
@@ -1461,7 +1462,8 @@ class World {
         for (const E of [L, R]) for (let i = 0; i < n - 1; i++) this.addEdge(E[i][0], E[i][2], E[i + 1][0], E[i + 1][2]);
       } else if (!hidden && (r.k === 'road' || r.k === 'plaza')) this.bankSkirt(chunks[r.k], L, R);
       // Fußgängerzone: Pflasterstruktur in Weltkoordinaten (auch über dem Luftbild)
-      const pave = r.k === 'plaza' ? this.pave : null;
+      // am Marktplatz (js/market.js) eigenes Pflaster statt der aufmultiplizierten Struktur
+      const mk = typeof MarketKit !== 'undefined' && MarketKit.ready, pave = r.k === 'plaza' ? { get: (x, z) => (mk && MarketKit.near(x, z) ? this.marketPave : this.pave).get(x, z) } : null;
       const puv = p => [p[0] / PAVE_TILE, p[2] / PAVE_TILE];
       const quad = (b, a, c, d, e) => {
         b.tri(a, c, d, col, null, null, null, 0, 1, 0);
@@ -1553,6 +1555,8 @@ class World {
 
     // Pflaster: Plätze als Fläche, dann die Struktur multiplikativ über Luftbild bzw. Bodenfarbe legen
     for (const r of this.data.roads) if (r.k === 'plazaArea') this.paveArea(r);
+    if (typeof MarketKit !== 'undefined' && MarketKit.ready) MarketKit.ground(this, this.marketPave);
+    this.marketPave = null;
     const paveMat = new THREE.MeshBasicMaterial({
       map: this.makePaveTexture(), transparent: true, premultipliedAlpha: true, blending: THREE.MultiplyBlending,
       depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
@@ -1682,7 +1686,8 @@ class World {
       const P = q => [q[0], this.heightAt(q[0], q[1]) + y, q[1]];
       const pa = P(a), pb = P(b), pc = P(c);
       const uv = q => [q[0] / PAVE_TILE, q[1] / PAVE_TILE];
-      this.pave.get((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3).tri(pa, pb, pc, white, uv(a), uv(b), uv(c), 0, 1, 0);
+      const mx = (a[0] + b[0] + c[0]) / 3, mz = (a[1] + b[1] + c[1]) / 3;
+      (typeof MarketKit !== 'undefined' && MarketKit.near(mx, mz) ? this.marketPave : this.pave).get(mx, mz).tri(pa, pb, pc, white, uv(a), uv(b), uv(c), 0, 1, 0);
     };
     for (const f of faces) emit([all[f[0]].x, all[f[0]].y], [all[f[1]].x, all[f[1]].y], [all[f[2]].x, all[f[2]].y], 0);
   }
@@ -3032,13 +3037,14 @@ class World {
       const kit = plainType ? null : this.cityKit(b, FD ? FD[idx] : 0, foot, ox, oz, wallHex);
       if (kit && kit.hex) wallHex = kit.hex;
       const wallCol = U.color(wallHex, 0.1, rnd);
+      if (typeof MarketKit !== 'undefined') MarketKit.tone(wallCol, ox, oz);
       // Gebäudedatenbank (P3): Fassadenfarbe aus der Recherche statt Palette. Der Zufall oben wird trotzdem gezogen, damit
       // alle anderen Häuser exakt ihre bisherigen Farben und Dächer behalten
       const dbHex = FL ? FL.color(idx) : null;   // Wahrzeichen sind nie in der DB (build-db.js schließt sie aus)
       if (dbHex) wallCol.set(dbHex);
       const kitCode = kit ? 2048 * kit.win + 256 * kit.mat + 128 * kit.fw : 0;
       const roofCol = U.color(TILE_ROOFS[Math.floor(rnd() * TILE_ROOFS.length)], 0.12, rnd);
-      const lm = LANDMARK_LOD2[b.n] || this.landmarkArea(ox, oz);
+      const lm = b.n === 'Stadthaus' && !(typeof MarketKit !== 'undefined' && MarketKit.ready) ? {} : LANDMARK_LOD2[b.n] || this.landmarkArea(ox, oz);   // Stadthaus-Fassade nur mit js/market.js
       // Wahrzeichen mit Steintextur: eigener Topf je Steinart, UV in Metern entlang der Wand
       const sb = lm && lm.stone && K.stone ? K.stone(lm.stone).get(ox, oz) : null;
       const wb = sb || (plainType || (lm && lm.wall) ? plain.get(ox, oz) : walls.get(ox, oz));
@@ -3054,7 +3060,9 @@ class World {
       const DZ = FL && !lm ? FL.roofZone(idx, foot) : null;
       if (DZ) for (let i = 0; i < nv; i++) if (DZ.inside(X[i], Z[i], 0.6) && WY[i] > y0 + DZ.eave) WY[i] = y0 + DZ.eave;   // nur Wände kappen, Dachpunkte bleiben
       // Wände: Fenstertextur entlang der Wand, Fensterreihen ab Bodenhöhe
-      for (const poly of b.w) {
+      // Fast senkrechte „Dachflächen“, die tief herunterreichen, sind Wände: Mit dem Luftbild verschmieren sie zu grauen Streifen (v3.36.0)
+      const steep = lm || typeof MarketKit === 'undefined' || !MarketKit.walls(ox, oz) ? [] : b.r.filter(poly => { const ring = this.lodRings(poly)[0], n = this.newell(ring, X, RY, Z); return n && Math.abs(n[1]) < 0.3 && ring.some(i => Y[i] < maxY * 0.45); });
+      for (const poly of steep.length ? b.w.concat(steep) : b.w) {
         const rings = this.lodRings(poly);
         const n = this.newell(rings[0], X, WY, Z);
         if (!n) continue;
@@ -3102,7 +3110,7 @@ class World {
         const rings = this.lodRings(poly);
         if (DZ) { let sx = 0, sz = 0; for (const i of rings[0]) { sx += X[i]; sz += Z[i]; } if (DZ.inside(sx / rings[0].length, sz / rings[0].length)) continue; }   // P6: ersetzt (Flächenmitte in der Zone; Flächen des Nachbarbaus bleiben)
         const n = this.newell(rings[0], X, RY, Z);
-        if (!n) continue;
+        if (!n || steep.includes(poly)) continue;
         let col = this.ortho ? photoCol : n[1] > 0.97 ? flatRoofCol : roofCol, target = rt;
         // Wahrzeichen: Schiefer- oder Kupferfarbe statt Luftbild (auf steilen Hauben verschmiert das Foto)
         const part = lm && lm.parts && lm.parts.find(q => rings[0].every(i => Math.hypot(X[i] - q.x, Z[i] - q.z) < q.r && Y[i] > q.minY));

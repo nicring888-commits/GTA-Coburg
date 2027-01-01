@@ -54,9 +54,16 @@ const LANDMARK_DECO = {
   rathaus: {
     rows: [{ y: 0.9, h: 2.7, w: 1.7, arch: 'round' }, { y: 5.0, h: 2.3, w: 1.3, arch: 'rect' },
       { y: 8.8, h: 2.3, w: 1.3, arch: 'rect' }, { y: 12.5, h: 2.1, w: 1.25, arch: 'rect' }],
-    bay: 3.3, edge: 1.4, cornices: [4.3], eaveCornice: true, panels: '#8fa6c4', upper: false,
+    bay: 3.3, edge: 1.4, cornices: [4.3], eaveCornice: true, panels: '#8fa6c4', upper: false, deep: '#ece6d6',
     front: { to: [-12, 0], clock: true, oriel: { c: '#d39a52' } },
     frame: '#e0c77c', glass: '#262c33', stone: '#cfc7b3',
+  },
+  // Stadthaus: weißer Putz, ochsenblutrote Gewände und Gesimsbänder, Bogenöffnungen im hellen Erdgeschoss (seit v3.36.0)
+  stadthaus: {
+    rows: [{ y: 0.9, h: 2.7, w: 1.7, arch: 'round' }, { y: 5.0, h: 2.2, w: 1.3, arch: 'rect' },
+      { y: 8.7, h: 2.2, w: 1.3, arch: 'rect' }, { y: 12.2, h: 1.9, w: 1.2, arch: 'rect' }, { y: 15.6, h: 1.6, w: 1.05, arch: 'rect' }, { y: 18.8, h: 1.2, w: 0.85, arch: 'rect' }],
+    bay: 3.2, edge: 1.4, cornices: [4.2, 7.9, 11.5, 14.9], eaveCornice: true, plinth: 0.7, deep: '#efe9dd',
+    frame: '#96392d', glass: '#262c33', stone: '#a4493b',
   },
 };
 
@@ -130,11 +137,12 @@ const LandmarkKit = {
   build(W, scene) {
     const list = (W.landmarkLod2 || []).filter(L => L.lm && L.lm.deco && LANDMARK_DECO[L.lm.deco]);
     if (!list.length) return null;
-    const plain = new LandmarkGeo(), geos = new Map();
+    const plain = new LandmarkGeo(), geos = new Map(), pane = new LandmarkGeo(), litG = new LandmarkGeo();
+    LandmarkGeo.warm = ['#ffcf8a', '#ffe0b0', '#ffbe6e'].map(c => new THREE.Color(c));
     let n = 0;
     for (const L of list) {
       const kind = L.lm.stone || 'ashlar';
-      if (!geos.has(kind)) { const g = new LandmarkGeo(); g.glass = plain; geos.set(kind, g); }
+      if (!geos.has(kind)) { const g = new LandmarkGeo(); g.glass = plain; g.pane = pane; g.lit = litG; geos.set(kind, g); }
       try { n += this.decorate(W, L, LANDMARK_DECO[L.lm.deco], geos.get(kind)); }
       catch (e) { console.warn('Wahrzeichen', L.name || L.lm.area, e); }
     }
@@ -147,6 +155,10 @@ const LandmarkKit = {
     for (const [kind, g] of geos) { const m = g.mesh(this.material(W, kind, true)); if (m) group.add(m); }
     const pm = plain.mesh(this.material(W, null, true));
     if (pm) group.add(pm);
+    // Scheiben mit Spiegelung und beleuchtete Fenster (Rathaus, Stadthaus; seit v3.36.0)
+    const gm = W.surfaceMat ? W.surfaceMat({ vertexColors: true, roughness: 0.1 }) : new THREE.MeshLambertMaterial({ vertexColors: true }), p1 = pane.mesh(gm), lm = new THREE.MeshBasicMaterial({ vertexColors: true }), p2 = litG.mesh(lm);
+    if (p1) { p1.castShadow = false; group.add(p1); }
+    if (p2) { p2.castShadow = p2.receiveShadow = false; group.add(p2); p2.onBeforeRender = () => { const n = typeof ATMO !== 'undefined' ? ATMO.uniforms.uNight.value : 0; lm.color.setRGB(0.05 + 0.85 * n, 0.06 + 0.78 * n, 0.075 + 0.68 * n); }; }
     scene.add(group);
     console.info(`Wahrzeichen: ${list.length} LoD2-Teile mit ${n} Bauteilen`);
     return group;
@@ -261,8 +273,11 @@ const LandmarkKit = {
       // Gesimsbänder
       const band = (y, h, out, col) => {
         let a = null;
-        for (let u = uMin; u <= uMax + 1e-6; u += Math.max(0.5, len / 40)) {
-          const s = span(Math.min(u, uMax - 0.01));
+        // bis v3.35.0 wurde u aufaddiert und verfehlte uMax durch Rundung: lange Gesimse gingen verloren
+        // (am Markt behoben, an den übrigen Wahrzeichen noch nicht angesehen und deshalb unverändert)
+        const step = Math.max(0.5, len / 40), exact = D.deep && typeof MarketKit !== 'undefined' && MarketKit.ready, m = Math.max(1, Math.round(len / step));
+        for (let k = 0, v = uMin; exact ? k <= m : v <= uMax + 1e-6; k++, v += step) {
+          const u = !exact ? v : k === m ? uMax : uMin + len * k / m, s = span(exact ? Math.max(uMin + 0.01, Math.min(u, uMax - 0.01)) : Math.min(u, uMax - 0.01));
           const ok = s[1] >= y + h + 0.2 && s[0] <= y - 0.1;
           if (ok && a === null) a = u;
           if ((!ok || u >= uMax - 1e-6) && a !== null) { const e = ok ? uMax : u; if (e - a > 1) { G.box(F, a, e, y, y + h, out, col); count++; } a = null; }
@@ -389,7 +404,7 @@ const LandmarkKit = {
           if (inGate(u - wd / 2, u + wd / 2, yb)) continue;     // nicht über das Tor
           // im gequaderten Sockel (Theater-Erdgeschoss): vor die Sockelplatten setzen
           const Fw = D.plinth && base === y0 && yb < y0 + D.plinth ? LandmarkGeo.shift(F, 0.13) : F;
-          G.window(Fw, u, yb, wd, h, r.arch, frame, glass, r.tracery, D.hood);
+          G.window(Fw, u, yb, wd, h, r.arch, frame, glass, r.tracery, D.hood, D.deep && !curtain && typeof MarketKit !== 'undefined' && MarketKit.ready ? new THREE.Color(D.deep) : null);
           placed.push(u); count++;
         }
         // hellblaue Wandfelder zwischen den Fenstern (Rathaus)
@@ -966,8 +981,23 @@ class LandmarkGeo {
     }
   }
   // Fenster: Gewände (hell, etwas größer), Glas dunkel, Sohlbank, Sprossen/Maßwerk, Überstab (hood)
-  window(F, u, yb, w, h, arch, frame, glass, tracery, hood) {
+  // deep (Farbe der Flügel): Gewände als Quader 11 cm vor der Wand, Scheibe dahinter mit Spiegelung, einzelne nachts beleuchtet
+  window(F, u, yb, w, h, arch, frame, glass, tracery, hood, deep) {
     const N = [F.nx, 0, F.nz];
+    if (deep && this.pane) {
+      const r = w / 2, rect = arch === 'rect', g = 0.17, pts = LandmarkGeo.outline(w, h, arch, 0), c = F.at(u, yb, 0), lit = U.rng(U.hashStr(Math.round(c[0] * 4) + '|' + Math.round(c[1] * 4) + '|' + Math.round(c[2] * 4)))() < 0.3;
+      (lit ? this.lit : this.pane).flat(F, pts, u, yb, 0.05, N, lit ? LandmarkGeo.warm[Math.floor(Math.abs(c[0] * 7.3 + c[1] * 3.1)) % 3] : glass);
+      const side = rect ? h : h - r;
+      for (const e of [-1, 1]) this.box(F, u + e * (r + g / 2) - g / 2, u + e * (r + g / 2) + g / 2, yb, yb + side, 0.11, frame);
+      if (rect) this.box(F, u - r - g, u + r + g, yb + h, yb + h + g, 0.13, frame);
+      else { const o = LandmarkGeo.outline(w, h, arch, g / 2); for (let k = 2; k < o.length - 1; k++) this.strip(F, u + o[k][0], yb + o[k][1], u + o[k + 1][0], yb + o[k + 1][1], g, 0.11, frame); }
+      this.box(F, u - r - g - 0.07, u + r + g + 0.07, yb - 0.13, yb, 0.2, frame);
+      const f = 0.07, b = (a0, a1, y0, y1, o = 0.08) => this.box(F, a0, a1, y0, y1, o, deep);          // Blendrahmen, Mittelpfosten, Kämpfer
+      b(u - r, u - r + f, yb, yb + side); b(u + r - f, u + r, yb, yb + side); b(u - r, u + r, yb, yb + f); if (rect) b(u - r, u + r, yb + h - f, yb + h);
+      b(u - 0.045, u + 0.045, yb, yb + (rect ? h : h - 0.08), 0.09); const q = rect ? h * 0.68 : side; if (h > 1.4) b(u - r, u + r, yb + q - 0.035, yb + q + 0.035, 0.085);
+      if (h > 1.9) for (const e of [-1, 1]) b(u + e * r / 2 - r / 2, u + e * r / 2 + r / 2, yb + q * 0.5 - 0.015, yb + q * 0.5 + 0.015, 0.07);
+      return;
+    }
     this.flat(F, LandmarkGeo.outline(w, h, arch, 0.18), u, yb, 0.04, N, frame);
     this.glass.flat(F, LandmarkGeo.outline(w, h, arch, 0), u, yb, 0.07, N, glass);
     this.box(F, u - w / 2 - 0.25, u + w / 2 + 0.25, yb - 0.24, yb - 0.06, 0.16, frame);       // Sohlbank

@@ -67,6 +67,7 @@
     sun.shadow.normalBias = px > 2048 ? 0.4 : px < 2048 ? 0.8 : 0.6;
   };
   scene.add(sun, sun.target);
+  post.sunLight = sun;   // Schattenkarte für den räumlichen Dunst (js/post.js)
   // Gestaffelte Schatten (seit v3.15.0, Grafik-Phase 10a): ein zweites Richtungslicht ohne eigene Helligkeit liefert eine
   // grobe Schattenkarte bis ≈ 700 m vor der Kamera; der Lichtbaustein von three.js nimmt für die Sonne innen die scharfe
   // Karte, am Rand und außerhalb die grobe (weich überblendet). Die grobe Karte wird nur alle 0,8 s neu gezeichnet.
@@ -153,7 +154,7 @@
   let session = false;     // in dieser Seite schon gespielt (Menü zeigt „Fortsetzen“)
   let paused = false;      // Pausenmenü offen
   let halted = false;      // „Beenden“: keine Bilder mehr zeichnen
-  const VERSION = '3.35.0';
+  const VERSION = '3.36.0';
   const AUTOPLAY_KEY = 'gta-coburg-autoplay';
 
   const progress = (text, f) => boot.progress(text, f);
@@ -1671,7 +1672,7 @@
     // WebGPU-Probe (?gfx=webgpu, js/gfx-webgpu.js) zeichnet statt der WebGL-Kette; ?gfx=stats misst die WebGL-Kette
     hideFar();
     if (GfxProbe.ready) GfxProbe.render(scene, camera, scene.fog && scene.fog.color, property.inside ? null : atmo);
-    else { const t0 = performance.now(); post.render(scene, camera); GfxProbe.measureWebGL(renderer, performance.now() - t0, post); }
+    else { const t0 = performance.now(); if (MarketKit.U) MarketKit.render(renderer, scene, camera, atmo.w.rain, atmo.rain, ui.labels); post.render(scene, camera); GfxProbe.measureWebGL(renderer, performance.now() - t0, post); }
     for (const o of farHidden) o.visible = true;
     farHidden.length = 0;
   }
