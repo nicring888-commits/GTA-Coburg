@@ -3,7 +3,7 @@
 > Lebendes Projektdokument. Wird bei jeder Arbeitssitzung aktualisiert:
 > Stand, Änderungen und **nächste Schritte** stehen immer hier.
 
-**Version:** 3.36.0 „Marktplatz“ (01.01.2027, Branch `claude/police-pursuit-more-cars-9c677g`, noch nicht auf `main`; veröffentlicht ist 3.35.0: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 01.01.2027
+**Version:** 3.36.0 „Marktplatz“ (01.01.2027, Branch `claude/police-pursuit-more-cars-9c677g`, auf `main` übernommen; Vercel veröffentlicht automatisch: https://gta-coburg.vercel.app) · **Letzte Aktualisierung:** 01.01.2027
 
 ---
 
